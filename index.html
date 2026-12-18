@@ -321,7 +321,7 @@ function makeState(){
    아래 두 값만 Supabase 프로젝트의 것으로 바꾸면 실제 모드가 켜져요.
    (Project URL 과 Publishable key. 공개돼도 괜찮은 값이고, 자료는 setup.sql 의 보안 규칙으로 지켜요)
    주소 끝에 ?demo 를 붙이면 언제든 가짜 학생 체험판으로 열려요. */
-const CFG={url:'',key:''};
+const CFG={url:'https://xdfijhhpiwwjpsvshtcz.supabase.co',key:'sb_publishable_dtfpW30Qx4qOA7bTw_I9dg_EDM3PJRi'};
 const DEMO=!CFG.url||!CFG.key||new URLSearchParams(location.search).has('demo');
 const INFO_KEYS=['phone','commute','dream','major','univ1','univ2','univ3','club','fam','elig'];
 function emptyState(){return {cls:{grade:'',room:'',year:new Date().getFullYear()},stu:[],counsel:{},tasks:[],subs:{},forms:[],notices:[],vote:{id:'v0',title:'투표',cands:[],anon:true,open:false,ballots:{}},notifs:[],unread:0,seats:null,front:[],clean:null,cleanWeek:1,groups:null,ladder:{names:['1모둠','2모둠','3모둠','4모둠'],res:['발표','꽝','꽝','꽝'],rungs:null,pick:-1},reqs:[],gNew:{},lastImp:null,fe:1,uv:1,sv4:1,appliedId:0}}
