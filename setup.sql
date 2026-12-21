@@ -206,11 +206,13 @@ begin
   return v;
 end $$;
 
-create or replace function public.t_push_get() returns jsonb language plpgsql security definer set search_path = public as $$
+-- p_sids 를 주면 그 학생들(예: 미제출 학생)의 기기만, 안 주면 모두
+drop function if exists public.t_push_get();
+create or replace function public.t_push_get(p_sids int[] default null) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_teacher() then raise exception 'not_teacher'; end if;
   return jsonb_build_object('pub', (select pub from public.push_keys where id = 1), 'priv', (select priv from public.push_keys where id = 1),
-    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.push_subs), '[]'::jsonb));
+    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.push_subs where p_sids is null or sid = any(p_sids)), '[]'::jsonb));
 end $$;
 
 create or replace function public.t_push_drop(p_endpoints text[]) returns int language plpgsql security definer set search_path = public as $$
@@ -248,6 +250,6 @@ begin
   return true;
 end $$;
 
-revoke all on function public.t_push_setkeys(text, text), public.t_push_get(), public.t_push_drop(text[]), public.t_push_count() from anon, public;
-grant execute on function public.t_push_setkeys(text, text), public.t_push_get(), public.t_push_drop(text[]), public.t_push_count() to authenticated;
+revoke all on function public.t_push_setkeys(text, text), public.t_push_get(int[]), public.t_push_drop(text[]), public.t_push_count() from anon, public;
+grant execute on function public.t_push_setkeys(text, text), public.t_push_get(int[]), public.t_push_drop(text[]), public.t_push_count() to authenticated;
 grant execute on function public.push_pub(), public.stu_push_sub(uuid, jsonb), public.stu_push_unsub(uuid, text) to anon, authenticated;

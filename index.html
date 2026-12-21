@@ -860,10 +860,11 @@ async function pushOn(){try{const perm=await Notification.requestPermission();if
 async function pushOff(quiet){try{if(DEMO||!pushOk())return;const x=await pushSub();if(x){try{await sb.rpc('stu_push_unsub',{p_token:TOK,p_endpoint:x.endpoint})}catch(_){}await x.unsubscribe()}}catch(_){}PSYNC=false;if(!quiet){toast('알림을 껐어요');PST=null;refreshPush()}}
 async function pushKeys(){if(DEMO)return;try{const {data,error}=await sb.rpc('push_pub');if(error)return;if(!data){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const pub=bytesB64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv=(await crypto.subtle.exportKey('jwk',kp.privateKey)).d;await sb.rpc('t_push_setkeys',{p_pub:pub,p_priv:priv})}await pushCnt()}catch(_){}}
 async function pushCnt(){const {data,error}=await sb.rpc('t_push_count');if(error)return;const was=PCNT;PCNT=data;if(was!==PCNT&&me&&me.role==='t'&&view==='home'&&!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}}
-async function sendPush(text){if(DEMO){toast('공지를 올렸어요. 휴대폰 알림은 실제 버전에서 가요');return}
- try{if(dirty){clearTimeout(saveT);await flush()}const {data,error}=await sb.functions.invoke('push',{body:{title:'우리반 공지',body:text,site:location.origin+location.pathname}});if(error)throw error;if(!data||data.error)throw new Error(data&&data.error);
-  toast(data.total?`공지를 올리고 ${data.sent}명에게 휴대폰 알림을 보냈어요`:'공지를 올렸어요. 아직 알림을 켠 학생이 없어요');if(data.dropped)pushCnt()}
- catch(e){toast('공지는 올렸지만 휴대폰 알림은 보내지 못했어요. 알림 설정(README)을 확인해 주세요')}}
+async function sendPush(text,o={}){if(DEMO){toast('공지를 올렸어요. 휴대폰 알림은 실제 버전에서 가요');return}
+ try{if(dirty){clearTimeout(saveT);await flush()}const nd=!!o.sids,{data,error}=await sb.functions.invoke('push',{body:{title:o.title||'우리반 공지',body:text,sids:o.sids,site:location.origin+location.pathname}});if(error)throw error;if(!data||data.error)throw new Error(data&&data.error);
+  if(nd&&!data.picked){toast('알림 설정을 새로 해야 해요. README의 휴대폰 알림 설정 1·2번(setup.sql, push 함수)을 다시 해 주세요');return}
+  toast(nd?(data.total?`미제출 ${o.sids.length}명 중 알림을 켠 ${data.total}명에게 휴대폰 알림을 보냈어요${data.sent<data.total?` (${data.total-data.sent}명은 실패)`:''}`:`미제출 ${o.sids.length}명 모두 아직 알림을 켜지 않았어요. 학생 화면 '내야 할 것'에는 보여요`):data.total?`공지를 올리고 ${data.sent}명에게 휴대폰 알림을 보냈어요`:'공지를 올렸어요. 아직 알림을 켠 학생이 없어요');if(data.dropped)pushCnt()}
+ catch(e){toast(o.sids?'휴대폰 알림을 보내지 못했어요. README의 휴대폰 알림 설정 1·2번(setup.sql, push 함수)을 다시 했는지 확인해 주세요':'공지는 올렸지만 휴대폰 알림은 보내지 못했어요. 알림 설정(README)을 확인해 주세요')}}
 function emit(kind,ref,payload,msg){if(DEMO)return Promise.resolve(true);return sb.rpc('stu_send',{p_token:TOK,p_kind:kind,p_ref:String(ref||''),p_payload:{...payload,msg}}).then(({error})=>{if(error){toast(/no_session/.test(error.message)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return sLoad().then(()=>{render();return false},()=>false)}return true})}
 const tmpPw=()=>{const A='abcdefghjkmnpqrstuvwxyz',D='23456789',r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;let s='';for(let i=0;i<3;i++)s+=A[r(A.length)];for(let i=0;i<3;i++)s+=D[r(D.length)];return s};
 async function issuePw(ids){const rows=ids.map(id=>({sid:+id,pw:tmpPw()}));const {error}=await sb.rpc('t_set_passwords',{p_rows:rows});if(error){toast('계정을 만들지 못했어요: '+error.message);return}SLIPS=rows.map(r=>({...r,name:(byId(r.sid)||{}).name||''}));ACC=null;view='slips';render();scrollTo(0,0)}
@@ -944,7 +945,7 @@ document.addEventListener('click',e=>{
  else if(a==='task'){view='submit';sel=sel===d.id?null:d.id}
  else if(a==='tool'){sel=d.v}
  else if(a==='recv'){S.subs[d.t][d.id]={at:Date.now(),text:'종이 서류 받음'};save();toast(`${stuName(d.id)} 서류를 받음으로 표시했어요`)}
- else if(a==='nudge'&&!DEMO){toast('휴대폰 알림 보내기는 아직 없어요. 학생 화면 \'내야 할 것\'에는 표시돼요');return}
+ else if(a==='nudge'&&!DEMO){const t=S.tasks.find(x=>x.id===d.t);if(!t)return;const ids=S.stu.filter(s=>!S.subs[t.id][s.id]).map(s=>s.id);if(!ids.length){toast('모두 냈어요');return}sendPush(`'${t.title}' 아직 안 냈어요.${t.due?` 마감 ${md(t.due)}`:''} '제출'에서 내 주세요.`,{title:'제출 안내',sids:ids});return}
  else if(a==='nudge'){const n=S.stu.filter(s=>!S.subs[d.t][s.id]).length;toast(`미제출 ${n}명의 휴대폰으로 알림을 보냈어요 (체험판에서는 실제로 가지 않아요)`);return}
  else if(a==='print'){const box=e.target.closest('.card');document.body.classList.add('printing');box&&box.classList.add('printme');const done=()=>{document.body.classList.remove('printing');box&&box.classList.remove('printme')};try{if(/github\.io$/.test(location.hostname)){window.print();setTimeout(done,500)}else{done();toast('실제 주소에서는 A4 한 장으로 출력되거나 PDF로 저장돼요. 이 미리보기 화면에서는 인쇄가 막혀 있어요.')}}catch(_){done()}return}
  else if(/^sp[A-Z]/.test(a)){if(spAct(a,d)==='n')return}
