@@ -179,3 +179,75 @@ end $$;
 revoke all on function public.claim_teacher(), public.t_save(jsonb, int), public.t_set_passwords(jsonb), public.t_delete_accounts(int[]), public.t_accounts() from anon, public;
 grant execute on function public.claim_teacher(), public.t_save(jsonb, int), public.t_set_passwords(jsonb), public.t_delete_accounts(int[]), public.t_accounts(), public.is_teacher() to authenticated;
 grant execute on function public.stu_login(int, text), public.stu_change_pw(uuid, text, text), public.stu_logout(uuid), public.stu_view(uuid), public.stu_send(uuid, text, text, jsonb) to anon, authenticated;
+
+------------------------------------------------------------------ 휴대폰 알림(푸시) — 2026-12-21 추가
+-- 공지를 올리면 알림을 켠 학생 휴대폰에 바로 떠요. 보내기는 Edge Function 'push' 가 해요(무료).
+-- 알림 열쇠(push_keys)는 선생님 화면이 처음 한 번 자동으로 만들어요. 학생은 공개 열쇠만 받아요.
+create table if not exists public.push_keys (id int primary key default 1 check (id = 1), pub text not null, priv text not null, created_at timestamptz default now());
+create table if not exists public.push_subs (endpoint text primary key, sid int not null references public.accounts(sid) on delete cascade,
+  sub jsonb not null, created_at timestamptz default now(), last_at timestamptz default now());
+create index if not exists push_subs_sid_idx on public.push_subs (sid);
+alter table public.push_keys enable row level security;
+alter table public.push_subs enable row level security;
+revoke all on public.push_keys, public.push_subs from anon, authenticated;
+
+create or replace function public.push_pub() returns text language sql stable security definer set search_path = public as $$
+  select pub from public.push_keys where id = 1
+$$;
+
+create or replace function public.t_push_setkeys(p_pub text, p_priv text) returns text language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  if length(coalesce(p_pub, '')) < 80 or length(coalesce(p_priv, '')) < 40 then raise exception 'bad_key'; end if;
+  -- 이미 있으면 바꾸지 않아요(바꾸면 학생들이 켜 둔 알림이 모두 끊겨요)
+  insert into public.push_keys (id, pub, priv) values (1, p_pub, p_priv) on conflict (id) do nothing;
+  select pub into v from public.push_keys where id = 1;
+  return v;
+end $$;
+
+create or replace function public.t_push_get() returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  return jsonb_build_object('pub', (select pub from public.push_keys where id = 1), 'priv', (select priv from public.push_keys where id = 1),
+    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.push_subs), '[]'::jsonb));
+end $$;
+
+create or replace function public.t_push_drop(p_endpoints text[]) returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  delete from public.push_subs where endpoint = any(p_endpoints);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function public.t_push_count() returns int language sql stable security definer set search_path = public as $$
+  select case when public.is_teacher() then (select count(distinct sid)::int from public.push_subs) else 0 end
+$$;
+
+create or replace function public.stu_push_sub(p_token uuid, p_sub jsonb) returns boolean language plpgsql security definer set search_path = public as $$
+declare s int; ep text;
+begin
+  s := public._sid(p_token);
+  ep := p_sub->>'endpoint';
+  if ep is null or ep !~ '^https://' or length(ep) > 1000 or p_sub->'keys'->>'p256dh' is null or p_sub->'keys'->>'auth' is null
+     or length(p_sub::text) > 3000 then raise exception 'bad_sub'; end if;
+  insert into public.push_subs (endpoint, sid, sub) values (ep, s, jsonb_build_object('endpoint', ep, 'keys', p_sub->'keys'))
+    on conflict (endpoint) do update set sid = excluded.sid, sub = excluded.sub, last_at = now();
+  -- 한 학생당 기기 5대까지
+  delete from public.push_subs where sid = s and endpoint in (select endpoint from public.push_subs where sid = s order by last_at desc offset 5);
+  return true;
+end $$;
+
+create or replace function public.stu_push_unsub(p_token uuid, p_endpoint text) returns boolean language plpgsql security definer set search_path = public as $$
+declare s int;
+begin
+  s := public._sid(p_token);
+  delete from public.push_subs where sid = s and endpoint = p_endpoint;
+  return true;
+end $$;
+
+revoke all on function public.t_push_setkeys(text, text), public.t_push_get(), public.t_push_drop(text[]), public.t_push_count() from anon, public;
+grant execute on function public.t_push_setkeys(text, text), public.t_push_get(), public.t_push_drop(text[]), public.t_push_count() to authenticated;
+grant execute on function public.push_pub(), public.stu_push_sub(uuid, jsonb), public.stu_push_unsub(uuid, text) to anon, authenticated;

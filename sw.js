@@ -17,3 +17,17 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>put(r,res))));
   }
 });
+/* 휴대폰 알림: 선생님 공지가 오면 띄우고, 누르면 우리반을 열어요 */
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'우리반 공지',{body:d.body||'새 공지가 올라왔어요',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'notice',data:{url:d.url||'./'},lang:'ko'}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=new URL(e.notification.data&&e.notification.data.url||'./',self.registration.scope).href;
+  e.waitUntil((async()=>{
+    const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const c of all){if(c.url.startsWith(self.registration.scope)&&'focus' in c){try{await c.navigate(url)}catch(_){}return c.focus()}}
+    return self.clients.openWindow(url);
+  })());
+});
