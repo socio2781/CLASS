@@ -29,7 +29,10 @@ Deno.serve(async (req) => {
     const text = String(body.body ?? "").slice(0, 300);
     if (!text) return out({ error: "empty" }, 400);
 
-    const { data, error } = await db.rpc("t_push_get");
+    // sids 가 있으면 그 학생들(예: 미제출 학생)에게만 보내요
+    const sids = Array.isArray(body.sids) ? body.sids.map(Number).filter(Number.isInteger).slice(0, 1000) : null;
+    if (sids && !sids.length) return out({ sent: 0, total: 0, dropped: 0, picked: true });
+    const { data, error } = await db.rpc("t_push_get", sids ? { p_sids: sids } : {});
     if (error) return out({ error: error.message }, 403);
     if (!data?.pub || !data?.priv) return out({ error: "no_keys" }, 400);
     webpush.setVapidDetails(String(body.site ?? "https://socio2781.github.io/CLASS/"), data.pub, data.priv);
@@ -50,7 +53,7 @@ Deno.serve(async (req) => {
       }));
     }
     if (dead.length) await db.rpc("t_push_drop", { p_endpoints: dead });
-    return out({ sent, total: subs.length, dropped: dead.length });
+    return out({ sent, total: subs.length, dropped: dead.length, picked: !!sids });
   } catch (e) {
     return out({ error: String(e) }, 500);
   }
