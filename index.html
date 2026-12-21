@@ -170,6 +170,27 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 .seat{border:0;border-radius:12px;padding:8px 2px;text-align:center;font-size:13px;background:var(--soft);color:var(--ink);cursor:pointer;min-height:52px;font-weight:600}
 .seat.sel{outline:3px solid var(--brand)}
 .seat.front{background:var(--hi);color:var(--hiink)}
+.spstep{display:flex;gap:6px;overflow-x:auto;margin:14px 0 16px;padding-bottom:2px}
+.spstep button{flex:1 0 auto;min-height:46px;border:0;border-radius:14px;background:var(--soft);color:var(--mute2);font-weight:700;font-size:15px;padding:0 14px;cursor:pointer;white-space:nowrap}
+.spstep button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--panel);color:var(--ink);font-size:13px;margin-right:2px}
+.spstep button.on{background:var(--ink);color:var(--bg)}.spstep button.on b{background:var(--brand);color:#fff}
+.spbox{border-top:1px solid var(--line);padding:14px 0 6px;margin-top:10px}.spbox h4{margin:0 0 4px;font-size:16px}
+.spw{display:flex;gap:10px;align-items:center;margin:12px auto;min-width:min-content}
+.spw.pod-front{flex-direction:column}.spw.pod-back{flex-direction:column-reverse}.spw.pod-left{flex-direction:row}.spw.pod-right{flex-direction:row-reverse}
+.sp-pod{background:#8b5a2b;color:#fff;border-radius:10px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;padding:8px 30px;flex:none}
+.spw.pod-left .sp-pod,.spw.pod-right .sp-pod{writing-mode:vertical-rl;padding:30px 8px}
+.spg{display:grid;gap:6px;width:100%}
+:where(.splg) i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:5px;border:2px solid transparent}
+.sps{border:2px solid transparent;border-radius:12px;min-height:60px;padding:4px 2px;background:var(--soft);color:var(--ink);font-weight:700;font-size:14px;text-align:center;line-height:1.2;word-break:keep-all;cursor:pointer;font-family:inherit}
+.sps small{display:block;font-size:11px;color:var(--mute);font-weight:600}
+.sps.none{color:var(--mute);font-weight:500}
+.sps.fix,.lg-fix{background:light-dark(#f3e8ff,#35264a);border-color:light-dark(#a78bfa,#8b6fd6)}
+.sps.occ,.lg-occ{background:light-dark(#e8f0ff,#1d2a42);border-color:light-dark(#a5c0f5,#3d5f9c)}
+.sps.emp,.lg-emp{background:transparent;border:2px dashed var(--bar);color:var(--mute);font-weight:500}
+.sps.fr{box-shadow:inset 0 -5px 0 var(--brand)}.lg-fr{background:var(--soft);box-shadow:inset 0 -4px 0 var(--brand)}
+.sps.sel{outline:3px solid var(--brick);outline-offset:1px}
+.splg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute2);justify-content:center;margin-top:6px}
+@media print{body.printing .spcard>*:not(.printme){display:none!important}.sps,.sp-pod,.splg i{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sps{min-height:70px;font-size:17px;color:#000}.sps small{color:#444}.printme .scroll{overflow:visible}}
 .desk{grid-column:1/-1;text-align:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px;font-size:14px;font-weight:600}
 .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .groups>*{border-radius:16px}
@@ -512,9 +533,142 @@ function tTools(){
  const k=sel&&T.some(t=>t[0]===sel)?sel:'seat';
  const body={seat:seatTool,clean:cleanTool,group:groupTool,ladder:ladderTool,vote:voteTool,draw:drawTool}[k]();
  return `<div class="row" style="margin-bottom:16px">${T.map(([a,l])=>`<button class="btn ${a===k?'pri':''}" data-act="tool" data-v="${a}">${l}</button>`).join('')}</div>${body}`}
-function seatTool(){if(!S.seats)shuffleSeats();
- return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">자리 배치</h2><div class="row"><button class="btn pri" data-act="seatShuffle">무작위로 섞기</button></div></div><p class="mute">굵은 테두리는 앞자리 우선 학생(시력 등)이에요. 섞어도 첫 줄에 앉아요. 두 자리를 차례로 누르면 서로 바뀌어요.</p><div class="seats"><div class="desk">칠판 · 교탁</div>${S.seats.map((id,i)=>`<button class="seat ${S.front.includes(id)?'front':''} ${S.swap===i?'sel':''}" data-act="seat" data-i="${i}">${esc(byId(id).name)}</button>`).join('')}</div></div>`}
-function shuffleSeats(){const fr=S.front.slice(),rest=shuffle(S.stu.map(s=>s.id).filter(id=>!fr.includes(id)));const row1=shuffle(fr.concat(rest.splice(0,6-fr.length)));S.seats=row1.concat(rest);S.swap=null;save()}
+/* ---------- 자리 배치 (선생님이 쓰던 자리배치 프로그램의 기능을 옮김) ----------
+   1 명단 → 2 교실 크기·교탁 → 3 분리 조건(2명씩, 친구 그룹) → 4 지정석·빈자리 → 5 결과(다시 배치, 자리 교환, 엑셀, PDF, 인쇄)
+   분리 조건: 가로·세로 칸 수를 더한 거리가 3칸 이상 */
+let SPK=[],SGK=[],SGN='',SPSEAT=null;
+const POD={front:'앞쪽',back:'뒤쪽',left:'왼쪽',right:'오른쪽'};
+function SPX(){if(!S.sp){const n=S.stu.length;S.sp={src:'r',list:[],rows:Math.max(6,Math.ceil(n/6)),cols:6,pod:'back',pairs:[],groups:[],fixed:{},empty:[],front:(S.front||[]).map(String),chart:null,title:'',period:'',step:1,swap:false,sel:null}}return S.sp}
+function spP(){const sp=SPX();return sp.src==='f'?sp.list:S.stu.map(s=>({k:String(s.id),no:String(s.id%100),nm:s.name}))}
+function spMap(){const m={};spP().forEach(p=>m[p.k]=p);return m}
+const spTxt=(p)=>p?`${p.no} ${p.nm}`:'';
+function spClean(){const sp=SPX(),M=spMap(),ok=k=>!!M[k],inb=key=>{const [r,c]=key.split('-').map(Number);return r<sp.rows&&c<sp.cols};
+ sp.pairs=sp.pairs.filter(p=>ok(p[0])&&ok(p[1]));
+ sp.groups=sp.groups.map(g=>({name:g.name,ids:g.ids.filter(ok)})).filter(g=>g.ids.length>=2);
+ sp.front=sp.front.filter(ok);
+ Object.keys(sp.fixed).forEach(key=>{if(!ok(sp.fixed[key])||!inb(key))delete sp.fixed[key]});
+ sp.empty=sp.empty.filter(key=>inb(key)&&!sp.fixed[key]);
+ SPK=SPK.filter(ok);SGK=SGK.filter(ok);
+ if(sp.chart){const ks=[];let bad=sp.chart.length!==sp.rows||sp.chart.some(r=>r.length!==sp.cols);
+  if(!bad)sp.chart.forEach(r=>r.forEach(k=>{if(k&&k!=='E')ks.push(k)}));
+  if(bad||ks.some(k=>!ok(k))||new Set(ks).size!==Object.keys(M).length)sp.chart=null}}
+function spGen(){const sp=SPX(),P=spP().map(p=>p.k),R=sp.rows,C=sp.cols,empty=new Set(sp.empty),avail=R*C-empty.size;
+ if(!P.length){toast('명단이 비어 있어요. 1단계에서 학생을 불러와 주세요');return false}
+ if(P.length>avail){toast(`학생 수(${P.length}명)가 앉을 수 있는 자리(${avail}개)보다 많아요. 교실 크기를 늘리거나 빈자리를 줄여 주세요`);return false}
+ const base=Array.from({length:R},()=>Array(C).fill(null));
+ Object.entries(sp.fixed).forEach(([key,k])=>{const [r,c]=key.split('-').map(Number);base[r][c]=k});
+ empty.forEach(key=>{const [r,c]=key.split('-').map(Number);base[r][c]='E'});
+ const fixedSet=new Set(Object.values(sp.fixed)),rest=P.filter(k=>!fixedSet.has(k));
+ const far={},add=(a,b)=>{(far[a]=far[a]||new Set()).add(b)};
+ sp.pairs.forEach(([a,b])=>{add(a,b);add(b,a)});sp.groups.forEach(g=>g.ids.forEach(a=>g.ids.forEach(b=>{if(a!==b)add(a,b)})));
+ const fr=new Set(sp.front.filter(k=>!fixedSet.has(k))),near=(r,c)=>({front:r,back:R-1-r,left:c,right:C-1-c})[sp.pod];
+ const nf=k=>far[k]?far[k].size:0;
+ for(let t=0;t<3000;t++){const g=base.map(r=>r.slice()),pos={};
+  g.forEach((row,r)=>row.forEach((k,c)=>{if(k&&k!=='E')pos[k]=[r,c]}));
+  const order=shuffle(rest).sort((a,b)=>(fr.has(b)-fr.has(a))||(t%2?0:nf(b)-nf(a)));let ok=true;
+  for(const k of order){let cells=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(g[r][c]===null)cells.push([r,c]);
+   cells=shuffle(cells);if(fr.has(k))cells.sort((a,b)=>near(a[0],a[1])-near(b[0],b[1]));
+   const hit=cells.find(([r,c])=>!(far[k]&&[...far[k]].some(o=>pos[o]&&Math.abs(pos[o][0]-r)+Math.abs(pos[o][1]-c)<3)));
+   if(!hit){ok=false;break}g[hit[0]][hit[1]]=k;pos[k]=hit}
+  if(ok){sp.chart=g;sp.sel=null;save();return true}}
+ toast('분리 조건을 모두 지키는 자리를 찾지 못했어요. 분리 조건을 줄이거나 교실을 넓혀 주세요');return false}
+function spGrid(mode){const sp=SPX(),M=spMap(),fr=new Set(sp.front);let h='';
+ for(let r=0;r<sp.rows;r++)for(let c=0;c<sp.cols;c++){const key=`${r}-${c}`;let cls='sps',txt,lab;
+  if(mode==='fix'){const k=sp.fixed[key];if(k){cls+=' fix';txt=`<small>${esc(M[k].no)}</small>${esc(M[k].nm)}`;lab=`${r+1}줄 ${c+1}번째 지정석 ${spTxt(M[k])}`}else if(sp.empty.includes(key)){cls+=' emp';txt='빈자리';lab=`${r+1}줄 ${c+1}번째 빈자리`}else{cls+=' none';txt=`${r+1}-${c+1}`;lab=`${r+1}줄 ${c+1}번째 자리, 눌러서 지정`}
+   h+=`<button type="button" class="${cls}" data-act="spSeat" data-k="${key}" aria-label="${esc(lab)}">${txt}</button>`}
+  else{const k=sp.chart[r][c];if(k==='E'||!k){cls+=' emp';txt='빈자리'}else{cls+=sp.fixed[key]===k?' fix':' occ';if(fr.has(k))cls+=' fr';txt=`<small>${esc(M[k].no)}</small>${esc(M[k].nm)}`}
+   if(sp.sel===key)cls+=' sel';const can=sp.swap&&k!=='E';
+   h+=`<button type="button" class="${cls}" ${can?`data-act="spSw" data-k="${key}"`:'tabindex="-1"'} style="cursor:${can?'pointer':'default'}" aria-label="${esc(k&&k!=='E'?spTxt(M[k]):'빈자리')}">${txt}</button>`}}
+ return `<div class="scroll"><div class="spw pod-${sp.pod}"><div class="sp-pod">교탁</div><div class="spg" style="grid-template-columns:repeat(${sp.cols},minmax(50px,1fr))">${h}</div></div></div>`}
+const spPill=(act,v,on,l,x='')=>`<button type="button" class="${on?'on':''}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${!!on}" ${x}>${esc(l)}</button>`;
+function seatTool(){const sp=SPX();spClean();const P=spP(),M=spMap(),n=P.length,tot=sp.rows*sp.cols,avail=tot-sp.empty.length;
+ const ST=[[1,'명단'],[2,'교실'],[3,'분리 조건'],[4,'지정석'],[5,'배치 결과']];
+ const nav=`<div class="spstep" role="tablist">${ST.map(([i,l])=>`<button type="button" class="${sp.step===i?'on':''}" data-act="spStep" data-v="${i}" aria-selected="${sp.step===i}"><b>${i}</b> ${l}</button>`).join('')}</div>`;
+ const next=(i,l,dis)=>`<div class="row" style="justify-content:space-between;margin-top:16px">${i>2?`<button type="button" class="btn" data-act="spStep" data-v="${i-2}">이전</button>`:'<span></span>'}<button type="button" class="btn pri" data-act="spStep" data-v="${i}" ${dis?'disabled':''}>${l}</button></div>`;
+ const names=(act,picked,extra='')=>`<div class="seg names">${P.map(p=>spPill(act,p.k,picked.includes(p.k),spTxt(p),extra)).join('')}</div>`;
+ let body='';
+ if(sp.step===1){body=`<h3>1단계 · 학생 명단</h3><div class="seg big">${spPill('spSrc','r',sp.src==='r',`학급 명단 쓰기 (${S.stu.length}명)`)}${spPill('spSrc','f',sp.src==='f','엑셀 파일로 불러오기')}</div>
+  ${sp.src==='f'?`<p class="mute">첫 번째 열에 번호, 두 번째 열에 이름이 있는 엑셀(.xlsx, .xls)이나 CSV 파일이에요. 다른 반 수업 자리처럼 학급 명단과 다른 명단에 써요.</p><label class="btn pri" style="margin:6px 0;color:#fff;font-size:16px">엑셀 파일 고르기<input type="file" id="spFile" accept=".xlsx,.xls,.csv" hidden></label>`:'<p class="mute">학생 탭의 명단을 그대로 써요. 명단이 바뀌면 여기도 따라 바뀌어요.</p>'}
+  <p><b>${n}명</b> <span class="mute">불러옴</span></p>${n?`<div class="row" style="max-height:180px;overflow:auto">${P.map(p=>`<span class="chip">${esc(spTxt(p))}</span>`).join('')}</div>`:''}${next(2,'다음 단계',!n)}`}
+ else if(sp.step===2){const nums=[1,2,3,4,5,6,7,8,9,10];body=`<h3>2단계 · 교실 크기</h3><p class="mute">학생 ${n}명 · 총 좌석 ${tot}개</p>
+  <label>줄 수 (앞뒤, 세로)</label><div class="seg num">${nums.map(v=>spPill('spRows',v,sp.rows===v,v)).join('')}</div>
+  <label>한 줄 자리 수 (가로)</label><div class="seg num">${nums.map(v=>spPill('spCols',v,sp.cols===v,v)).join('')}</div>
+  <label>교탁 위치</label><div class="seg">${Object.entries(POD).map(([v,l])=>spPill('spPod',v,sp.pod===v,l)).join('')}</div>
+  ${n>tot?`<p class="lock">좌석 수가 학생 수보다 적어요! ${n-tot}자리가 더 있어야 해요.</p>`:''}${spGridPreview()}${next(3,'다음 단계',n>tot)}`}
+ else if(sp.step===3){const gs=SGK.map(k=>spTxt(M[k]));body=`<h3>3단계 · 떨어뜨려 앉힐 학생</h3><p class="mute">가로·세로 칸 수를 더해 3칸 이상 떨어지게 앉혀요. 바로 옆, 대각선 옆, 한 칸 건너 옆자리에는 앉지 않아요.</p>
+  <div class="spbox"><h4>개별 분리 (2명씩)</h4><p class="mute" style="margin:0 0 6px">두 학생을 누르세요. ${SPK.length?`고른 학생: <b>${esc(SPK.map(k=>spTxt(M[k])).join(', '))}</b>`:''}</p>${names('spPk',SPK)}
+  <button type="button" class="btn pri" data-act="spPairAdd" ${SPK.length===2?'':'disabled'} style="margin-top:8px">분리 조건 추가</button>
+  ${sp.pairs.length?`<ul class="list">${sp.pairs.map((p,i)=>`<li><b style="flex:1">${esc(spTxt(M[p[0]]))} ↔ ${esc(spTxt(M[p[1]]))}</b><button type="button" class="btn sm warn" data-act="spPairDel" data-v="${i}" aria-label="분리 조건 빼기">✕</button></li>`).join('')}</ul>`:''}</div>
+  <div class="spbox"><h4>친한 친구 그룹 분리 (여러 명)</h4><p class="mute" style="margin:0 0 6px">같은 그룹 학생끼리 모두 떨어져 앉아요.</p>
+  <label for="spGN">그룹 이름 <span class="mute">(비워 두면 '그룹 ${sp.groups.length+1}')</span></label><input id="spGN" value="${esc(SGN)}" placeholder="예: 장난꾸러기들" style="max-width:260px">
+  <div class="row" style="margin:10px 0 6px"><button type="button" class="btn sm" data-act="spGAll">전체 선택</button><button type="button" class="btn sm" data-act="spGNone">전체 해제</button></div>${names('spGk',SGK)}
+  <p class="mute" style="margin:6px 0">선택된 학생: <b>${gs.length?esc(gs.join(', ')):'없음'}</b></p><button type="button" class="btn pri" data-act="spGAdd" ${SGK.length>=2?'':'disabled'}>친구 그룹 추가</button>
+  ${sp.groups.length?`<ul class="list">${sp.groups.map((g,i)=>`<li><div style="flex:1"><b>${esc(g.name)}</b> <span class="mute">${g.ids.length}명</span><br><span class="mute">${esc(g.ids.map(k=>spTxt(M[k])).join(', '))}</span></div><button type="button" class="btn sm warn" data-act="spGDel" data-v="${i}" aria-label="${esc(g.name)} 빼기">✕</button></li>`).join('')}</ul>`:''}</div>
+  <div class="spbox"><h4>앞자리 우선 학생</h4><p class="mute" style="margin:0 0 6px">시력 등으로 교탁 쪽 가까운 줄에 앉혀야 하는 학생이에요.</p>${names('spFr',sp.front)}</div>
+  ${next(4,'다음 단계 (지정석은 건너뛰어도 돼요)')}`}
+ else if(sp.step===4){const nf=Object.keys(sp.fixed).length;body=`<h3>4단계 · 지정석과 빈자리</h3><p class="mute">자리를 누르고 학생을 고르거나 빈자리로 정해요. 지정석 ${nf}개 · 빈자리 ${sp.empty.length}개 · 앉을 수 있는 자리 ${avail}개 / 학생 ${n}명</p>
+  ${n>avail?`<p class="lock">앉을 수 있는 자리가 ${n-avail}개 모자라요. 빈자리를 줄여 주세요.</p>`:''}${spGrid('fix')}${spLegend()}
+  <div class="row" style="justify-content:space-between;margin-top:16px"><button type="button" class="btn" data-act="spStep" data-v="3">이전</button><div class="row">${nf||sp.empty.length?`<button type="button" class="btn" data-act="spFixClear">지정 모두 풀기</button>`:''}<button type="button" class="btn pri" data-act="spGo" ${n>avail?'disabled':''}>자리 배치 만들기</button></div></div>${SPSEAT?spSheet():''}`}
+ else{body=`<h3>5단계 · 자리 배치 결과</h3><div class="row" style="align-items:flex-start"><div style="flex:1 1 180px"><label for="spTitle">학급명</label><input id="spTitle" value="${esc(sp.title||clsName())}" placeholder="예: 3학년 2반"></div><div style="flex:1 1 180px"><label for="spPer">배치 기간</label><input id="spPer" value="${esc(sp.period)}" placeholder="예: 2026년 1학기">${quick('spPer',spPeriods())}</div></div>
+  <div class="row" style="margin:14px 0"><button type="button" class="btn" data-act="spStep" data-v="4">이전</button><button type="button" class="btn pri" data-act="spGo">새로 배치하기</button>${sp.chart?`<button type="button" class="btn ${sp.swap?'warn':''}" data-act="spSwap">${sp.swap?'교환 모드 끝내기':'자리 교환 모드'}</button><button type="button" class="btn" data-act="spXls">엑셀로 내보내기</button><button type="button" class="btn" data-act="spPdf">PDF로 내보내기</button>`:''}</div>
+  ${sp.chart?`${sp.swap?`<p class="mute" style="color:var(--brandD);font-weight:600">바꿀 두 자리를 차례로 누르세요. 빈자리로 옮길 수도 있어요. 같은 자리를 다시 누르면 선택이 풀려요.</p>`:''}<div class="card printme-box" style="box-shadow:none;padding:0"><h3 style="text-align:center">${esc((sp.title||clsName())+(sp.period?' | '+sp.period:''))} 자리 배치도</h3>${spGrid('res')}${spLegend(1)}<div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn" data-act="print">인쇄하기</button></div></div>`:'<p class="mute">아직 배치하지 않았어요. \'새로 배치하기\'를 눌러 주세요.</p>'}`}
+ return `<div class="card spcard"><div class="row" style="justify-content:space-between"><h2 style="margin:0">자리 배치</h2><span class="mute">한 번 정한 조건은 저장돼요</span></div>${nav}${body}</div>`}
+function spPeriods(){const y=new Date().getFullYear(),m=new Date().getMonth()+1,yy=m<3?y-1:y;return [`${yy}년 1학기`,`${yy}년 2학기`,`${m}월`,`${m}월 ~ ${m%12+1}월`]}
+function spGridPreview(){const sp=SPX();let h='';for(let i=0;i<sp.rows*sp.cols;i++)h+='<span class="sps none" aria-hidden="true" style="min-height:22px;cursor:default"></span>';return `<div class="spw pod-${sp.pod}" style="max-width:420px" aria-label="교실 모양 미리보기"><div class="sp-pod">교탁</div><div class="spg" style="grid-template-columns:repeat(${sp.cols},1fr);gap:4px">${h}</div></div>`}
+function spLegend(res){return `<div class="splg"><span><i style="background:#8b5a2b"></i>교탁</span><span><i class="lg-fix"></i>지정석</span>${res?'<span><i class="lg-occ"></i>일반석</span><span><i class="lg-fr"></i>앞자리 우선</span>':''}<span><i class="lg-emp"></i>빈자리</span></div>`}
+function spSheet(){const sp=SPX(),M=spMap(),key=SPSEAT,cur=sp.fixed[key],isE=sp.empty.includes(key),[r,c]=key.split('-').map(Number),where={};Object.entries(sp.fixed).forEach(([q,k])=>where[k]=q);
+ return `<div class="sheet" id="spSheet" role="dialog" aria-modal="true" aria-labelledby="spST"><div class="sheet-in"><h2 id="spST">${r+1}줄 ${c+1}번째 자리</h2><p class="mute">${cur?`지금: ${esc(spTxt(M[cur]))} 지정석`:isE?'지금: 빈자리':'학생을 고르면 이 자리에 늘 앉아요'}</p>
+ <div class="seg names" style="max-height:46vh">${spP().map(p=>`<button type="button" class="${cur===p.k?'on':''}" data-act="spPick" data-v="${esc(p.k)}">${esc(spTxt(p))}${where[p.k]&&where[p.k]!==key?' ·지정됨':''}</button>`).join('')}</div>
+ <div class="row" style="margin-top:12px"><button type="button" class="btn" data-act="spSeatX">취소</button>${!cur&&!isE?'<button type="button" class="btn" data-act="spEmpty">빈자리로 설정</button>':''}${cur||isE?`<button type="button" class="btn warn" data-act="spUnfix">${isE?'빈자리 해제':'지정석 해제'}</button>`:''}</div></div></div>`}
+function spXls(){const sp=SPX(),M=spMap(),t=(sp.title||clsName())+(sp.period?' | '+sp.period:'');
+ const A=[[t+' 자리 배치'],[`교탁: ${POD[sp.pod]}`]].concat(sp.chart.map((row,r)=>row.map((k,c)=>k==='E'?'빈자리':k?spTxt(M[k]):`(${r+1}, ${c+1})`)));
+ loadXLSX().then(()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'자리배치');XLSX.writeFile(wb,(sp.title||clsName()||'학급').replace(/[\\/:*?"<>|]/g,'')+'_자리배치.xlsx');toast('엑셀 파일을 내려받았어요')}).catch(()=>toast('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}
+const loadJs=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+async function spPdf(){const sp=SPX(),M=spMap(),R=sp.rows,C=sp.cols,cn=sp.title||clsName()||'학급',per=sp.period||'';
+ toast('PDF를 만드는 중이에요…');
+ try{if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');if(!window.html2canvas)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')}catch(_){toast('PDF 도구를 불러오지 못했어요. \'인쇄하기\'에서 PDF로 저장할 수 있어요');return}
+ const side=sp.pod==='left'||sp.pod==='right',sw=Math.max(80,Math.min(158,((side?1020:1080)-(C-1)*6)/C)),sh=Math.max(44,Math.min(80,((side?690:640)-(R-1)*6)/R)),fs=Math.max(14,Math.min(25,sw/5.2));
+ let cells='';sp.chart.forEach((row,r)=>row.forEach((k,c)=>{const fix=k&&k!=='E'&&sp.fixed[`${r}-${c}`]===k,emp=!k||k==='E';
+  cells+=`<div style="width:${sw}px;height:${sh}px;border:2px solid ${emp?'#9ca3af':fix?'#7c3aed':'#2563eb'};background:${emp?'#f3f4f6':fix?'#e9d5ff':'#dbeafe'};color:${emp?'#6b7280':'#111'};border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${fs}px;font-weight:700;line-height:1.1;word-break:keep-all;overflow:hidden;padding:4px;box-sizing:border-box">${emp?'빈자리':esc(spTxt(M[k]))}</div>`}));
+ const pod=`<div style="background:#8b4513;color:#fff;border:2px solid #654321;border-radius:4px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;${side?'width:35px;height:120px;writing-mode:vertical-rl':'width:120px;height:35px'}">교탁</div>`;
+ const dir={front:'column',back:'column-reverse',left:'row',right:'row-reverse'}[sp.pod];
+ const box=document.createElement('div');box.style.cssText='position:fixed;left:-99999px;top:0;width:1190px;height:820px;background:#fff;color:#000;padding:12px;box-sizing:border-box;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif';
+ box.innerHTML=`<div style="text-align:center;font-size:18px;font-weight:700;border-bottom:1px solid #333;padding-bottom:6px;margin-bottom:10px">${esc(cn)}${per?' | '+esc(per):''}</div><div style="height:760px;border:2px solid #999;border-radius:8px;background:#f8fafc;display:flex;flex-direction:${dir};align-items:center;justify-content:center;gap:20px;box-sizing:border-box;padding:12px">${pod}<div style="display:grid;grid-template-columns:repeat(${C},${sw}px);gap:6px">${cells}</div></div>`;
+ document.body.appendChild(box);
+ try{const cv=await html2canvas(box,{width:1190,height:820,scale:2,backgroundColor:'#fff',logging:false});const {jsPDF}=window.jspdf,pdf=new jsPDF('landscape','mm','a4');
+  let w=289,h=cv.height*w/cv.width;if(h>202){h=202;w=cv.width*h/cv.height}pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',(297-w)/2,(210-h)/2,w,h);pdf.save(cn.replace(/[\\/:*?"<>|]/g,'')+'_자리배치.pdf');toast('PDF를 내려받았어요')}
+ catch(_){toast('PDF를 만들지 못했어요. \'인쇄하기\'에서 PDF로 저장할 수 있어요')}finally{box.remove()}}
+function spAct(a,d){const sp=SPX(),v=d.v;
+ if(a==='spStep'){const i=+v;if(i===5&&!sp.chart&&!spGen()){sp.step=4;return}sp.step=i;scrollTo(0,0)}
+ else if(a==='spSrc'){if(sp.src!==v){sp.src=v;sp.pairs=[];sp.groups=[];sp.fixed={};sp.chart=null;sp.front=v==='r'?(S.front||[]).map(String):[];SPK=[];SGK=[]}}
+ else if(a==='spRows'||a==='spCols'){sp[a==='spRows'?'rows':'cols']=+v}
+ else if(a==='spPod'){sp.pod=v}
+ else if(a==='spPk'){SPK=SPK.includes(v)?SPK.filter(x=>x!==v):SPK.concat(v).slice(-2);return 'r'}
+ else if(a==='spPairAdd'){if(SPK.length!==2)return 'r';const [x,y]=SPK;if(sp.pairs.some(p=>p.includes(x)&&p.includes(y)))toast('이미 있는 분리 조건이에요');else{sp.pairs.push([x,y]);sp.chart=null}SPK=[]}
+ else if(a==='spPairDel'){sp.pairs.splice(+v,1);sp.chart=null}
+ else if(a==='spGk'){SGK=SGK.includes(v)?SGK.filter(x=>x!==v):SGK.concat(v);return 'r'}
+ else if(a==='spGAll'){SGK=spP().map(p=>p.k);return 'r'}
+ else if(a==='spGNone'){SGK=[];return 'r'}
+ else if(a==='spGAdd'){const nm=(SGN.trim()||`그룹 ${sp.groups.length+1}`);if(SGK.length<2){toast('2명 이상 골라 주세요');return 'r'}if(sp.groups.some(g=>g.name===nm)){toast('이미 있는 그룹 이름이에요');return 'r'}sp.groups.push({name:nm,ids:SGK.slice()});SGK=[];SGN='';sp.chart=null;toast(`'${nm}' 그룹을 더했어요`)}
+ else if(a==='spGDel'){sp.groups.splice(+v,1);sp.chart=null}
+ else if(a==='spFr'){sp.front=sp.front.includes(v)?sp.front.filter(x=>x!==v):sp.front.concat(v);if(sp.src==='r')S.front=sp.front.map(Number);sp.chart=null}
+ else if(a==='spSeat'){SPSEAT=d.k;return 'r'}
+ else if(a==='spSeatX'){SPSEAT=null;return 'r'}
+ else if(a==='spPick'){Object.keys(sp.fixed).forEach(q=>{if(sp.fixed[q]===v)delete sp.fixed[q]});sp.fixed[SPSEAT]=v;sp.empty=sp.empty.filter(q=>q!==SPSEAT);SPSEAT=null;sp.chart=null}
+ else if(a==='spEmpty'){delete sp.fixed[SPSEAT];if(!sp.empty.includes(SPSEAT))sp.empty.push(SPSEAT);SPSEAT=null;sp.chart=null}
+ else if(a==='spUnfix'){delete sp.fixed[SPSEAT];sp.empty=sp.empty.filter(q=>q!==SPSEAT);SPSEAT=null;sp.chart=null}
+ else if(a==='spFixClear'){sp.fixed={};sp.empty=[];sp.chart=null}
+ else if(a==='spGo'){if(spGen()){sp.step=5;sp.swap=false;toast('자리를 배치했어요')}}
+ else if(a==='spSwap'){sp.swap=!sp.swap;sp.sel=null;if(sp.swap)toast('바꿀 두 자리를 차례로 누르세요')}
+ else if(a==='spSw'){const k=d.k;if(!sp.sel)sp.sel=k;else if(sp.sel===k)sp.sel=null;else{const [r1,c1]=sp.sel.split('-').map(Number),[r2,c2]=k.split('-').map(Number),A=sp.chart[r1][c1],B=sp.chart[r2][c2];if(!A&&!B){sp.sel=k}else{sp.chart[r1][c1]=B;sp.chart[r2][c2]=A;sp.sel=null}}}
+ else if(a==='spXls'){spXls();return 'n'}
+ else if(a==='spPdf'){spPdf();return 'n'}
+ save()}
+async function spFile(f){try{let rows;if(/\.csv$/i.test(f.name))rows=new TextDecoder().decode(await f.arrayBuffer()).split(/\r?\n/).map(l=>l.split(','));else{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false})}
+ const seen=new Set(),list=[];rows.forEach(r=>{if(!r||r.length<2)return;const no=String(r[0]??'').trim(),nm=String(r[1]??'').trim();if(!no||!nm||!/\d/.test(no))return;const t=no+' '+nm;if(seen.has(t))return;seen.add(t);list.push({k:'f'+list.length,no,nm})});
+ if(!list.length){toast('파일에서 학생 정보를 찾지 못했어요. 1열에 번호, 2열에 이름이 있는지 확인해 주세요');return}
+ const sp=SPX();sp.src='f';sp.list=list;sp.pairs=[];sp.groups=[];sp.fixed={};sp.empty=[];sp.front=[];sp.chart=null;SPK=[];SGK=[];
+ const n=list.length;if(n>sp.rows*sp.cols)sp.rows=Math.min(10,Math.ceil(n/sp.cols));save();toast(`${n}명을 불러왔어요`);render()}catch(_){toast('파일을 열지 못했어요. 엑셀 파일이 맞는지 확인해 주세요')}}
 const ZONES0=[['교실 바닥',6],['칠판·교탁',2],['복도',4],['창문',4],['분리수거',3],['사물함 정리',3],['특별실',4],['계단',4]];
 function cleanTool(){if(!S.clean)S.clean=shuffle(S.stu.map(s=>s.id));let i=0;
  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">청소 구역 · ${S.cleanWeek}주차</h2><div class="row"><button class="btn" data-act="cleanRot">다음 주로 돌리기</button><button class="btn pri" data-act="cleanNew">새로 뽑기</button></div></div><p class="mute">'다음 주로 돌리기'는 모두 한 구역씩 옮겨서 같은 곳을 계속 맡지 않게 해요.</p><div class="scroll"><table class="stack"><thead><tr><th>구역</th><th class="n">인원</th><th>학생</th></tr></thead><tbody>${LS('zones').map(([z,n])=>{const ids=S.clean.slice(i,i+=n);return `<tr><td data-l="구역"><b>${esc(z)}</b></td><td class="n" data-l="인원">${n}</td><td data-l="학생">${ids.map(id=>esc(byId(id).name)).join(', ')}</td></tr>`}).join('')}</tbody></table></div>${S.clean.length>i?`<p class="mute">구역에 들어가지 않은 학생 ${S.clean.length-i}명: ${S.clean.slice(i).map(id=>esc(byId(id).name)).join(', ')}</p>`:''}</div>${zoneEditor()}`}
@@ -764,8 +918,7 @@ document.addEventListener('click',e=>{
  else if(a==='nudge'&&!DEMO){toast('휴대폰 알림 보내기는 아직 없어요. 학생 화면 \'내야 할 것\'에는 표시돼요');return}
  else if(a==='nudge'){const n=S.stu.filter(s=>!S.subs[d.t][s.id]).length;toast(`미제출 ${n}명의 휴대폰으로 알림을 보냈어요 (체험판에서는 실제로 가지 않아요)`);return}
  else if(a==='print'){const box=e.target.closest('.card');document.body.classList.add('printing');box&&box.classList.add('printme');const done=()=>{document.body.classList.remove('printing');box&&box.classList.remove('printme')};try{if(/github\.io$/.test(location.hostname)){window.print();setTimeout(done,500)}else{done();toast('실제 주소에서는 A4 한 장으로 출력되거나 PDF로 저장돼요. 이 미리보기 화면에서는 인쇄가 막혀 있어요.')}}catch(_){done()}return}
- else if(a==='seatShuffle'){shuffleSeats()}
- else if(a==='seat'){const i=+d.i;if(S.swap==null||S.swap===undefined)S.swap=i;else{const j=S.swap;[S.seats[i],S.seats[j]]=[S.seats[j],S.seats[i]];S.swap=null}save()}
+ else if(/^sp[A-Z]/.test(a)){if(spAct(a,d)==='n')return}
  else if(a==='cleanRot'){const n=LS('zones')[0][1];S.clean=S.clean.slice(-n).concat(S.clean.slice(0,-n));S.cleanWeek++;save()}
  else if(a==='cleanNew'){S.clean=shuffle(S.stu.map(s=>s.id));S.cleanWeek=1;save()}
  else if(a==='ladderNew'){newRungs()}
@@ -789,12 +942,15 @@ document.addEventListener('click',e=>{
  render();
 });
 document.addEventListener('change',async e=>{if(e.target.dataset&&e.target.dataset.zn!=null){const i=+e.target.dataset.zn,val=e.target.value.trim(),zs=LS('zones');if(!val||zs.some((z,j)=>j!==i&&z[0]===val)){toast(val?'이미 있는 이름이에요':'이름을 비울 수 없어요');render();return}setL('zones',l=>{l[i][0]=val});toast('구역 이름을 바꿨어요');render();return}
+ if(e.target.id==='spFile'){const f=e.target.files[0];e.target.value='';if(f)spFile(f);return}
  if(e.target.id==='rosFile'){const f=e.target.files[0];e.target.value='';if(!f)return;try{let txt;if(/\.csv$/i.test(f.name))txt=new TextDecoder().decode(await f.arrayBuffer());else{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});txt=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}).map(r=>r.join('\t')).join('\n')}ROS=parseRoster(txt);if(!ROS.length){ROS=null;toast('파일에서 학번과 이름을 찾지 못했어요')}render()}catch(_){toast('파일을 열지 못했어요')}return}
  if(e.target.id!=='ifile')return;const f=e.target.files[0];e.target.value='';if(!f)return;
  if(/\.(pdf|hwp|hwpx)$/i.test(f.name)){toast('PDF·한글 파일은 아직 읽지 못해요. 나이스에서 엑셀로 저장해서 올려 주세요');return}
  $('#ipreview').innerHTML='<p class="mute">파일을 읽는 중이에요…</p>';
  try{const buf=await f.arrayBuffer();let rows;if(/\.csv$/i.test(f.name)){rows=new TextDecoder().decode(buf).split(/\r?\n/).map(l=>l.split(','))}else{await loadXLSX();const wb=XLSX.read(buf,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false})}startImp(rows,f.name)}catch(err){$('#ipreview').innerHTML='<p class="lock">파일을 열지 못했어요. 엑셀 파일이 맞는지 확인해 주세요.</p>'}});
 document.addEventListener('input',e=>{if(e.target.id==='q')$('#stuList').innerHTML=stuButtons(e.target.value)});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='spGN')SGN=e.target.value;else if(id==='spTitle'||id==='spPer'){SPX()[id==='spTitle'?'title':'period']=e.target.value;save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SPSEAT){SPSEAT=null;render()}});
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target,v=id=>(f.querySelector('#'+id)||{}).value;
  if(f.id==='sLoginF'){const id=v('lsid').trim(),m=$('#lerr');m.textContent='잠시만요…';sb.rpc('stu_login',{p_sid:+id||0,p_pw:v('lspw')}).then(async({data,error})=>{if(error||!data||data.error){m.textContent=data&&data.error==='locked'?'여러 번 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 해 주세요':error?'연결하지 못했어요. 인터넷을 확인해 주세요':'학번 또는 비밀번호가 맞지 않아요';return}TOK=data.token;try{localStorage.setItem('class-tok',TOK)}catch(_){}try{await sLoad()}catch(_){m.textContent='자료를 불러오지 못했어요';return}view='home';render()});return}
