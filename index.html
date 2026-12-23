@@ -173,8 +173,20 @@ textarea{min-height:96px;resize:vertical}
 .sti .stb{display:flex;gap:6px;flex:none}
 .sask{margin:0 10px 10px;padding:14px;border-radius:14px;background:var(--brickSoft);color:var(--brick)}.sask p{margin:0 0 10px}.card>.sask{margin:12px 0 0}
 .card .sask .btn.warn{border:1.5px solid currentColor}
-.sted>.row{position:sticky;bottom:calc(var(--tabH) + var(--safeB));background:var(--panel);padding:8px 0;border-top:1px solid var(--line)}
-@media(min-width:1024px){.sted>.row{bottom:0}}
+.sted>.row,.ced>.row{position:sticky;bottom:calc(var(--tabH) + var(--safeB));background:var(--panel);padding:8px 0;border-top:1px solid var(--line)}
+@media(min-width:1024px){.sted>.row,.ced>.row{bottom:0}}
+/* 학생 카드 한눈에 보기(선생님): 적힌 것만 보여 줘요 */
+.ced,.vsec{scroll-margin-top:80px}.ced>.row{margin-top:12px}
+.vhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.vhd h3{margin:0}.vhd .btn{flex:none}
+.vst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.vst div{background:var(--soft);border-radius:14px;padding:10px 14px}.vst small{display:block;color:var(--mute2);font-size:13px;font-weight:600}.vst b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.vst .no{background:var(--brickSoft)}.vst .no b,.vst .no small{color:var(--brick)}
+@media(min-width:700px){.vst{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vdl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0}
+.vdl dt,.vdl dd{padding:10px 0;border-bottom:1px solid var(--line);margin:0}.vdl dt{color:var(--mute);font-size:14px;padding-right:18px;max-width:130px}.vdl dd{font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+.vdl dt:last-of-type,.vdl dd:last-of-type{border:0}
+.vdl a{display:block;margin:-10px 0;padding:10px 0;color:var(--brandD);text-decoration:none}
+.vdl .chip{white-space:normal;margin:0 4px 4px 0;font-size:14px;color:var(--ink)}
+.vcare{background:var(--brickSoft);color:var(--brick);border-radius:14px;padding:12px 14px;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}.vcare small{display:block;font-weight:600;font-size:13px}
 .grid>form.fgrp{display:contents}
 .fgrp>.card,.sted .card{margin:0}
 .stu .sc{text-align:left;padding:12px 14px 8px;border:0;border-radius:16px;background:transparent;color:var(--ink);cursor:pointer;min-height:56px;font-weight:600;transition:transform .1s}
@@ -578,7 +590,7 @@ const adS=()=>ADM[adY()]||{},adD=()=>adS().d;
 function adLoad(){const y=adY(),o=ADM[y]||(ADM[y]={});if(o.d||o.p||o.none)return;o.err=false;o.p=fetch(`data/special-${y}.json`).then(r=>{if(r.status===404){o.none=true;return}if(!r.ok)throw 0;return r.json().then(d=>{o.d=d})}).catch(()=>{o.err=true}).finally(()=>{o.p=null;if(view==='special'){const b=$('#adBox');if(b)b.innerHTML=adTable()}else adLive()})}
 const adNone=()=>{const y=adY();return y<ADFIRST?`${y}학년도 대학 자료는 없어요. ${ADFIRST}학년도부터 볼 수 있어요.`:`${y}학년도 대학별 특별전형은 아직 준비되지 않았어요. 대학들이 ${y-2}년 4월 말쯤 계획을 발표하면 정리해서 넣어요.`};
 /* 가정 환경 버튼을 누를 때마다(저장 전에도) 해당 전형을 다시 보여 줘요 */
-function adLive(){const o=$('#adOut'),f=$('#infoF');if(!o||!f)return;const v=k=>{const i=f.querySelector(`[data-k="${k}"]`);return i?i.value:undefined},s=byId(f.dataset.id);o.innerHTML=adOut({...s,fam:v('fam')??s.fam,elig:v('elig')??s.elig})}
+function adLive(){const o=$('#adOut'),f=o&&o.closest('#infoF');if(!o)return;if(!f){const s=byId(sel);if(s)o.innerHTML=adOut(s);return}const v=k=>{const i=f.querySelector(`[data-k="${k}"]`);return i?i.value:undefined},s=byId(f.dataset.id);o.innerHTML=adOut({...s,fam:v('fam')??s.fam,elig:v('elig')??s.elig})}
 function adOut(s){const T=adTypes(s),R=adRows(s),tips=adTips(s),D=adD();if(!D&&!adS().err&&T.length)adLoad();
  const n=new Set(R.map(r=>r.u.n)).size;
  return `<h4>해당할 수 있는 특별전형 ${T.length}가지</h4>${T.length?`<ul class="list">${T.map(t=>{const k=new Set(R.filter(r=>r.h.some(h=>h[0]===t[1])).map(r=>r.u.n)).size;return `<li><div style="flex:1"><b>${t[1]}</b>${D?` <span class="chip hot">대학 ${k}곳</span>`:''}<br><span class="mute">대표 서류: ${t[2]}</span></div></li>`}).join('')}</ul>`:'<p class="mute" style="margin:0">위에서 해당하는 것을 누르면 여기에 바로 나와요.</p>'}${tips.map(x=>`<p class="lock" style="margin:6px 0 0">${x}</p>`).join('')}${!T.length?'':adS().none?`<p class="lock" style="margin:10px 0 0">${adNone()}</p>`:`<button type="button" class="btn" style="width:100%;margin-top:10px" data-act="adOpen" data-id="${s.id}">${adY()}학년도에 이 전형이 있는 대학 ${D?n+'곳 ':''}보기</button>`}`}
@@ -604,17 +616,41 @@ const typing=()=>document.activeElement.matches('input,textarea,select')||infoDi
 function saveInfo(f){const s=byId(f.dataset.id),p={};if(!s)return;f.querySelectorAll('[data-k]').forEach(i=>{const x=i.value.trim();if(x!==i.dataset.o.trim())p[i.dataset.k]=x});if('name' in p&&!p.name)delete p.name;
  if(!Object.keys(p).length){toast('바뀐 내용이 없어요');return}Object.assign(s,p);save();if(me.role==='s'){const m=`${stuName(s.id)} 학생이 내 정보를 수정했습니다`;emit('info','',p,m);notify(m)}toast(me.role==='t'?`${s.name} 학생 정보를 저장했어요`:'저장했어요')}
 function stuButtons(q){q=q.trim();const td=new Date(),tk=ymd(td.getFullYear(),td.getMonth()+1,td.getDate());const ok=s=>q==='미제출 있음'?S.tasks.some(t=>!S.subs[t.id][s.id]):q==='상담 예정'?(S.counsel[s.id]||[]).some(r=>r.next&&r.next>=tk):q==='정시형'||q==='수시형'?typeOf(s)[0]===q:[s.id,s.name,s.dream,s.club,s.univ1,s.univ2,s.univ3,s.elig,s.fam,...adTypes(s).map(x=>x[1])].join(' ').includes(q);return S.stu.filter(s=>!q||ok(s)).map(s=>{const miss=S.tasks.filter(t=>!S.subs[t.id][s.id]).length;return `<div class="sti ${SED===s.id?'on':''}"><button class="sc" data-act="card" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mute">${s.id}</span><small>${s.dream?esc(s.dream)+' · ':''}내신 ${fx(allAvg(s),2)}${miss?` · <span style="color:var(--brick)">미제출 ${miss}</span>`:''}</small></button><div class="stf">${famLine(s)}<div class="stb"><button class="btn sm" data-act="${SED===s.id?'stuEdX':'stuEd'}" data-id="${s.id}" aria-expanded="${SED===s.id}" aria-label="${esc(s.name)} 기본 정보 ${SED===s.id?'수정 닫기':'수정'}">${SED===s.id?'닫기':'수정'}</button><button class="btn sm warn" data-act="stuAsk" data-id="${s.id}" aria-label="${esc(s.name)} 학생 삭제">삭제</button></div></div>${SDEL===s.id?stuAskBox(s):''}</div>${SED===s.id?stuEditor(s):''}`}).join('')||'<p class="mute">찾는 학생이 없어요</p>'}
+/* 학생 카드 한눈에 보기(선생님): 고르거나 적은 것만 보여 주고, '수정'을 누른 칸만 고르는 화면으로 바꿔요. CED=고치고 있는 칸('basic','fam') */
+let CED=null;
+const vHead=(t,k)=>`<div class="vhd"><h3>${t}</h3><button type="button" class="btn sm" data-act="cEd" data-k="${k}" aria-label="${k==='basic'?'기본 정보':'가정 환경과 특별전형'} 수정">수정</button></div>`;
+const vRows=R=>R.length?`<dl class="vdl">${R.map(([l,h])=>`<dt>${esc(l)}</dt><dd>${h}</dd>`).join('')}</dl>`:'';
+const vForm=(s,h)=>`<form id="infoF" class="card ced" data-id="${s.id}">${h}<div class="row"><button class="btn pri">저장</button><button type="button" class="btn" data-act="cEdX">취소</button></div></form>`;
+/* 고치기를 열고 닫을 때 그 칸의 윗부분이 화면 밖이면 보이게 옮겨요 */
+const vTop=id=>{const e=$('#'+id);if(e){const y=e.getBoundingClientRect().top;if(y<60||y>innerHeight*.7)e.scrollIntoView({block:'start'})}};
+function basicSum(s){
+ if(CED==='basic')return vForm(s,`<h3>기본 정보 수정</h3>${basicBox(s,true)}${inF(s,'care','건강·배려 사항',{lock:1})}${inF(s,'memo','선생님 메모',{lock:1})}`);
+ const R=[],add=(l,x)=>{if(x)R.push([l,esc(x)])},tel=(l,x)=>{const n=String(x||'').replace(/[^\d+]/g,'');if(x)R.push([l,n?`<a href="tel:${n}">${esc(x)}</a>`:esc(x)])};
+ tel('학생 연락처',s.phone);[['guard',1],['guard2',2]].forEach(([k,n])=>s[k]?tel(s[k+'R']||`보호자 ${n}`,s[k]):add(`보호자 ${n}`,s[k+'R']&&s[k+'R']+' (연락처 없음)'));
+ add('진로 희망',s.dream);add('관심 학과',s.major);
+ const U=[s.univ1,s.univ2,s.univ3].map((x,i)=>x&&`${i+1}순위 ${esc(x)}`).filter(Boolean);if(U.length)R.push(['희망 대학',U.join('<br>')]);
+ add('동아리',s.club);add('통학 방법',s.commute);add('성별',s.sex);add('선생님 메모',s.memo);
+ return `<div class="card vsec" id="v_basic">${vHead('기본 정보','basic')}${s.care?`<div class="vcare"><small>건강·배려 사항</small><b>${esc(s.care)}</b></div>`:''}${vRows(R)||'<p class="mute">아직 적은 내용이 없어요</p>'}</div>`}
+function famSum(s){
+ if(CED==='fam')return vForm(s,famBox(s,true));
+ const L=k=>(s[k]||'').split('|').map(x=>x.trim()).filter(Boolean),cs=a=>a.map(x=>`<span class="chip">${esc(x)}</span>`).join(''),cur=L('fam'),R=[];
+ ADC.forEach(([t,,o])=>{const a=cur.filter(x=>o.some(y=>y[0]===x));if(a.length)R.push([t.replace(' (나 포함)',''),cs(a)])});
+ const etc=cur.filter(x=>!ADL[x]);if(etc.length)R.push(['그 밖의 가족 모습',cs(etc)]);if(L('elig').length)R.push(['직접 고른 전형',cs(L('elig'))]);if(s.famNote)R.push(['가정 사정',esc(s.famNote)]);
+ return `<div class="card vsec" id="v_fam">${vHead('가정 환경과 특별전형','fam')}${vRows(R)||'<p class="mute">아직 고른 내용이 없어요</p>'}${adTypes(s).length||adTips(s).length?`<div id="adOut" class="adout">${adOut(s)}</div>`:''}</div>`}
+function cardHead(s,ty,tc,avg,lm){const miss=S.tasks.filter(t=>!S.subs[t.id][s.id]),td=new Date(),tk=ymd(td.getFullYear(),td.getMonth()+1,td.getDate()),nx=(S.counsel[s.id]||[]).map(r=>r.next).filter(x=>x&&x>=tk).sort()[0];
+ return `<div class="card" style="margin-top:12px"><div class="row"><div class="av">${esc(s.name[0])}</div><div><h2 style="margin:0">${esc(s.name)} <span class="mute">${s.id}</span></h2><div class="row" style="margin-top:6px"><span class="chip ${tc}">${ty}</span></div></div></div>
+ <div class="vst"><div><small>내신 평균</small><b>${avg==null||isNaN(avg)?'-':fx(avg,2)+'등급'}</b></div><div><small>모의고사 백분위</small><b>${lm==null||isNaN(lm)?'-':fx(lm,0)}</b></div><div class="${miss.length?'no':''}"><small>미제출</small><b>${miss.length?miss.length+'건':'없음'}</b></div><div><small>다음 상담</small><b>${nx?md(nx):'없음'}</b></div></div>${miss.length?`<div class="row" style="margin-top:10px">${miss.map(t=>`<span class="chip no" style="white-space:normal">미제출: ${esc(t.title)}</span>`).join('')}</div>`:''}</div>`}
 function cardView(id,teacher){
  const s=byId(id);if(!s)return '';
  const [ty,tc]=typeOf(s),avg=allAvg(s),lm=lastMock(s);
  const su=tiers(avg,'su',true),je=tiers(lm,'je',false);
  const counsel=(S.counsel[s.id]||[]).slice().sort((a,b)=>b.at-a.at);
  return `${teacher?`<button class="btn sm" data-act="go" data-v="students">← 학생 목록</button>`:''}
- <div class="card" style="margin-top:12px"><div class="row"><div class="av">${esc(s.name[0])}</div><div><h2 style="margin:0">${esc(s.name)} <span class="mute">${s.id}</span></h2><div class="row" style="margin-top:6px">${s.dream?`<span class="chip">${esc(s.dream)}</span>`:''}${s.club?`<span class="chip">${esc(s.club)}</span>`:''}${s.univ1?`<span class="chip hot">희망 ${esc(s.univ1)}</span>`:''}<span class="chip ${tc}">${ty}</span>${S.tasks.filter(t=>!S.subs[t.id][s.id]).map(t=>`<span class="chip no">미제출: ${esc(t.title)}</span>`).join('')}</div></div></div>${teacher?`<div style="margin-top:12px">${famLine(s)}</div>`:''}</div>
+ ${teacher?cardHead(s,ty,tc,avg,lm):`<div class="card" style="margin-top:12px"><div class="row"><div class="av">${esc(s.name[0])}</div><div><h2 style="margin:0">${esc(s.name)} <span class="mute">${s.id}</span></h2><div class="row" style="margin-top:6px">${s.dream?`<span class="chip">${esc(s.dream)}</span>`:''}${s.club?`<span class="chip">${esc(s.club)}</span>`:''}${s.univ1?`<span class="chip hot">희망 ${esc(s.univ1)}</span>`:''}<span class="chip ${tc}">${ty}</span>${S.tasks.filter(t=>!S.subs[t.id][s.id]).map(t=>`<span class="chip no">미제출: ${esc(t.title)}</span>`).join('')}</div></div></div></div>`}
  ${!teacher&&S.gNew&&S.gNew[s.id]?`<div class="card" style="margin-top:12px;border-color:var(--chalk);border-width:2px"><b>새 성적이 올라왔어요: ${esc(S.gNew[s.id])}</b><p class="mute" style="margin:4px 0 8px">선생님이 올린 성적이에요. 아래 표와 그래프를 보고 맞는지 확인해 주세요. 틀린 곳이 있으면 선생님께 말해요.</p><div class="row"><button class="btn pri" data-act="gOk">맞아요, 확인했어요</button><button class="btn warn" data-act="gBad">틀린 곳이 있어요</button></div></div>`:''}
  <div class="grid" style="margin-top:16px">
- <form id="infoF" class="fgrp" data-id="${s.id}"><div class="card"><h3>기본 정보</h3>${basicBox(s,teacher)}${teacher?inF(s,'care','건강·배려 사항',{lock:1})+inF(s,'memo','선생님 메모',{lock:1}):''}<button class="btn pri" style="margin-top:12px">저장</button></div>
- <div class="card">${famBox(s,teacher)}<button class="btn pri" style="margin-top:12px">저장</button></div></form>
+ ${teacher?basicSum(s)+famSum(s):`<form id="infoF" class="fgrp" data-id="${s.id}"><div class="card"><h3>기본 정보</h3>${basicBox(s,false)}<button class="btn pri" style="margin-top:12px">저장</button></div>
+ <div class="card">${famBox(s,false)}<button class="btn pri" style="margin-top:12px">저장</button></div></form>`}
  <div class="card"><h3>내신 추이 <span class="mute">학기 평균 등급, ${gMax()}등급제</span></h3><div class="fig" data-ch="naesin" data-id="${s.id}"></div>
   <div class="scroll"><table><thead><tr><th>학기</th>${SUBJ.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">평균</th></tr></thead><tbody>${Object.keys(s.naesin).sort().map(x=>`<tr><td>${x}</td>${SUBJ.map(k=>`<td class="n">${s.naesin[x][k]??'-'}</td>`).join('')}<td class="n"><b>${fx(semAvg(s,x),2)}</b></td></tr>`).join('')}</tbody></table></div>
   ${grSems(s.gr).length?`<p class="mute" style="margin:8px 0 0">평균은 학점을 곱해 계산했어요. 석차등급이 없는 과목은 빠져요. 국·영·수·사·과만 계산하면 <b>${fx(wAvg(Object.values(s.gr).flat().filter(x=>x.g)),2)}등급</b>이에요.</p><h4 style="margin:14px 0 4px">과목별 성적</h4>${grDetails(s.gr)}`:''}
@@ -624,7 +660,7 @@ function cardView(id,teacher){
  <div class="card"><h3>진학 참고</h3>${s.univ1?`<p><b>학생 희망:</b> ${[s.univ1,s.univ2,s.univ3].filter(Boolean).map(esc).join(' · ')}</p>`:''}<p class="mute">내신 평균 ${fx(avg,2)}등급 · 모의 백분위 ${fx(lm,0)}. 아래 대학과 입결은 <b>모두 가짜 예시</b>예요. 실제로는 선생님이 대학어디가 등에서 받은 자료를 올려요.${gMax()===5?' 2028학년도는 5등급제 첫해라 이전 입결과 그대로 비교하기 어려워요.':''}</p>
   <h3 style="margin-top:12px">수시(내신 기준)</h3><div class="tier">${Object.entries(su).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div>
   <h3 style="margin-top:12px">정시(모의고사 기준)</h3><div class="tier">${Object.entries(je).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div></div>
- ${teacher?`<div class="card"><h3>상담 기록 <span class="lock">선생님만 보임</span></h3><form id="counselF"><label>유형</label>${seg('ctype',LS('ctype'),LS('ctype')[0])}<label for="ctext">내용</label>${quick('ctext',['진로 고민','성적 하락 걱정','교우 관계','가정 사정','건강 문제','학부모 연락 필요','다음에 다시 확인'])}<textarea id="ctext" required placeholder="버튼으로 고르고, 더 적을 것만 적어요. 휴대폰 마이크로 말해도 돼요"></textarea><label>다음 상담일</label>${seg('cnext',[['','정하지 않음']].concat(dayOpts()),'')}<button class="btn pri" style="margin-top:8px">기록 저장</button></form>${counsel.map(r=>`<div class="rec"><b>${esc(r.type)}</b> <span class="mute">${dt(r.at)}${r.next?` · 다음 ${md(r.next)}`:''}</span><br>${esc(r.text)}</div>`).join('')||'<p class="mute">아직 상담 기록이 없어요</p>'}</div>`:''}
+ ${teacher?`<div class="card"><h3>상담 기록 <span class="lock">선생님만 보임</span></h3>${counsel.map(r=>`<div class="rec"><b>${esc(r.type)}</b> <span class="mute">${dt(r.at)}${r.next?` · 다음 ${md(r.next)}`:''}</span><br>${esc(r.text)}</div>`).join('')||'<p class="mute">아직 상담 기록이 없어요</p>'}<details style="margin-top:12px"><summary>새 상담 기록 쓰기</summary><form id="counselF"><label>유형</label>${seg('ctype',LS('ctype'),LS('ctype')[0])}<label for="ctext">내용</label>${quick('ctext',['진로 고민','성적 하락 걱정','교우 관계','가정 사정','건강 문제','학부모 연락 필요','다음에 다시 확인'])}<textarea id="ctext" required placeholder="버튼으로 고르고, 더 적을 것만 적어요. 휴대폰 마이크로 말해도 돼요"></textarea><label>다음 상담일</label>${seg('cnext',[['','정하지 않음']].concat(dayOpts()),'')}<button class="btn pri" style="margin-top:8px">기록 저장</button></form></details></div>`:''}
  <div class="card">${ttView(s)}</div>${!DEMO&&teacher?`<div class="card"><h3>계정 <span class="lock">선생님만 보임</span></h3><p class="mute">아이디는 학번 ${s.id}이에요. ${ACC?ACC[s.id]?ACC[s.id].must_change?'아직 임시 비밀번호예요.':'학생이 비밀번호를 바꿨어요.':'아직 계정이 없어요.':''}</p><div class="row"><button class="btn" data-act="pwReset" data-id="${s.id}">${ACC&&!ACC[s.id]?'계정 만들기':'새 임시 비밀번호 뽑기'}</button><button class="btn warn" data-act="stuAsk" data-id="${s.id}">학생 삭제</button></div>${SDEL===s.id?stuAskBox(s):''}</div>`:''}${!DEMO&&!teacher?`<div class="card"><h3>내 계정</h3><p class="mute">아이디: ${s.id}</p><button class="btn" data-act="go" data-v="pw">비밀번호 바꾸기</button></div>`:''}</div>`}
 function ttView(s){const d=new Date().getDay();const map={A:s.el[0],B:s.el[1],C:s.el[2]};
  return `<div class="row" style="justify-content:space-between"><h3>${esc(s.name)} 개인 시간표</h3><button class="btn sm" data-act="print">출력 · PDF</button></div><p class="mute">${!DEMO?'지금 시간표는 예시예요. 우리 학교 시간표 넣기는 다음 단계에서 만들어요. ':''}노란 칸이 학생마다 다른 선택과목이에요. 선택: ${s.el.map(esc).join(', ')||'아직 없음'}</p>
@@ -1270,12 +1306,14 @@ document.addEventListener('click',e=>{
  else if(a==='svEditX'){delete AD[d.id]}
  else if(a==='adAdd'){const D=AD[d.id],l=D.rows[D.rows.length-1]||{};D.rows.push({when:l.when||'수시',univ:'',type:l.when==='정시'?'가군':'학생부교과',nm:'',major:'',result:'발표 전'})}
  else if(a==='adDel'){AD[d.id].rows.splice(+d.i,1)}
- if(view==='students'&&['stuEd','stuAsk','card','go'].includes(a)&&infoDirty())saveInfo($('#infoF'));
+ if((view==='students'||view==='card')&&['stuEd','stuAsk','card','go','cEd'].includes(a)&&infoDirty())saveInfo($('#infoF'));
  if(a==='stuEd'){SED=+d.id;render();$('#infoF').scrollIntoView({block:'start'});return}
  if(a==='adF'){ADF[d.k]=d.v;$('#adBox').innerHTML=adTable();return}
  if(a==='adRetry'){adLoad();$('#adBox').innerHTML=adTable();return}
  if(a==='adOpen'){if(infoDirty())saveInfo($('#infoF'));SED=null;ADF={t:'',r:'',k:''};view='special';sel=+d.id;scrollTo(0,0)}
  if(a==='stuEdX')SED=null;
+ if(a==='cEd'||a==='cEdX'){const k=CED;CED=a==='cEd'?d.k:null;render();vTop(CED?'infoF':'v_'+k);return}
+ if(a==='go'||a==='card'||a==='adOpen')CED=null;
  SDEL=a==='stuAsk'?+d.id:null;if(SDEL)SED=null;
  if(a==='quick'){const er=d.r==='t'?login('teacher','1234'):login(d.r,'1234');if(er)toast('올해 학급에 이 학생이 없어요. 선생님으로 들어가 주세요')}
  else if(a==='logout'){me=null;if(CID!==CUR)openCls(CUR)}
@@ -1333,7 +1371,7 @@ document.addEventListener('submit',e=>{
   if((CLS||[]).some(x=>!(p==='ce'&&x.id===CID)&&x.info.year===c.year&&x.info.grade===c.grade&&x.info.room===c.room)){toast('이미 있는 학급이에요');return}
   if(p==='nc'){const cp=v('ncc')==='1';clsDo(()=>clsNew(c,cp));return}S.cls=c;save();toast(`${c.year}학년도 ${clsName()}으로 고쳤어요`)}
  else if(f.id==='loginF'){const err=login(v('lid').trim(),v('lpw'));if(err){$('#lerr').textContent=err;return}}
- else if(f.id==='infoF'){saveInfo(f);SED=null}
+ else if(f.id==='infoF'){const k=CED;saveInfo(f);SED=CED=null;if(k){render();vTop('v_'+k);return}}
  else if(f.id==='naesinF'){const s=byId(view==='card'?sel:me.id),sem=v('nsem');s.naesin[sem]={};SUBJ.forEach(k=>s.naesin[sem][k]=+v('g_'+k));if(s.gr)delete s.gr[sem];save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 ${sem} 내신 성적을 입력했습니다`);toast('내신을 저장했어요')}
  else if(f.id==='mockF'){const s=byId(view==='card'?sel:me.id);s.mock.push({name:v('mg')+' '+v('mm'),kor:+v('m_kor'),math:+v('m_math'),tam:+v('m_tam'),eng:+v('m_eng')});save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 모의고사 성적을 입력했습니다`);toast('모의고사를 저장했어요')}
  else if(f.id==='counselF'){(S.counsel[sel]=S.counsel[sel]||[]).push({at:Date.now(),type:v('ctype'),text:v('ctext'),next:v('cnext')});save();toast('상담 기록을 저장했어요')}
