@@ -170,6 +170,9 @@ textarea{min-height:96px;resize:vertical}
 @media(max-width:600px){.adtb td{white-space:normal}.adtb td::before{flex:none}.adtb td>div{text-align:right}.adtb td[data-l="대학"]{padding-top:10px;font-size:15px}.adtb td[data-l="대학"]::before{content:none}.adtb td[data-l="대학"]>div{text-align:left}.adtb tr.fst{border-top:2px solid var(--bar)}}
 .sted{grid-column:1/-1;scroll-margin-top:80px}
 .sted .grid{margin:0}
+.sti .stb{display:flex;gap:6px;flex:none}
+.sask{margin:0 10px 10px;padding:14px;border-radius:14px;background:var(--brickSoft);color:var(--brick)}.sask p{margin:0 0 10px}.card>.sask{margin:12px 0 0}
+.card .sask .btn.warn{border:1.5px solid currentColor}
 .sted>.row{position:sticky;bottom:calc(var(--tabH) + var(--safeB));background:var(--panel);padding:8px 0;border-top:1px solid var(--line)}
 @media(min-width:1024px){.sted>.row{bottom:0}}
 .grid>form.fgrp{display:contents}
@@ -464,7 +467,7 @@ function tHome(){
  <div class="card"><h2>공지 쓰기</h2><form id="noticeF"><label for="nt">학생 화면 '오늘'에 올라가요</label>${quick('nt',['내일 준비물: ','교실 이동: ','제출 마감 안내: ','청소 안내: ','조회 시간 변경: '])}<textarea id="nt" required placeholder="버튼을 누르고 이어서 적어요"></textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><ul class="list">${S.notices.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('')}</ul></div>
  <div class="card"><h2>상담 신청 <span class="mute">${S.reqs.filter(r=>r.status==='대기').length}건 대기</span></h2>${S.reqs.filter(r=>r.status==='대기').map(r=>`<form class="reqF card" data-id="${r.id}" style="margin:10px 0;background:var(--bg)"><div class="row" style="justify-content:space-between"><button type="button" class="btn sm" data-act="card" data-id="${r.sid}">${esc(stuName(r.sid))}</button><span class="chip">${esc(r.type)}</span></div><p style="margin:8px 0">희망: <b>${wh(r.when)}</b></p>${r.note?`<p class="mute" style="margin:0">${esc(r.note)}</p>`:''}<details><summary>날짜·시간 바꾸기</summary><label>상담 날짜</label>${calPick('rd_'+r.id,r.when.slice(0,10))}<label for="rt_${r.id}">시간</label>${quick('rt_'+r.id,LS('tq'))}<input id="rt_${r.id}" value="${esc(r.when.slice(11))}" placeholder="예: 4시 40분"></details><label for="rm_${r.id}">학생에게 보낼 말 (선택)</label>${quick('rm_'+r.id,['진로상담실에서 봐요','교실에서 봐요','교무실로 오세요'])}<input id="rm_${r.id}" placeholder="위 버튼을 누르거나 직접 적어요"><div class="row" style="margin-top:8px"><button class="btn pri" name="d" value="확정">이 시간으로 확정</button><button class="btn warn" name="d" value="어려움">어려워요</button></div></form>`).join('')||'<p class="mute">새 신청이 없어요</p>'}</div>
  ${calCard()}</div>`}
-function calEvents(){const ev=[];Object.entries(S.counsel).forEach(([id,a])=>a.forEach(r=>{if(r.next)ev.push({d:r.next,t:r.time||'',sid:+id,type:r.type,st:'확정'})}));S.reqs.filter(r=>r.status==='대기').forEach(r=>ev.push({d:r.when.slice(0,10),t:r.when.slice(11),sid:r.sid,type:r.type,st:'대기'}));return ev.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t))}
+function calEvents(){const ev=[];Object.entries(S.counsel).forEach(([id,a])=>byId(id)&&a.forEach(r=>{if(r.next)ev.push({d:r.next,t:r.time||'',sid:+id,type:r.type,st:'확정'})}));S.reqs.filter(r=>r.status==='대기'&&byId(r.sid)).forEach(r=>ev.push({d:r.when.slice(0,10),t:r.when.slice(11),sid:r.sid,type:r.type,st:'대기'}));return ev.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t))}
 const ymd=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 function calCard(){const now=new Date(),today=ymd(now.getFullYear(),now.getMonth()+1,now.getDate());if(!S.calM)S.calM=today.slice(0,7);
  const [y,m]=S.calM.split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),ev=calEvents(),sd=S.calD||today;
@@ -475,10 +478,25 @@ function calCard(){const now=new Date(),today=ymd(now.getFullYear(),now.getMonth
  <p class="mute"><span class="chip hot">확정</span> <span class="chip">신청 대기</span> · 날짜를 누르면 그날 상담이 아래에 나와요</p>
  <div class="calg">${['일','월','화','수','목','금','토'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
  <h3 style="margin-top:14px">${md(sd)} 상담 ${list.length}건</h3><ul class="list">${list.map(x=>`<li><span class="chip ${x.st==='확정'?'hot':''}">${x.st}</span><b>${x.t?wh(x.d+'T'+x.t).split(') ')[1]:'시간 미정'}</b><button class="btn sm" data-act="card" data-id="${x.sid}">${esc(stuName(x.sid))}</button><span class="mute">${esc(x.type)}</span></li>`).join('')||'<li class="mute">이날은 상담이 없어요</li>'}</ul></div>`}
-function tStudents(){return `${rosterCard()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">학생 ${S.stu.length}명</h2><input id="q" value="${esc(STQ)}" placeholder="이름, 학번, 진로, 동아리로 찾기" style="max-width:320px"></div>${quick('q',[['','전체'],['미제출 있음','미제출 있음'],['상담 예정','상담 예정'],['정시형','정시형'],['수시형','수시형']])}<p class="mute">'수정'을 누르면 여기서 바로 고치고, 이름을 누르면 학생 카드가 열려요.</p><div class="stu" id="stuList">${stuButtons(STQ)}</div></div>`}
+function tStudents(){return `${rosterCard()}<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">학생 ${S.stu.length}명</h2><input id="q" value="${esc(STQ)}" placeholder="이름, 학번, 진로, 동아리로 찾기" style="max-width:320px"></div>${quick('q',[['','전체'],['미제출 있음','미제출 있음'],['상담 예정','상담 예정'],['정시형','정시형'],['수시형','수시형']])}<p class="mute">'수정'을 누르면 여기서 바로 고치고, '삭제'를 누르면 한 번 더 물어본 뒤 지워요. 이름을 누르면 학생 카드가 열려요.</p><div class="stu" id="stuList">${stuButtons(STQ)}</div></div>`}
 /* STQ=학생 탭에서 찾는 말, SED=학생 탭에서 바로 고치고 있는 학생 학번 */
 let STQ='',SED=null,TED=null,TDEL=null;
 function stuEditor(s){return `<form id="infoF" class="sted" data-id="${s.id}"><div class="grid"><div class="card"><h3>${esc(s.name)} 기본 정보</h3>${basicBox(s,true)}</div><div class="card">${famBox(s,true)}</div></div><div class="row" style="margin-top:12px"><button class="btn pri">저장</button><button type="button" class="btn" data-act="stuEdX">취소</button></div></form>`}
+/* 학생 삭제. SDEL=지울지 묻고 있는 학생 학번 */
+let SDEL=null,SBUSY=false;
+function stuAskBox(s){return `<div class="sask" role="alert"><p><b>${esc(s.name)}(${s.id}) 학생을 삭제할까요?</b><br>학생 정보, 성적, 상담 기록, 제출한 내용${DEMO?'':', 로그인 계정'}이 모두 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="stuDel" data-id="${s.id}">삭제하기</button><button type="button" class="btn" data-act="stuAskX">그만두기</button></div></div>`}
+/* 한 학생의 기록을 모든 곳에서 지워요. 자리는 빈자리로, 청소·모둠에서는 그 학생만 빠져요 */
+function stuPurge(id){const no=x=>+x!==id,k=String(id),cut=o=>{if(o)delete o[k]};
+ S.stu=S.stu.filter(s=>s.id!==id);cut(S.counsel);cut(S.gNew);Object.values(S.subs).forEach(cut);
+ S.reqs=(S.reqs||[]).filter(r=>no(r.sid));S.forms.forEach(f=>{f.down=(f.down||[]).filter(no)});S.notifs=S.notifs.filter(n=>!n.text.startsWith(k+' '));
+ const L=S.lastImp;if(L)['ids','ok','bad'].forEach(x=>{if(L[x])L[x]=L[x].filter(no)});
+ /* 끝난 투표는 결과가 바뀌지 않게 표만 남기고 누구 표인지는 지워요 */
+ const B=S.vote.ballots;if(k in B){if(!S.vote.open)B['x'+Date.now()]=B[k];delete B[k]}
+ IMP=null;S.seats=null;S.front=(S.front||[]).filter(no);if(S.clean)S.clean=S.clean.filter(no);if(S.groups)S.groups=S.groups.map(g=>g.filter(no)).filter(g=>g.length);if(S.drawn===id)delete S.drawn;
+ const sp=S.sp;if(sp&&sp.src!=='f'&&sp.chart)sp.chart=sp.chart.map(r=>r.map(x=>x===k?null:x));if(sp)spClean()}
+async function stuDel(id){const s=byId(id),c=CID;if(!s||SBUSY)return;SBUSY=true;
+ try{if(!DEMO)await rpcOk('t_delete_accounts',{p_sids:[id],...pc()});if(c!==CID)return;stuPurge(id);save();if(ACC)delete ACC[id];SDEL=null;SED=null;if(view==='card'){view='students';sel=null}toast(`${s.name} 학생을 삭제했어요`)}
+ catch(_){toast('삭제하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요')}finally{SBUSY=false;render()}}
 /* 학생 정보 입력 칸. data-k=저장할 항목, data-o=처음 값(바뀐 것만 저장하려고) */
 const inF=(s,k,l,o={})=>`<label for="f_${k}">${l}${o.lock?' <span class="lock">선생님만 보임</span>':''}</label><input id="f_${k}" data-k="${k}" data-o="${esc(s[k]||'')}" value="${esc(s[k]||'')}" ${o.tel?'type="tel" inputmode="tel" autocomplete="off"':''} ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.req?'required':''}>`;
 const inOne=(s,k,l,opts)=>`<label>${l}</label>${seg('f_'+k,opts.includes(s[k])||!s[k]?opts:[s[k]].concat(opts),s[k]||'',{k})}`;
@@ -579,7 +597,7 @@ const infoDirty=()=>{const f=$('#infoF');return !!f&&[...f.querySelectorAll('[da
 const typing=()=>document.activeElement.matches('input,textarea,select')||infoDirty()||!!$('#taskEF');
 function saveInfo(f){const s=byId(f.dataset.id),p={};if(!s)return;f.querySelectorAll('[data-k]').forEach(i=>{const x=i.value.trim();if(x!==i.dataset.o.trim())p[i.dataset.k]=x});if('name' in p&&!p.name)delete p.name;
  if(!Object.keys(p).length){toast('바뀐 내용이 없어요');return}Object.assign(s,p);save();if(me.role==='s'){const m=`${stuName(s.id)} 학생이 내 정보를 수정했습니다`;emit('info','',p,m);notify(m)}toast(me.role==='t'?`${s.name} 학생 정보를 저장했어요`:'저장했어요')}
-function stuButtons(q){q=q.trim();const td=new Date(),tk=ymd(td.getFullYear(),td.getMonth()+1,td.getDate());const ok=s=>q==='미제출 있음'?S.tasks.some(t=>!S.subs[t.id][s.id]):q==='상담 예정'?(S.counsel[s.id]||[]).some(r=>r.next&&r.next>=tk):q==='정시형'||q==='수시형'?typeOf(s)[0]===q:[s.id,s.name,s.dream,s.club,s.univ1,s.univ2,s.univ3,s.elig,s.fam,...adTypes(s).map(x=>x[1])].join(' ').includes(q);return S.stu.filter(s=>!q||ok(s)).map(s=>{const miss=S.tasks.filter(t=>!S.subs[t.id][s.id]).length;return `<div class="sti ${SED===s.id?'on':''}"><button class="sc" data-act="card" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mute">${s.id}</span><small>${s.dream?esc(s.dream)+' · ':''}내신 ${fx(allAvg(s),2)}${miss?` · <span style="color:var(--brick)">미제출 ${miss}</span>`:''}</small></button><div class="stf">${famLine(s)}<button class="btn sm" data-act="${SED===s.id?'stuEdX':'stuEd'}" data-id="${s.id}" aria-expanded="${SED===s.id}" aria-label="${esc(s.name)} 기본 정보 ${SED===s.id?'수정 닫기':'수정'}">${SED===s.id?'닫기':'수정'}</button></div></div>${SED===s.id?stuEditor(s):''}`}).join('')||'<p class="mute">찾는 학생이 없어요</p>'}
+function stuButtons(q){q=q.trim();const td=new Date(),tk=ymd(td.getFullYear(),td.getMonth()+1,td.getDate());const ok=s=>q==='미제출 있음'?S.tasks.some(t=>!S.subs[t.id][s.id]):q==='상담 예정'?(S.counsel[s.id]||[]).some(r=>r.next&&r.next>=tk):q==='정시형'||q==='수시형'?typeOf(s)[0]===q:[s.id,s.name,s.dream,s.club,s.univ1,s.univ2,s.univ3,s.elig,s.fam,...adTypes(s).map(x=>x[1])].join(' ').includes(q);return S.stu.filter(s=>!q||ok(s)).map(s=>{const miss=S.tasks.filter(t=>!S.subs[t.id][s.id]).length;return `<div class="sti ${SED===s.id?'on':''}"><button class="sc" data-act="card" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mute">${s.id}</span><small>${s.dream?esc(s.dream)+' · ':''}내신 ${fx(allAvg(s),2)}${miss?` · <span style="color:var(--brick)">미제출 ${miss}</span>`:''}</small></button><div class="stf">${famLine(s)}<div class="stb"><button class="btn sm" data-act="${SED===s.id?'stuEdX':'stuEd'}" data-id="${s.id}" aria-expanded="${SED===s.id}" aria-label="${esc(s.name)} 기본 정보 ${SED===s.id?'수정 닫기':'수정'}">${SED===s.id?'닫기':'수정'}</button><button class="btn sm warn" data-act="stuAsk" data-id="${s.id}" aria-label="${esc(s.name)} 학생 삭제">삭제</button></div></div>${SDEL===s.id?stuAskBox(s):''}</div>${SED===s.id?stuEditor(s):''}`}).join('')||'<p class="mute">찾는 학생이 없어요</p>'}
 function cardView(id,teacher){
  const s=byId(id);if(!s)return '';
  const [ty,tc]=typeOf(s),avg=allAvg(s),lm=lastMock(s);
@@ -600,7 +618,7 @@ function cardView(id,teacher){
   <h3 style="margin-top:12px">수시(내신 기준)</h3><div class="tier">${Object.entries(su).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div>
   <h3 style="margin-top:12px">정시(모의고사 기준)</h3><div class="tier">${Object.entries(je).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div></div>
  ${teacher?`<div class="card"><h3>상담 기록 <span class="lock">선생님만 보임</span></h3><form id="counselF"><label>유형</label>${seg('ctype',LS('ctype'),LS('ctype')[0])}<label for="ctext">내용</label>${quick('ctext',['진로 고민','성적 하락 걱정','교우 관계','가정 사정','건강 문제','학부모 연락 필요','다음에 다시 확인'])}<textarea id="ctext" required placeholder="버튼으로 고르고, 더 적을 것만 적어요. 휴대폰 마이크로 말해도 돼요"></textarea><label>다음 상담일</label>${seg('cnext',[['','정하지 않음']].concat(dayOpts()),'')}<button class="btn pri" style="margin-top:8px">기록 저장</button></form>${counsel.map(r=>`<div class="rec"><b>${esc(r.type)}</b> <span class="mute">${dt(r.at)}${r.next?` · 다음 ${md(r.next)}`:''}</span><br>${esc(r.text)}</div>`).join('')||'<p class="mute">아직 상담 기록이 없어요</p>'}</div>`:''}
- <div class="card">${ttView(s)}</div>${!DEMO&&teacher?`<div class="card"><h3>계정 <span class="lock">선생님만 보임</span></h3><p class="mute">아이디는 학번 ${s.id}이에요. ${ACC?ACC[s.id]?ACC[s.id].must_change?'아직 임시 비밀번호예요.':'학생이 비밀번호를 바꿨어요.':'아직 계정이 없어요.':''}</p><div class="row"><button class="btn" data-act="pwReset" data-id="${s.id}">${ACC&&!ACC[s.id]?'계정 만들기':'새 임시 비밀번호 뽑기'}</button><button class="btn warn" data-act="stuDel" data-id="${s.id}">명단에서 빼기</button></div></div>`:''}${!DEMO&&!teacher?`<div class="card"><h3>내 계정</h3><p class="mute">아이디: ${s.id}</p><button class="btn" data-act="go" data-v="pw">비밀번호 바꾸기</button></div>`:''}</div>`}
+ <div class="card">${ttView(s)}</div>${!DEMO&&teacher?`<div class="card"><h3>계정 <span class="lock">선생님만 보임</span></h3><p class="mute">아이디는 학번 ${s.id}이에요. ${ACC?ACC[s.id]?ACC[s.id].must_change?'아직 임시 비밀번호예요.':'학생이 비밀번호를 바꿨어요.':'아직 계정이 없어요.':''}</p><div class="row"><button class="btn" data-act="pwReset" data-id="${s.id}">${ACC&&!ACC[s.id]?'계정 만들기':'새 임시 비밀번호 뽑기'}</button><button class="btn warn" data-act="stuAsk" data-id="${s.id}">학생 삭제</button></div>${SDEL===s.id?stuAskBox(s):''}</div>`:''}${!DEMO&&!teacher?`<div class="card"><h3>내 계정</h3><p class="mute">아이디: ${s.id}</p><button class="btn" data-act="go" data-v="pw">비밀번호 바꾸기</button></div>`:''}</div>`}
 function ttView(s){const d=new Date().getDay();const map={A:s.el[0],B:s.el[1],C:s.el[2]};
  return `<div class="row" style="justify-content:space-between"><h3>${esc(s.name)} 개인 시간표</h3><button class="btn sm" data-act="print">출력 · PDF</button></div><p class="mute">${!DEMO?'지금 시간표는 예시예요. 우리 학교 시간표 넣기는 다음 단계에서 만들어요. ':''}노란 칸이 학생마다 다른 선택과목이에요. 선택: ${s.el.map(esc).join(', ')||'아직 없음'}</p>
  <div class="scroll"><table class="tt"><thead><tr><th>교시</th>${TT.map((r,i)=>`<th class="${i+1===d?'today':''}">${r[0]}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6,7].map(p=>`<tr><th>${p}</th>${TT.map(r=>{const v=r[p];return map[v]?`<td class="el">${esc(map[v])}</td>`:`<td>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
@@ -841,7 +859,7 @@ function voteTool(){const v=S.vote,n=Object.keys(v.ballots).length,cnt=v.cands.m
  <div class="row" style="margin-top:12px">${v.open?`<button class="btn pri" data-act="voteClose">투표 마감</button>`:''}<button class="btn" data-act="voteReset">새 투표로 비우기</button></div>
  <p class="mute">아직 안 한 학생: ${S.stu.filter(s=>v.ballots[s.id]===undefined).map(s=>esc(s.name)).join(', ')||'없음'}</p></div>
  <div class="card"><h2>새 투표 만들기</h2><form id="voteF"><label>종류</label>${seg('vkind',[['elect','반장 선거'],['yn','찬반 투표'],['free','선택지 직접 만들기']],'elect')}<div data-when="vkind:elect"><label>후보를 눌러 고르세요 (2명 이상)</label>${seg('vcand',S.stu.map(s=>[s.id,s.name]),'',{multi:true,cls:'names'})}</div><div data-when="vkind:free"><label for="vc">선택지 (쉼표로)</label><input id="vc" placeholder="검정, 하늘, 주황"></div><label for="vt">제목 (비우면 종류 이름으로)</label><input id="vt" placeholder="예: 체육대회 반티 고르기"><label>방식</label>${seg('va',[['1','비밀 투표'],['0','기명 투표']],'1')}<button class="btn pri" style="margin-top:10px">투표 시작</button></form></div></div>`}
-function drawTool(){return `<div class="card"><h2>발표자 뽑기</h2><div class="big" id="drawOut">${S.drawn?esc(byId(S.drawn).name):'?'}</div><div class="row" style="justify-content:center"><button class="btn pri" data-act="draw">한 명 뽑기</button></div><p class="mute" style="text-align:center">교실 TV에 이 화면을 띄워 쓰면 좋아요.</p></div>`}
+function drawTool(){return `<div class="card"><h2>발표자 뽑기</h2><div class="big" id="drawOut">${byId(S.drawn)?esc(byId(S.drawn).name):'?'}</div><div class="row" style="justify-content:center"><button class="btn pri" data-act="draw">한 명 뽑기</button></div><p class="mute" style="text-align:center">교실 TV에 이 화면을 띄워 쓰면 좋아요.</p></div>`}
 
 /* ---------- 조사지 (구글 폼처럼) ---------- */
 const KN={one:'하나 고르기',many:'여러 개 고르기',text:'짧은 글',num:'숫자',date:'날짜',apply:'대학 지원 목록'};
@@ -967,7 +985,9 @@ function applyEv(e,tt){if(tt&&e.id<=(S.appliedId||0))return false;const p=e.payl
  else if(e.kind==='down'){const f=S.forms.find(x=>x.id===e.ref);if(f&&!f.down.includes(sid))f.down.push(sid)}
  if(tt){S.appliedId=e.id;if(p.msg){S.notifs.unshift({at,text:String(p.msg).slice(0,200)});S.notifs=S.notifs.slice(0,40);S.unread++}}
  return true}
-async function pullEvents(){const c=CID;let n=0;for(;;){let q=sb.from('inbox').select('*').gt('id',S.appliedId||0);if(MULTI)q=q.eq('cid',c);const {data,error}=await q.order('id').limit(500);if(error)throw error;if(c!==CID)return 0;data.forEach(e=>{if(applyEv(e,true))n++});if(data.length<500)break}return n}
+/* 삭제한 학생이 보냈던 것이 늦게 들어오면 건너뛰어요 */
+const inEv=e=>{if(byId(e.sid))return applyEv(e,true);if(e.id>(S.appliedId||0))S.appliedId=e.id;return false};
+async function pullEvents(){const c=CID;let n=0;for(;;){let q=sb.from('inbox').select('*').gt('id',S.appliedId||0);if(MULTI)q=q.eq('cid',c);const {data,error}=await q.order('id').limit(500);if(error)throw error;if(c!==CID)return 0;data.forEach(e=>{if(inEv(e))n++});if(data.length<500)break}return n}
 async function tLoad(id=CID){const {data,error}=await sb.from('cls').select('doc,ver').eq('id',id).single();if(error)throw error;if(id!==CID&&!await settle())throw new Error('unsaved');CID=id;VER=data.ver;S=data.doc;fixS();if(await pullEvents())queueSave(0)}
 /* 학급 목록. 데이터베이스가 아직 옛 설정이면(t_classes 없음) 예전처럼 학급 하나로 써요 */
 async function loadCls(){if(DEMO){CLS=DX.ids.map(id=>{const d=(id===CID?S:dGet(id))||emptyState();return {id,cur:id===CUR,info:d.cls||{},n:d.stu.length}});return}
@@ -1006,7 +1026,7 @@ async function flush(){if(saving||!dirty||!me||me.role!=='t')return;saving=true;
  try{const {data,error}=await sb.rpc('t_save',{p_doc:S,p_ver:VER,...pc()});if(error)throw error;VER=data}
  catch(err){if(/conflict/.test(err.message||'')){await tLoad().catch(()=>tStart());toast('다른 기기에서 바뀐 내용이 있어 새로 불러왔어요. 방금 한 것을 한 번 더 확인해 주세요');render()}else{dirty=true;toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요. 연결되면 다시 저장해요');setTimeout(flush,5000)}}
  finally{saving=false;if(dirty)queueSave(300)}}
-function startLive(){pushKeys();if(LIVE)return;LIVE=sb.channel('inbox-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'inbox'},({new:e})=>{if(e.cid!=null&&e.cid!==CID){if(e.payload&&e.payload.msg)toast(e.payload.msg);return}if(!applyEv(e,true))return;queueSave();if(e.payload&&e.payload.msg)toast(e.payload.msg);if(!typing()){const y=scrollY;render();scrollTo(0,y)}}).subscribe()}
+function startLive(){pushKeys();if(LIVE)return;LIVE=sb.channel('inbox-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'inbox'},({new:e})=>{if(e.cid!=null&&e.cid!==CID){if(e.payload&&e.payload.msg)toast(e.payload.msg);return}if(!inEv(e))return;queueSave();if(e.payload&&e.payload.msg)toast(e.payload.msg);if(!typing()){const y=scrollY;render();scrollTo(0,y)}}).subscribe()}
 /* 휴대폰 알림(푸시): 학생이 켜 두면 선생님 공지가 휴대폰에 바로 떠요 */
 let PST=null,PCNT=null,PSYNC=false;
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1100,7 +1120,7 @@ document.addEventListener('click',e=>{
  if(a==='accMake'){issuePw(S.stu.filter(s=>!ACC||!ACC[s.id]).map(s=>s.id));return}
  if(a==='accRe'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 임시 비밀번호는 못 쓰게 돼요)'))issuePw(d.ids.split(','));return}
  if(a==='pwReset'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 비밀번호는 못 쓰게 돼요)'))issuePw([d.id]);return}
- if(a==='stuDel'){if(!twice('한 번 더 누르면 명단과 계정에서 빠져요'))return;const id=+d.id;S.stu=S.stu.filter(x=>x.id!==id);S.seats=null;S.clean=null;S.groups=null;S.front=S.front.filter(x=>x!==id);save();sb.rpc('t_delete_accounts',{p_sids:[id],...pc()}).then(()=>loadAcc());view='students';toast('명단에서 뺐어요');render();return}
+ if(a==='stuDel'){stuDel(+d.id);return}
  if(a==='rosRead'){ROS=parseRoster(($('#rosT')||{}).value||'');if(!ROS.length){ROS=null;toast('학번과 이름을 찾지 못했어요. 한 줄에 "30201 김민준"처럼 적어 주세요');return}}
  else if(a==='rosX'){ROS=null}
  else if(a==='rosSave'){const add=[];ROS.forEach(r=>{const x=byId(r.id);if(x){x.name=r.name;if(r.sex)x.sex=r.sex}else{S.stu.push(newStu(r.id,r.name,r.sex));add.push(r.id)}});S.stu.sort((x,y)=>x.id-y.id);S.seats=null;S.clean=null;ROS=null;save();if(add.length){issuePw(add);return}toast('명단을 고쳤어요')}
@@ -1120,12 +1140,13 @@ document.addEventListener('click',e=>{
  else if(a==='svEditX'){delete AD[d.id]}
  else if(a==='adAdd'){const D=AD[d.id],l=D.rows[D.rows.length-1]||{};D.rows.push({when:l.when||'수시',univ:'',type:l.when==='정시'?'가군':'학생부교과',nm:'',major:'',result:'발표 전'})}
  else if(a==='adDel'){AD[d.id].rows.splice(+d.i,1)}
- if(view==='students'&&['stuEd','card','go'].includes(a)&&infoDirty())saveInfo($('#infoF'));
+ if(view==='students'&&['stuEd','stuAsk','card','go'].includes(a)&&infoDirty())saveInfo($('#infoF'));
  if(a==='stuEd'){SED=+d.id;render();$('#infoF').scrollIntoView({block:'start'});return}
  if(a==='adF'){ADF[d.k]=d.v;$('#adBox').innerHTML=adTable();return}
  if(a==='adRetry'){adLoad();$('#adBox').innerHTML=adTable();return}
  if(a==='adOpen'){if(infoDirty())saveInfo($('#infoF'));SED=null;ADF={t:'',r:'',k:''};view='special';sel=+d.id;scrollTo(0,0)}
  if(a==='stuEdX')SED=null;
+ SDEL=a==='stuAsk'?+d.id:null;if(SDEL)SED=null;
  if(a==='quick'){const er=d.r==='t'?login('teacher','1234'):login(d.r,'1234');if(er)toast('올해 학급에 이 학생이 없어요. 선생님으로 들어가 주세요')}
  else if(a==='logout'){me=null;if(CID!==CUR)openCls(CUR)}
  else if(a==='go'){if(view!=='card')STQ='';SED=null;TED=TDEL=null;view=d.v;sel=null;if(view==='classes'){CDEL=null;loadCls().then(()=>{if(view==='classes'&&!CDEL&&!document.activeElement.closest('form'))render()}).catch(()=>toast('학급 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}}
