@@ -514,7 +514,7 @@ function tiers(val,key,lowerBetter){const out={상향:[],적정:[],안정:[]};UN
 /* ---------- 알림 ---------- */
 /* 알림 한 건: id, at, text, k=종류, sid=학생, ref=제출함·상담 번호, what=바뀐 내용, nw=선생님이 아직 확인 안 함
    양식 내려받기와 투표는 목록에만 남기고 '확인 안 함'으로 세지 않아요(한꺼번에 많이 와서 정작 볼 것이 묻혀요) */
-const NTQ=['down','ballot'],NTL={sub:'제출',edit:'고침',info:'내 정보',req:'상담 신청',gconf:'성적 확인',down:'양식',ballot:'투표'};
+const NTQ=['down','ballot'],NTL={sub:'제출',edit:'고침',info:'내 정보',req:'상담 신청',gconf:'성적',down:'양식',ballot:'투표'};
 const unread=()=>S.notifs.filter(n=>n.nw).length;
 const ntKind=x=>/내 정보를/.test(x)?'info':/상담을 신청/.test(x)?'req':/답을 고쳤/.test(x)?'edit':/제출했/.test(x)?'sub':/양식을 내려/.test(x)?'down':/투표했/.test(x)?'ballot':/성적/.test(x)?'gconf':'';
 /* 확인 안 한 것은 300건까지, 확인한 것은 최근 60건까지 남겨요 */
