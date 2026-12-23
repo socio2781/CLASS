@@ -162,6 +162,10 @@ textarea{min-height:96px;resize:vertical}
 .fml{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .fml .chip{white-space:normal}
 .stf .fml .chip:not(.hot){background:var(--panel)}
+.adsel{display:block}.adsel .seg button{min-height:40px;padding:0 13px;font-size:14px}
+.adout{margin-top:14px;padding:14px;border-radius:16px;background:var(--bg)}.adout h4{margin:0 0 4px;font-size:16px}
+.adtb a{color:var(--brandD);font-weight:600}
+@media(max-width:600px){.adtb td{white-space:normal}.adtb td::before{flex:none}.adtb td>div{text-align:right}.adtb td[data-l="대학"]{padding-top:10px;font-size:15px}.adtb td[data-l="대학"]::before{content:none}.adtb td[data-l="대학"]>div{text-align:left}.adtb tr.fst{border-top:2px solid var(--bar)}}
 .sted{grid-column:1/-1;scroll-margin-top:80px}
 .sted .grid{margin:0}
 .sted>.row{position:sticky;bottom:calc(var(--tabH) + var(--safeB));background:var(--panel);padding:8px 0;border-top:1px solid var(--line)}
@@ -384,7 +388,7 @@ const lastMock=s=>s.mock&&s.mock.length?mockPct(s.mock[s.mock.length-1]):NaN;
 const naesinPct=a=>{const f=Math.floor(a),c=Math.ceil(a);return f===c?P5[f]:P5[f]+(P5[c]-P5[f])*(a-f)};
 const typeOf=s=>{const d=lastMock(s)-naesinPct(allAvg(s));if(!Number.isFinite(d))return ['성적 없음',''];return d>10?['정시형','hot']:d<-10?['수시형','']:['균형형','']};
 const UNIV=[{n:'예시대학 A 경영학과',su:1.5,je:95},{n:'예시대학 B 간호학과',su:1.9,je:90},{n:'예시대학 C 컴퓨터공학과',su:2.3,je:85},{n:'예시대학 D 사회복지학과',su:2.7,je:78},{n:'예시대학 E 기계공학과',su:3.1,je:70},{n:'예시대학 F 디자인학과',su:3.5,je:62}];
-if(!S.fe){const E=['다문화','기초생활수급자·차상위','한부모가족','군인 자녀','경찰 자녀','장애인 등 특수교육대상자','농어촌'];[2,7,11,15,19,23,27].forEach((i,j)=>{const s=S.stu[i];s.elig=E[j];s.fam=j===1?'기초생활수급|경제적 어려움':j===2?'한부모 가정':'양부모 가정';if(j===2)s.guard2=s.guard2R=''});S.fe=1;save()}
+if(!S.fe){const E=['양부모 가정|다문화 가정|3자녀','기초생활수급|경제적 어려움','한부모 가정|한부모가족 증명서 있음','양부모 가정|직업군인|근무 15~19년','양부모 가정|경찰|근무 20년 이상','장애인 등록|특수교육대상자','양부모 가정|농어촌 6년 (중·고, 부모님도 함께 거주)'];[2,7,11,15,19,23,27].forEach((i,j)=>{const s=S.stu[i];s.fam=E[j];if(j===2)s.guard2=s.guard2R=''});S.fe=1;save()}
 if(!S.uv){S.stu.forEach((s,i)=>{if(i%3===0){s.univ1=UNIV[i%6].n;s.univ2=UNIV[(i+2)%6].n}});S.uv=1;save()}
 function tiers(val,key,lowerBetter){const out={상향:[],적정:[],안정:[]};UNIV.forEach(u=>{const d=lowerBetter?u[key]-val:val-u[key];if(d>=.3*(lowerBetter?1:15))out.안정.push(u.n);else if(d>=-.15*(lowerBetter?1:15))out.적정.push(u.n);else if(d>=-.5*(lowerBetter?1:15))out.상향.push(u.n)});return out}
 
@@ -403,9 +407,9 @@ function render(){
  if(me.role==='t'&&view==='home'&&S.unread){S.unread=0;save()}
  hdr();
  const T=me.role==='t'?[['home','오늘'],['students','학생'],['grades','성적'],['submit','제출'],['tools','학급 도구']]:[['home','오늘'],['me','내 정보'],['time','시간표'],['submit','제출'],['vote','투표']];
- tabs.innerHTML=T.map(([k,l])=>`<button class="${view===k||(view==='card'&&k==='students')||(view==='slips'&&k==='students')||(view==='survey'&&k==='submit')||(view==='pw'&&k==='me')?'on':''}" data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg><span>${l}</span></button>`).join('');
- const V=me.role==='t'?{home:tHome,students:tStudents,card:()=>cardView(sel,true),grades:tGrades,submit:tSubmit,tools:tTools,settings:tSettings,classes:tClasses,survey:tSurvey,slips:slipsView}:{home:sHome,me:()=>cardView(me.id,false),time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,vote:sVote,pw:()=>pwView(false)};
- const PT={classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',submit:'제출',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
+ tabs.innerHTML=T.map(([k,l])=>`<button class="${view===k||((view==='card'||view==='special')&&k==='students')||(view==='slips'&&k==='students')||(view==='survey'&&k==='submit')||((view==='pw'||view==='special')&&k==='me')?'on':''}" data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg><span>${l}</span></button>`).join('');
+ const V=me.role==='t'?{home:tHome,students:tStudents,card:()=>cardView(sel,true),grades:tGrades,submit:tSubmit,tools:tTools,settings:tSettings,classes:tClasses,survey:tSurvey,slips:slipsView,special:adView}:{home:sHome,me:()=>cardView(me.id,false),time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,vote:sVote,pw:()=>pwView(false),special:adView};
+ const PT={special:'특별전형 대학 찾기',classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',submit:'제출',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
  requestAnimationFrame(draw);
 }
 function brandBar(){const c=$('#cls');if(c){if(me&&me.role==='t')c.innerHTML=`<button type="button" class="clsb" data-act="go" data-v="classes" title="다른 학년도 학급 열기" aria-label="${esc(clsName())}, 다른 학년도 학급 열기">${esc(clsName())}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;else c.textContent=clsName()}const lg=document.querySelector('.logo');if(lg)lg.textContent=S.cls&&S.cls.room?S.cls.room+'반':'반';const sb0=document.querySelector('.brand .sub');if(sb0)sb0.innerHTML=`${S.cls&&S.cls.year?S.cls.year+'학년도':'학급 홈페이지'}${DEMO?' · <span class="demo">체험판</span>':''}`}
@@ -421,7 +425,7 @@ function dayOpts(extra){const out=[],d=new Date();for(let n=0;out.length<10&&n<2
 const TIMES=[['08:10','아침 조회 전'],['12:40','점심시간'],['16:30','방과 후'],['17:30','방과 후 늦게']];
 function calPick(id,val,mon){const now=new Date(),tk=ymd(now.getFullYear(),now.getMonth()+1,now.getDate());mon=mon||(val&&val>=tk?val:tk).slice(0,7);const [y,m]=mon.split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate();let c='';for(let k=0;k<first;k++)c+='<span></span>';for(let d=1;d<=days;d++){const key=ymd(y,m,d),wd=(first+d-1)%7,off=key<tk||wd===0||wd===6;c+=`<button type="button" data-sv="${key}" class="${key===val?'on':''} ${key===tk?'tdy':''}" ${off?'disabled':''} aria-pressed="${key===val}" aria-label="${m}월 ${d}일">${d}</button>`}
  return `<div class="cpw" data-id="${id}" data-m="${mon}"><div class="row" style="justify-content:space-between"><button type="button" class="btn sm" data-cp="-1" aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button type="button" class="btn sm" data-cp="1" aria-label="다음 달">›</button></div><div class="calg">${'일월화수목금토'.split('').map(w=>`<div class="wd">${w}</div>`).join('')}</div><div class="seg calp" data-for="${id}">${c}</div><p class="mute cpv" style="margin:6px 0 0">${val?'고른 날: '+md(val):'날짜를 눌러 고르세요 (주말·지난 날은 못 골라요)'}</p><input type="hidden" id="${id}" value="${esc(val||'')}"></div>`}
-const LS=k=>(S.lists&&S.lists[k])||({commute:['도보','버스','지하철','자전거','자가용'],ctype:['진로','학습','생활','교우','학부모'],rqt:['진로','학습','생활','교우','기타'],tq:TQ,zones:ZONES0,fam:['양부모 가정','한부모 가정','조손 가정','맞벌이','다자녀','기초생활수급','차상위계층','경제적 어려움'],elig:['기초생활수급자·차상위','한부모가족','다문화','북한이탈주민','농어촌','국가보훈대상자','군인 자녀','경찰 자녀','소방·교정 공무원 자녀','장애인 등 특수교육대상자','자립준비청년(아동복지시설)','서해5도']})[k];
+const LS=k=>(S.lists&&S.lists[k])||({commute:['도보','버스','지하철','자전거','자가용'],ctype:['진로','학습','생활','교우','학부모'],rqt:['진로','학습','생활','교우','기타'],tq:TQ,zones:ZONES0,fam:['양부모 가정','한부모 가정','맞벌이','경제적 어려움']})[k];
 const setL=(k,f)=>{S.lists=S.lists||{};S.lists[k]=JSON.parse(JSON.stringify(LS(k)));f(S.lists[k]);save()};
 const TQ=['아침 조회 전','점심시간','방과 후 4시 30분','7교시 끝나고'];
 function applyWhen(){document.querySelectorAll('[data-when]').forEach(el=>{const [id,v]=el.dataset.when.split(':');const h=document.getElementById(id);el.classList.toggle('hide',!(h&&v.split(',').includes(h.value)))})}
@@ -470,15 +474,98 @@ const inOne=(s,k,l,opts)=>`<label>${l}</label>${seg('f_'+k,opts.includes(s[k])||
 const inMany=(s,k,l,opts)=>`<label>${l}</label>${seg('f_'+k,opts.concat((s[k]||'').split('|').filter(x=>x&&!opts.includes(x))),s[k]||'',{k,multi:true})}`;
 const GREL=['아버지','어머니','조부모','그 밖의 보호자'];
 function basicBox(s,teacher){return `${teacher?inF(s,'name','이름',{req:1})+inOne(s,'sex','성별',['남','여']):''}${inF(s,'phone','연락처',{tel:1})}${teacher?[['guard',1],['guard2',2]].map(([k,n])=>inOne(s,k+'R',`보호자 ${n}`,GREL)+inF(s,k,`보호자 연락처 ${n}`,{tel:1,ph:'010-0000-0000'})).join(''):''}${inOne(s,'commute','통학 방법',LS('commute'))}${inF(s,'dream','진로 희망',{ph:'직접 적어요. 예: 간호사'})}${inF(s,'major','관심 학과')}<label>희망 대학·학과 (3순위까지)</label><p class="mute" style="margin:0">대학 이름은 많아서 직접 적어요. 예: OO대 간호학과</p>${['univ1','univ2','univ3'].map((k,i)=>`<input id="f_${k}" data-k="${k}" data-o="${esc(s[k]||'')}" value="${esc(s[k]||'')}" placeholder="${i+1}순위" aria-label="희망 대학 ${i+1}순위" style="margin-top:6px">`).join('')}${inF(s,'club','동아리',{ph:'직접 적어요. 예: 과학탐구반'})}`}
+/* ---------- 특별전형 찾기 ----------
+   ADC=학생이 고르는 가정 환경 목록(fam에 이름 그대로 저장), 뒤의 기호로 대학별 전형(data/special-학년도.json)과 맞춰 봐요.
+   해마다 새 자료 파일을 넣고 SPY만 바꾸면 돼요. 재직자·만학도·재외국민 전형은 고등학생과 상관없어 뺐어요. */
+const ADY=2027;
+const ADC=[
+ ['경제 상황','증명서가 나오는지로 갈려요. 모르면 보호자나 주민센터에 물어봐요',[['기초생활수급','low'],['차상위계층','low'],['한부모가족 증명서 있음','low']]],
+ ['사는 곳과 다닌 학교','읍·면이나 도서·벽지 학교를 계속 다니고 그곳에 살았을 때만 해당해요',[['농어촌 6년 (중·고, 부모님도 함께 거주)','rural6'],['농어촌 12년 (초·중·고, 나만 거주해도 됨)','rural12'],['서해5도','west5']]],
+ ['형제자매 (나 포함)','',[['2자녀','multi2'],['3자녀','multi3'],['4자녀 이상','multi4']],1],
+ ['가족','',[['다문화 가정','mc'],['조손 가정','gp'],['소년소녀가정','head'],['부모님이 장애인 등록','pd']]],
+ ['부모님 직업','해당하는 직업이 있으면 아래에서 근무 기간도 골라요',[['직업군인','mil'],['경찰','pol'],['소방','fire'],['교정직(교도관)','cor'],['보호직 공무원','prob'],['집배원','post'],['환경미화원','clean'],['광부','miner'],['도서·벽지 근무 공무원','remote'],['선교사·목회자','relig'],['해녀(제주)','haenyeo']]],
+ ['부모님 근무 기간','한 분이 일한 기간이에요',[['근무 2년 미만','y0'],['근무 2~4년','y2'],['근무 5~9년','y5'],['근무 10~14년','y10'],['근무 15~19년','y15'],['근무 20년 이상','y20']],1],
+ ['나의 상황','',[['장애인 등록','dis'],['특수교육대상자','sped'],['가정위탁·아동복지시설 생활(했음)','care'],['북한이탈주민','nk'],['부모님이 북한이탈주민 (제3국 출생)','nk3'],['소아암·백혈병 등 병력','ill'],['특성화고','voc'],['대안학교','alt'],['난민 인정','refu']]],
+ ['보훈·사회 기여','본인, 부모님, 조부모님 중에 있는지 확인해요',[['국가유공자 등 보훈 가족','vet'],['독립유공자 후손','indep'],['의사상자 가족','hero'],['민주화운동 관련자 가족','demo'],['제주4·3 희생자 유족','j43'],['산업재해자 자녀','ind']]]];
+const ADL=Object.fromEntries(ADC.flatMap(g=>g[2]));
+/* 예전 화면에서 직접 고른 전형 이름과 '다자녀'도 그대로 알아들어요 */
+const ADOLD={'다자녀':'multi3','기초생활수급자·차상위':'low','한부모가족':'low','다문화':'mc','북한이탈주민':'nk','농어촌':'rural','국가보훈대상자':'vet','군인 자녀':'mil','경찰 자녀':'pol','소방·교정 공무원 자녀':'fire cor','장애인 등 특수교육대상자':'dis','자립준비청년(아동복지시설)':'care','서해5도':'west5'};
+/* 전형 갈래: [기호들, 이름, 대표 서류] */
+const ADT=[
+ [['low'],'기초생활·차상위·한부모','수급자 증명서, 차상위계층 확인서, 한부모가족 증명서 가운데 하나'],
+ [['rural','rural6','rural12'],'농어촌학생','초·중·고 학교생활기록부, 학생과 부모님 주민등록초본'],
+ [['west5'],'서해5도','학교생활기록부, 주민등록초본'],
+ [['vet'],'국가보훈대상자','보훈(지)청의 대학입학특별전형대상자증명서'],
+ [['indep'],'독립유공자 후손','독립유공자(유족) 확인서'],
+ [['care'],'자립지원 대상','가정위탁보호 확인서, 시설 재원 증명서 등'],
+ [['nk','nk3'],'북한이탈주민','북한이탈주민 등록확인서'],
+ [['dis','sped'],'장애인·특수교육대상자','장애인 증명서, 특수교육대상자 선정 통지서'],
+ [['voc'],'특성화고 졸업(예정)','학교생활기록부, 동일계열 확인서'],
+ [['multi2','multi3','multi4'],'다자녀','가족관계증명서'],
+ [['mc'],'다문화','가족관계증명서, 부모님 기본증명서 등'],
+ [['gp'],'조손 가정','가족관계증명서, 주민등록등본'],
+ [['head'],'소년소녀가정','소년소녀가정 확인 서류'],
+ [['pd'],'장애인 부모의 자녀','부모님 장애인 증명서, 가족관계증명서'],
+ [['mil','pol','fire','cor','prob','post','clean','miner','remote'],'군인·경찰·소방 등의 자녀','부모님 재직(복무) 증명서, 가족관계증명서'],
+ [['relig'],'선교사·목회자 자녀','파견·재직 증명서'],
+ [['haenyeo'],'해녀와 그 자녀','해녀증, 조업 실적 확인 서류'],
+ [['ill'],'난치병 병력','진단서, 협회 추천서'],
+ [['hero'],'의사상자 가족','의사상자 증명서'],
+ [['demo'],'민주화운동 관련자 가족','민주화운동 관련자 증명서'],
+ [['j43'],'제주4·3 희생자 유족','유족 결정 확인 서류'],
+ [['ind'],'산업재해자 자녀','산업재해 확인 서류'],
+ [['refu'],'난민','난민 인정 증명서'],
+ [['alt'],'대안학교','졸업(예정) 증명서']];
+function adCodes(s){const L=(s.fam||'').split('|').concat((s.elig||'').split('|')).map(x=>x.trim()).filter(Boolean),c=new Set();L.forEach(x=>(ADL[x]||ADOLD[x]||'').split(' ').forEach(k=>k&&c.add(k)));let y=null;c.forEach(k=>{if(/^y\d/.test(k)){y=Math.max(y??0,+k.slice(1));c.delete(k)}});return {c,y,L}}
+const adTypes=s=>{const {c}=adCodes(s);return ADT.filter(t=>t[0].some(k=>c.has(k)))};
+/* 대학 전형 하나의 자격 기호 e와 학생을 맞춰 봐요. 결과: [맞는 갈래 이름, 더 확인할 것] 목록 */
+function adHit(tokens,{c,y}){const out=[],name=k=>ADT.find(t=>t[0].includes(k))[1];
+ tokens.forEach(t=>{const m=/^(mil|pol|fire|cor|prob|post|clean|miner|remote)(\d+)$/.exec(t);
+  if(m){if(!c.has(m[1]))return;const n=+m[2];if(n&&y!=null&&y<n)return;out.push([name(m[1]),n?(y==null?`부모님 근무 ${n}년 이상인지 확인`:`부모님 근무 ${n}년 이상`):''])}
+  else if(t==='R'||t==='R6'||t==='R12'){const a=c.has('rural6'),b=c.has('rural12');if(t==='R6'?a:t==='R12'?b:a||b)out.push(['농어촌학생',t==='R6'?'6년 유형만':t==='R12'?'12년 유형만':'']);else if(c.has('rural'))out.push(['농어촌학생',t==='R'?'6년·12년 가운데 어느 쪽인지 확인':t==='R6'?'6년 유형만 되니 확인':'12년 유형만 되니 확인'])}
+  else if(/^multi/.test(t)){const n=Math.max(0,...[2,3,4].filter(i=>c.has('multi'+i)));if(n>=+t[5])out.push(['다자녀',t==='multi3'?'':`${t[5]}자녀 이상`])}
+  else if(c.has(t))out.push([name(t),''])});
+ const seen={};out.forEach(([n,k])=>{(seen[n]=seen[n]||new Set()).add(k)});return Object.entries(seen).map(([n,k])=>[n,[...k].filter(Boolean).join(', ')])}
+function adRows(s){if(!ADD)return [];const k=adCodes(s);return ADD.u.flatMap(u=>u.e.map(e=>({u,e,h:adHit(e[3],k)})).filter(r=>r.h.length))}
+/* 고른 것만으로는 부족할 때 더 물어볼 것 */
+function adTips(s){const {c,y,L}=adCodes(s),T=[],has=x=>L.includes(x);
+ if(has('한부모 가정')&&!c.has('low'))T.push('한부모 가정이라면 한부모가족 증명서가 나오는지 주민센터에 물어봐요. 증명서가 있어야 해당돼요.');
+ if(has('경제적 어려움')&&!c.has('low'))T.push('형편이 어렵다면 차상위계층 확인서를 받을 수 있는지 주민센터에 물어봐요.');
+ if(has('다자녀'))T.push("'다자녀'만 고르면 3자녀로 봐요. 형제자매 수를 골라 주세요.");
+ if(c.has('rural')&&!c.has('rural6')&&!c.has('rural12'))T.push('농어촌은 6년인지 12년인지 골라 주세요.');
+ if(y==null&&['mil','pol','fire','cor','prob','post','clean','miner','remote'].some(k=>c.has(k)))T.push('부모님 근무 기간을 고르면 대학을 더 정확히 찾아요.');
+ if(c.has('pd'))T.push('부모님 장애는 정도가 심한 경우(예전 1~3급)만 받는 대학이 많아요.');
+ return T}
+/* ADD=대학별 자료, ADE=불러오지 못함, ADF=표에서 고른 조건 */
+let ADD=null,ADE=false,ADP=null,ADF={t:'',r:'',k:''};
+function adLoad(){if(ADD||ADP)return;ADE=false;ADP=fetch(`data/special-${ADY}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{ADD=d}).catch(()=>{ADE=true}).finally(()=>{ADP=null;if(view==='special'){const b=$('#adBox');if(b)b.innerHTML=adTable()}else adLive()})}
+/* 가정 환경 버튼을 누를 때마다(저장 전에도) 해당 전형을 다시 보여 줘요 */
+function adLive(){const o=$('#adOut'),f=$('#infoF');if(!o||!f)return;const v=k=>{const i=f.querySelector(`[data-k="${k}"]`);return i?i.value:undefined},s=byId(f.dataset.id);o.innerHTML=adOut({...s,fam:v('fam')??s.fam,elig:v('elig')??s.elig})}
+function adOut(s){const T=adTypes(s),R=adRows(s),tips=adTips(s);if(!ADD&&!ADE&&T.length)adLoad();
+ const n=new Set(R.map(r=>r.u.n)).size;
+ return `<h4>해당할 수 있는 특별전형 ${T.length}가지</h4>${T.length?`<ul class="list">${T.map(t=>{const k=new Set(R.filter(r=>r.h.some(h=>h[0]===t[1])).map(r=>r.u.n)).size;return `<li><div style="flex:1"><b>${t[1]}</b>${ADD?` <span class="chip hot">대학 ${k}곳</span>`:''}<br><span class="mute">대표 서류: ${t[2]}</span></div></li>`}).join('')}</ul>`:'<p class="mute" style="margin:0">위에서 해당하는 것을 누르면 여기에 바로 나와요.</p>'}${tips.map(x=>`<p class="lock" style="margin:6px 0 0">${x}</p>`).join('')}${T.length?`<button type="button" class="btn" style="width:100%;margin-top:10px" data-act="adOpen" data-id="${s.id}">${ADD?`이 전형이 있는 대학 ${n}곳 보기`:'이 전형이 있는 대학 보기'}</button>`:''}`}
+function adPick(s){const extra=LS('fam').filter(x=>!ADL[x]&&x!=='다자녀'),cur=(s.fam||'').split('|').filter(Boolean),old=cur.filter(x=>!ADL[x]&&!extra.includes(x)),on=x=>cur.includes(x);
+ const b=x=>`<button type="button" class="${on(x)?'on':''}" data-sv="${esc(x)}" aria-pressed="${on(x)}">${esc(x)}</button>`;
+ return `<div class="adsel seg" data-for="f_fam" data-multi="1">${ADC.concat([['그 밖의 가족 모습','',extra.concat(old).map(x=>[x])]]).filter(g=>g[2].length).map(([t,h,o,one])=>`<div><label>${t}${one?' <span class="mute">하나만</span>':''}</label>${h?`<p class="mute" style="margin:0 0 4px">${h}</p>`:''}<div class="seg" role="group" aria-label="${t}" ${one?'data-one="1"':''}>${o.map(x=>b(x[0])).join('')}</div></div>`).join('')}</div><input type="hidden" id="f_fam" data-k="fam" data-o="${esc(s.fam||'')}" value="${esc(s.fam||'')}">`}
+function adView(){const t=me.role==='t',s=byId(t?sel:me.id);if(!s)return '';adLoad();const T=adTypes(s);
+ return `<button class="btn sm" data-act="${t?'card':'go'}" ${t?`data-id="${s.id}"`:'data-v="me"'}>← ${t?esc(s.name)+' 학생 카드':'내 정보'}</button><div class="card" style="margin-top:12px"><h2>${esc(s.name)} <span class="mute">${ADY}학년도 특별전형이 있는 대학</span></h2><div class="row">${T.map(x=>`<span class="chip hot">${x[1]}</span>`).join('')||'<span class="mute">고른 가정 환경이 없어요. 먼저 내 정보에서 골라 주세요.</span>'}</div>${adTips(s).map(x=>`<p class="lock" style="margin:8px 0 0">${x}</p>`).join('')}</div><div id="adBox">${adTable()}</div>`}
+function adTable(){const s=byId(me.role==='t'?sel:me.id);if(!s)return '';if(ADE)return '<div class="card"><p>대학 자료를 불러오지 못했어요. 인터넷을 확인해 주세요.</p><button class="btn" data-act="adRetry">다시 불러오기</button></div>';if(!ADD)return '<div class="card"><p class="mute">대학 자료를 불러오는 중이에요…</p></div>';
+ const all=adRows(s),uq=a=>[...new Set(a)],T=uq(all.flatMap(r=>r.h.map(h=>h[0]))),RG=uq(ADD.u.map(u=>u.r)).filter(x=>all.some(r=>r.u.r===x));
+ const F={t:ADF.t,r:RG.includes(ADF.r)?ADF.r:'',k:T.includes(ADF.k)?ADF.k:''},R=all.filter(r=>(!F.t||r.e[0]===F.t)&&(!F.r||r.u.r===F.r)&&(!F.k||r.h.some(h=>h[0]===F.k)));
+ const f=(k,l,o)=>`<label>${l}</label><div class="seg" role="group" aria-label="${l}">${[['','전체']].concat(o.map(x=>[x,x])).map(([v,n])=>`<button type="button" class="${F[k]===v?'on':''}" aria-pressed="${F[k]===v}" data-act="adF" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+ const by=uq(R.map(r=>r.u)),mn={0:'수능 최저 없음',1:'수능 최저 있음',2:'수능 최저 일부 학과만'};
+ return `<div class="card"><p style="margin:0">${esc(ADD.note)}</p>${f('t','시기',['수시','정시'])}${f('r','지역',RG)}${T.length>1?f('k','전형',T):''}</div>
+ <div class="card"><h2>대학 ${by.length}곳 <span class="mute">전형 ${R.length}개</span></h2>${by.length?`<div class="scroll"><table class="stack adtb"><thead><tr><th>대학</th><th>전형</th><th>해당하는 이유</th><th class="n">모집 인원</th></tr></thead><tbody>${by.map(u=>R.filter(r=>r.u===u).map(({e,h},i,a)=>`<tr class="${i?'':'fst'}">${i?'':`<td data-l="대학" rowspan="${a.length}"><div><b>${esc(u.n)}</b><br><span class="mute">${u.r}${u.m?' · '+esc(u.m):''}</span><br>${a.some(r=>r.e[0]==='수시')?`<a href="${esc(u.s)}" target="_blank" rel="noopener">${u.p==='수시·정시'?'시행계획':'수시 요강'}</a> `:''}${u.j&&a.some(r=>r.e[0]==='정시')&&(u.j!==u.s||!a.some(r=>r.e[0]==='수시'))?`<a href="${esc(u.j)}" target="_blank" rel="noopener">${u.p?'정시 시행계획':'정시 자료'}</a>`:''}</div></td>`}<td data-l="전형"><div><span class="chip ${e[0]==='정시'?'hot':''}">${e[0]}</span> ${esc(e[1])}${mn[e[4]]?`<br><span class="mute">${mn[e[4]]}</span>`:''}${e[5]?`<br><span class="mute">${esc(e[5])}</span>`:''}</div></td><td data-l="해당하는 이유"><div>${h.map(([n,k])=>`${n}${k?` <span class="mute">(${k})</span>`:''}`).join('<br>')}</div></td><td class="n" data-l="모집 인원">${e[2]==null?'요강 확인':e[2]+'명'}</td></tr>`).join('')).join('')}</tbody></table></div>`:`<p class="mute">조건에 맞는 전형을 찾지 못했어요. 이 표에 없는 대학에는 있을 수 있어요.</p>`}</div>
+ <div class="card"><h3>꼭 확인해요</h3><p class="mute" style="margin:0">전국 모든 대학이 아니라 주요 대학 ${ADD.u.length}곳의 ${ADD.y}학년도 모집요강·시행계획을 읽어 정리한 표예요 (${ADD.at} 기준). 여러 자격을 함께 뽑는 전형은 전체 모집 인원이에요. 정시는 ${ADD.u.filter(u=>u.e.some(e=>e[0]==='정시')).length}곳만 정리했어요. 자격, 인원, 서류는 바뀔 수 있으니 지원하기 전에 대학 요강 원문으로 꼭 확인해요.</p></div>`}
 /* 가정 환경·특별전형: famBox=고르는 칸(학생 카드와 학생 탭이 같이 씀), famLine=학생 이름 아래 한눈에 보기 */
-function famBox(s,teacher){return `<h3>가정 환경과 특별전형 <span class="lock">${teacher?'학생 본인과 선생님만 보임':'나와 선생님만 봐요'}</span></h3><p class="mute" style="margin:4px 0">해당하는 것을 모두 눌러요. 대학 원서를 쓸 때 지원할 수 있는 전형을 찾는 데 써요.</p>${inMany(s,'fam','가정 환경 (여러 개 고를 수 있어요)',LS('fam'))}${inMany(s,'elig','해당할 수 있는 특별전형',LS('elig'))}<p class="mute" style="margin:4px 0">대학마다 조건(부모 재직 기간, 거주 기간, 증빙 서류)이 달라요. 여기 표시는 '해당 가능성'이고, 원서 전에 서류로 꼭 확인해요.</p>${inF(s,'famNote','더 알려 주고 싶은 가정 사정 (선택)')}`}
-function famLine(s){const L=k=>(s[k]||'').split('|').filter(Boolean);const a=L('fam').map(x=>`<span class="chip">${esc(x)}</span>`).concat(L('elig').map(x=>`<span class="chip hot">전형: ${esc(x)}</span>`));return `<div class="fml">${a.join('')||'<span class="mute" style="font-size:13px">가정 환경·특별전형 아직 없음</span>'}</div>`}
+function famBox(s,teacher){return `<h3>가정 환경과 특별전형 <span class="lock">${teacher?'학생 본인과 선생님만 보임':'나와 선생님만 봐요'}</span></h3><p class="mute" style="margin:4px 0">해당하는 것을 모두 눌러요. 지원할 수 있는 특별전형이 아래에 바로 나와요.</p>${adPick(s)}${s.elig?inMany(s,'elig','예전에 직접 고른 전형 (다시 누르면 꺼져요)',[]):''}<div id="adOut" class="adout" aria-live="polite">${adOut(s)}</div><p class="mute" style="margin:8px 0 4px">대학마다 조건(근무 기간, 거주 기간, 증빙 서류)이 달라요. 여기 표시는 '해당 가능성'이고, 원서 전에 서류로 꼭 확인해요.</p>${inF(s,'famNote','더 알려 주고 싶은 가정 사정 (선택)')}`}
+function famLine(s){const L=k=>(s[k]||'').split('|').filter(Boolean),T=adTypes(s);const a=L('fam').map(x=>`<span class="chip">${esc(x)}</span>`).concat(T.map(x=>`<span class="chip hot">전형: ${x[1]}</span>`),L('elig').filter(x=>!ADOLD[x]).map(x=>`<span class="chip hot">전형: ${esc(x)}</span>`));return `<div class="fml">${a.join('')||'<span class="mute" style="font-size:13px">가정 환경·특별전형 아직 없음</span>'}</div>`}
 /* 바뀐 항목만 저장해요. 고치는 사이 다른 기기에서 들어온 내용을 옛 값으로 덮지 않으려고요 */
 const infoDirty=()=>{const f=$('#infoF');return !!f&&[...f.querySelectorAll('[data-k]')].some(i=>i.value.trim()!==i.dataset.o.trim())};
 const typing=()=>document.activeElement.matches('input,textarea,select')||infoDirty();
 function saveInfo(f){const s=byId(f.dataset.id),p={};if(!s)return;f.querySelectorAll('[data-k]').forEach(i=>{const x=i.value.trim();if(x!==i.dataset.o.trim())p[i.dataset.k]=x});if('name' in p&&!p.name)delete p.name;
  if(!Object.keys(p).length){toast('바뀐 내용이 없어요');return}Object.assign(s,p);save();if(me.role==='s'){const m=`${stuName(s.id)} 학생이 내 정보를 수정했습니다`;emit('info','',p,m);notify(m)}toast(me.role==='t'?`${s.name} 학생 정보를 저장했어요`:'저장했어요')}
-function stuButtons(q){q=q.trim();const td=new Date(),tk=ymd(td.getFullYear(),td.getMonth()+1,td.getDate());const ok=s=>q==='미제출 있음'?S.tasks.some(t=>!S.subs[t.id][s.id]):q==='상담 예정'?(S.counsel[s.id]||[]).some(r=>r.next&&r.next>=tk):q==='정시형'||q==='수시형'?typeOf(s)[0]===q:[s.id,s.name,s.dream,s.club,s.univ1,s.univ2,s.univ3,s.elig,s.fam].join(' ').includes(q);return S.stu.filter(s=>!q||ok(s)).map(s=>{const miss=S.tasks.filter(t=>!S.subs[t.id][s.id]).length;return `<div class="sti ${SED===s.id?'on':''}"><button class="sc" data-act="card" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mute">${s.id}</span><small>${s.dream?esc(s.dream)+' · ':''}내신 ${fx(allAvg(s),2)}${miss?` · <span style="color:var(--brick)">미제출 ${miss}</span>`:''}</small></button><div class="stf">${famLine(s)}<button class="btn sm" data-act="${SED===s.id?'stuEdX':'stuEd'}" data-id="${s.id}" aria-expanded="${SED===s.id}" aria-label="${esc(s.name)} 기본 정보 ${SED===s.id?'수정 닫기':'수정'}">${SED===s.id?'닫기':'수정'}</button></div></div>${SED===s.id?stuEditor(s):''}`}).join('')||'<p class="mute">찾는 학생이 없어요</p>'}
+function stuButtons(q){q=q.trim();const td=new Date(),tk=ymd(td.getFullYear(),td.getMonth()+1,td.getDate());const ok=s=>q==='미제출 있음'?S.tasks.some(t=>!S.subs[t.id][s.id]):q==='상담 예정'?(S.counsel[s.id]||[]).some(r=>r.next&&r.next>=tk):q==='정시형'||q==='수시형'?typeOf(s)[0]===q:[s.id,s.name,s.dream,s.club,s.univ1,s.univ2,s.univ3,s.elig,s.fam,...adTypes(s).map(x=>x[1])].join(' ').includes(q);return S.stu.filter(s=>!q||ok(s)).map(s=>{const miss=S.tasks.filter(t=>!S.subs[t.id][s.id]).length;return `<div class="sti ${SED===s.id?'on':''}"><button class="sc" data-act="card" data-id="${s.id}"><b>${esc(s.name)}</b> <span class="mute">${s.id}</span><small>${s.dream?esc(s.dream)+' · ':''}내신 ${fx(allAvg(s),2)}${miss?` · <span style="color:var(--brick)">미제출 ${miss}</span>`:''}</small></button><div class="stf">${famLine(s)}<button class="btn sm" data-act="${SED===s.id?'stuEdX':'stuEd'}" data-id="${s.id}" aria-expanded="${SED===s.id}" aria-label="${esc(s.name)} 기본 정보 ${SED===s.id?'수정 닫기':'수정'}">${SED===s.id?'닫기':'수정'}</button></div></div>${SED===s.id?stuEditor(s):''}`}).join('')||'<p class="mute">찾는 학생이 없어요</p>'}
 function cardView(id,teacher){
  const s=byId(id);if(!s)return '';
  const [ty,tc]=typeOf(s),avg=allAvg(s),lm=lastMock(s);
@@ -541,7 +628,7 @@ function impPreview(){if(IMP.err)return `<p class="lock" style="margin-top:12px"
  <div class="row" style="margin-top:10px"><button class="btn pri" data-act="isave">${ok.length}명 저장하기</button><button class="btn" data-act="icancel">취소</button></div>`}
 function startImp(rows,file){const kind=$('#ikind').value,label=kind==='n'?`${$('#isem').value} 내신`:`${$('#img').value} ${$('#imm').value} 모의고사`;IMP={...parseRows(rows,kind),kind,label,file,sem:$('#isem').value};$('#ipreview').innerHTML=impPreview();$('#ipreview').scrollIntoView({behavior:'smooth',block:'start'})}
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-function tSettings(){const L=[['commute','통학 방법'],['ctype','상담 기록 유형 (선생님)'],['rqt','상담 신청 유형 (학생)'],['tq','상담 시간 예시 버튼'],['fam','가정 환경'],['elig','특별전형']],zs=LS('zones'),tot=zs.reduce((a,z)=>a+z[1],0);
+function tSettings(){const L=[['commute','통학 방법'],['ctype','상담 기록 유형 (선생님)'],['rqt','상담 신청 유형 (학생)'],['tq','상담 시간 예시 버튼'],['fam','그 밖의 가족 모습 (특별전형 항목은 자동)']],zs=LS('zones'),tot=zs.reduce((a,z)=>a+z[1],0);
  return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div><h2>학급 관리</h2><p class="mute" style="margin:0">새 학년도 학급을 만들고, 지난 학급을 열어 보거나 지워요.</p></div><button class="btn pri" data-act="go" data-v="classes">학급 관리 열기</button></div></div><div class="card"><h2>선택 목록 고치기</h2><p class="mute">학생과 선생님이 누르는 버튼 목록이에요. 이름을 누르면 빠지고, 아래 칸에 새 이름을 적어 추가해요. 이미 고른 학생의 기록은 그대로 남아요.</p></div>
  <div class="grid" style="margin-top:16px">${L.map(([k,l])=>`<div class="card"><h3>${l} <span class="mute">${LS(k).length}개</span></h3><div class="seg" style="margin:10px 0">${LS(k).map((x,i)=>`<button type="button" data-act="lsDel" data-k="${k}" data-i="${i}" aria-label="${esc(x)} 빼기">${esc(x)} ✕</button>`).join('')}</div><form class="lsF row" data-k="${k}"><input id="ls_${k}" required placeholder="추가할 이름" style="flex:1 1 160px" aria-label="${l}에 추가할 이름"><button class="btn pri">추가</button></form></div>`).join('')}
  <div class="card"><h3>청소 구역 <span class="mute">합계 ${tot}명 / 학생 ${S.stu.length}명</span></h3>${tot!==S.stu.length?`<p class="lock">합계가 학생 수와 달라요. ${tot<S.stu.length?'구역에 안 들어가는 학생이 생겨요':'빈자리가 생겨요'}.</p>`:''}<ul class="list">${zs.map(([z,n],i)=>`<li><b style="flex:1">${esc(z)}</b><button class="btn sm" data-act="zAdj" data-i="${i}" data-n="-1" aria-label="${esc(z)} 한 명 줄이기">−</button><span class="n" style="width:2.5em;text-align:center">${n}명</span><button class="btn sm" data-act="zAdj" data-i="${i}" data-n="1" aria-label="${esc(z)} 한 명 늘리기">+</button><button class="btn sm warn" data-act="zDel" data-i="${i}" aria-label="${esc(z)} 빼기">✕</button></li>`).join('')}</ul><form class="lsF row" data-k="zones"><input id="ls_zones" required placeholder="추가할 구역 이름" style="flex:1 1 160px" aria-label="추가할 청소 구역"><button class="btn pri">추가</button></form></div></div>
@@ -549,11 +636,11 @@ function tSettings(){const L=[['commute','통학 방법'],['ctype','상담 기�
 function tGrades(){
  const rows=S.stu.map(s=>({s,a:allAvg(s),m:lastMock(s),t:typeOf(s)[0]})).sort((x,y)=>x.a-y.a);
  const bins=[1,2,3,4,5].map(g=>rows.filter(r=>Math.round(r.a)===g).length),mx=Math.max(1,...bins);
- const eg=LS('elig').map(e=>[e,S.stu.filter(s=>(s.elig||'').split('|').includes(e))]).filter(x=>x[1].length);
+ const eg=ADT.map(e=>[e[1],S.stu.filter(s=>adTypes(s).includes(e))]).filter(x=>x[1].length);
  const cls=SEMS.map(x=>{const v=S.stu.map(s=>semAvg(s,x)).filter(y=>y!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN});
  return `${impCard()}<div class="grid" style="margin-top:16px"><div class="card"><h2>반 내신 평균 분포</h2>${bins.map((n,i)=>`<div class="row" style="margin:6px 0;flex-wrap:nowrap"><span style="width:4em">${i+1}등급대</span><div class="meter" style="flex:1;height:18px"><i style="width:${n/mx*100}%"></i></div><span class="n" style="width:3em;text-align:right">${n}명</span></div>`).join('')}<p class="mute">반 평균: ${SEMS.map((x,i)=>`${x} ${fx(cls[i],2)}`).join(' → ')}</p></div>
  <div class="card"><h2>수시형 · 정시형</h2><p>${['수시형','균형형','정시형'].map(k=>`<span class="chip ${k==='정시형'?'hot':''}">${k} ${rows.filter(r=>r.t===k).length}명</span>`).join(' ')}</p><p class="mute">내신을 백분위로 바꿔 최근 모의고사 백분위와 비교해요. 모의고사가 10 이상 높으면 정시형, 10 이상 낮으면 수시형이에요.</p></div></div>
- <div class="card" style="margin-top:16px"><h2>특별전형 해당 가능 학생</h2><p class="mute">학생이 고른 '해당할 수 있는 특별전형'으로 모았어요. 이름을 누르면 학생 카드가 열려요. 실제 지원 자격은 대학별 모집요강과 증빙 서류로 확인해요.</p>${eg.map(([e,a])=>`<div style="margin:10px 0"><b>${esc(e)}</b> <span class="mute">${a.length}명</span><div class="row" style="margin-top:4px">${a.map(s=>`<button class="btn sm" data-act="card" data-id="${s.id}">${esc(s.name)}</button>`).join('')}</div></div>`).join('')||'<p class="mute">아직 표시한 학생이 없어요</p>'}</div>
+ <div class="card" style="margin-top:16px"><h2>특별전형 해당 가능 학생</h2><p class="mute">학생이 고른 가정 환경으로 해당할 수 있는 전형을 자동으로 모았어요. 이름을 누르면 그 학생에게 맞는 대학 표가 열려요. 실제 지원 자격은 대학별 모집요강과 증빙 서류로 확인해요.</p>${eg.map(([e,a])=>`<div style="margin:10px 0"><b>${esc(e)}</b> <span class="mute">${a.length}명</span><div class="row" style="margin-top:4px">${a.map(s=>`<button class="btn sm" data-act="adOpen" data-id="${s.id}">${esc(s.name)}</button>`).join('')}</div></div>`).join('')||'<p class="mute">아직 표시한 학생이 없어요</p>'}</div>
  <div class="card" style="margin-top:16px"><h2>학생별 성적</h2><div class="scroll"><table class="stack"><thead><tr><th>학생</th><th class="n">내신 평균</th><th class="n">최근 모의 백분위</th><th class="n">영어</th><th>유형</th><th>진로</th><th>희망 대학</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="학생"><button class="btn sm" data-act="card" data-id="${r.s.id}">${esc(r.s.name)}</button></td><td class="n" data-l="내신 평균">${fx(r.a,2)}</td><td class="n" data-l="최근 모의">${fx(r.m,0)}</td><td class="n" data-l="영어">${(r.s.mock.at(-1)||{}).eng??'-'}등급</td><td data-l="유형">${r.t}</td><td data-l="진로">${esc(r.s.dream)}</td><td data-l="희망 대학">${[r.s.univ1,r.s.univ2,r.s.univ3].filter(Boolean).map(esc).join('<br>')||'-'}</td></tr>`).join('')}</tbody></table></div></div>`}
 function tSubmit(){const so=S.tasks.find(t=>t.id===sel&&t.type==='survey');
  return `${so?`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">${esc(so.title)}</h2><button class="btn sm" data-act="task" data-id="${so.id}">닫기</button></div>${svPanel(so)}</div>`:''}<div class="grid"><div class="card"><h2>제출함</h2>${S.tasks.map(t=>{const open=sel===t.id;const got=S.subs[t.id];const miss=S.stu.filter(s=>!got[s.id]);return `<div style="margin:14px 0"><button class="btn sm" style="width:100%;display:block;text-align:left;border:0;background:none;padding:0" data-act="task" data-id="${t.id}">${progress(t)}</button>${open&&t.type==='survey'?'<p class="mute" style="margin:8px 0 0">위쪽에 모인 답이 열려 있어요</p>':open?`<div class="card" style="margin-top:10px"><p class="mute">${t.type==='paper'?'종이 서류: 받으면 이름을 눌러 체크해요':t.type==='choice'?'선택형':'글 제출'}</p>
@@ -855,7 +942,7 @@ function applyEv(e,tt){if(tt&&e.id<=(S.appliedId||0))return false;const p=e.payl
  if(e.kind==='sub'){const o={...p,at};delete o.msg;(S.subs[e.ref]=S.subs[e.ref]||{})[sid]=o}
  else if(e.kind==='ballot'){const v=S.vote;if(v&&v.id===e.ref&&v.open&&v.ballots[sid]===undefined)v.ballots[sid]=+p.b}
  else if(e.kind==='req'){if(!S.reqs.some(r=>r.id===p.id))S.reqs.push({id:String(p.id),sid,type:String(p.type||''),when:String(p.when||''),note:String(p.note||''),status:'대기',at,reply:''})}
- else if(e.kind==='info'){const s=S.stu.find(x=>x.id===sid);if(s)INFO_KEYS.forEach(k=>{if(k in p)s[k]=String(p[k]??'').slice(0,300)})}
+ else if(e.kind==='info'){const s=S.stu.find(x=>x.id===sid);if(s)INFO_KEYS.forEach(k=>{if(k in p)s[k]=String(p[k]??'').slice(0,k==='fam'?800:300)})}
  else if(e.kind==='gconf'){const L=S.lastImp;if(L&&L.label===e.ref){const a=p.ok?L.ok:L.bad;if(!a.includes(sid))a.push(sid)}if(S.gNew)delete S.gNew[sid]}
  else if(e.kind==='down'){const f=S.forms.find(x=>x.id===e.ref);if(f&&!f.down.includes(sid))f.down.push(sid)}
  if(tt){S.appliedId=e.id;if(p.msg){S.notifs.unshift({at,text:String(p.msg).slice(0,200)});S.notifs=S.notifs.slice(0,40);S.unread++}}
@@ -971,7 +1058,7 @@ function login(id,pw){
 }
 document.addEventListener('click',e=>{
  const cp=e.target.closest('[data-cp]');if(cp){const w=cp.closest('.cpw'),[y,m]=w.dataset.m.split('-').map(Number),dd=new Date(y,m-1+(+cp.dataset.cp),1);w.outerHTML=calPick(w.dataset.id,document.getElementById(w.dataset.id).value,ymd(dd.getFullYear(),dd.getMonth()+1,1).slice(0,7));return}
- const sb=e.target.closest('.seg [data-sv]');if(sb){const cw=sb.closest('.cpw');if(cw)cw.querySelector('.cpv').textContent='고른 날: '+md(sb.dataset.sv);const g=sb.parentElement,h=document.getElementById(g.dataset.for);if(g.dataset.multi)sb.classList.toggle('on');else g.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===sb);b.setAttribute('aria-pressed',b===sb)});sb.setAttribute('aria-pressed',sb.classList.contains('on'));h.value=g.dataset.multi?[...g.querySelectorAll('.on')].map(b=>b.dataset.sv).join('|'):sb.dataset.sv;applyWhen();return}
+ const sb=e.target.closest('.seg [data-sv]');if(sb){const cw=sb.closest('.cpw');if(cw)cw.querySelector('.cpv').textContent='고른 날: '+md(sb.dataset.sv);const g=sb.closest('[data-for]'),h=document.getElementById(g.dataset.for),o1=sb.closest('[data-one]');if(o1)o1.querySelectorAll('.on').forEach(b=>{if(b!==sb){b.classList.remove('on');b.setAttribute('aria-pressed',false)}});if(g.dataset.multi)sb.classList.toggle('on');else g.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===sb);b.setAttribute('aria-pressed',b===sb)});sb.setAttribute('aria-pressed',sb.classList.contains('on'));h.value=g.dataset.multi?[...g.querySelectorAll('.on')].map(b=>b.dataset.sv).join('|'):sb.dataset.sv;applyWhen();if(h.dataset.k==='fam'||h.dataset.k==='elig')adLive();return}
  const fb=e.target.closest('[data-fill]');if(fb){const t=document.getElementById(fb.dataset.fill);t.value=(t.tagName==='TEXTAREA'&&t.value?t.value.trimEnd()+' ':'')+fb.dataset.txt;t.dispatchEvent(new Event('input',{bubbles:true}));return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
  if(me&&view==='survey')svSync();if(me&&me.role==='s')Object.keys(AD).forEach(adSync);
@@ -1010,6 +1097,9 @@ document.addEventListener('click',e=>{
  else if(a==='adDel'){AD[d.id].rows.splice(+d.i,1)}
  if(view==='students'&&['stuEd','card','go'].includes(a)&&infoDirty())saveInfo($('#infoF'));
  if(a==='stuEd'){SED=+d.id;render();$('#infoF').scrollIntoView({block:'start'});return}
+ if(a==='adF'){ADF[d.k]=d.v;$('#adBox').innerHTML=adTable();return}
+ if(a==='adRetry'){ADE=false;adLoad();$('#adBox').innerHTML=adTable();return}
+ if(a==='adOpen'){if(infoDirty())saveInfo($('#infoF'));SED=null;ADF={t:'',r:'',k:''};view='special';sel=+d.id;scrollTo(0,0)}
  if(a==='stuEdX')SED=null;
  if(a==='quick'){const er=d.r==='t'?login('teacher','1234'):login(d.r,'1234');if(er)toast('올해 학급에 이 학생이 없어요. 선생님으로 들어가 주세요')}
  else if(a==='logout'){me=null;if(CID!==CUR)openCls(CUR)}
