@@ -29,7 +29,7 @@
  --board:light-dark(#191f28,#f2f4f6);--onb:light-dark(#ffffff,#101113);
  --brand:#12b886;--chalk:#12b886;--brandD:light-dark(#087f5b,#63e6be);--hi:light-dark(#e6f8f0,#123d2f);--hiink:light-dark(#087f5b,#63e6be);
  --brick:light-dark(#e5303f,#ff6b72);--brickSoft:light-dark(#fdecee,#3d1c20);--ok:#12b886;
- --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);--tabH:62px}
+ --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);--safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px);--tabH:62px}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -83,7 +83,7 @@ svg{display:block}
 .tabs button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.on{color:var(--ink)}
 .tabs button.on svg{stroke-width:2.2}
-@media(pointer:coarse){body:has(main input:focus,main textarea:focus) .tabs{display:none}}
+@media(pointer:coarse) and (max-width:1023px){body:has(main input:focus,main textarea:focus) .tabs{display:none}}
 
 main{max-width:720px;margin:0 auto;padding:4px 16px calc(var(--tabH) + var(--safeB) + 40px)}
 .pagehead{margin:6px 4px 16px}.pagehead p{margin:0;font-size:13px;color:var(--mute)}.pagehead h2{font-size:26px;font-weight:800;margin:2px 0 0}
@@ -309,6 +309,71 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 @media(min-width:760px){.sheet{align-items:center}.sheet-in{border-radius:26px}}
 .slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}.slip{border:1.5px dashed var(--bar);border-radius:14px;padding:14px;display:grid;gap:4px;font-size:14px}.slip .pw{font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 @media print{.slips{grid-template-columns:repeat(2,1fr);gap:0}.slip{border-radius:0;break-inside:avoid;padding:18px}}
+/* ---- 휴대폰·태블릿 앱 화면 맞춤 ---- */
+button,.btn,a,label,summary,select{touch-action:manipulation}
+.tabs button,.ib,.toolnav .btn,.spstep button{user-select:none;-webkit-user-select:none}
+.seg.big button{letter-spacing:-.01em;line-height:1.3;padding:8px 14px;font-weight:600}
+.stack td::before{flex:none}
+.toolnav{margin-bottom:16px}
+.lad{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));justify-items:center;gap:2px}
+.lad .btn{width:100%;padding:0 2px}.lad .chip{white-space:normal;text-align:center;padding:3px 5px}
+.sheet-in{max-height:calc(100dvh - var(--safeT) - 12px);overflow-y:auto;overscroll-behavior:contain}
+@media(pointer:coarse){
+ .btn.sm,.seg button,.seg.quick button,.adsel .seg button{min-height:44px}
+ .btn.sm{min-width:44px}
+ .calp button{min-height:46px}
+}
+@media(max-width:600px){
+ .kpi{padding:16px;min-height:104px}
+ .kpi:last-child:nth-child(odd){min-height:0}
+ .toolnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .toolnav .btn{padding:0 4px;font-size:14px;text-align:center;line-height:1.25}
+ .spw{--sw:38px}.spw.pod-front,.spw.pod-back{min-width:0}.spg{gap:4px}.sps{font-size:12px;letter-spacing:-.06em;padding:4px 0}
+ .spstep{gap:4px;overflow:visible}
+ .spstep button{flex:1 1 0;padding:8px 2px;font-size:12.5px;letter-spacing:-.04em;white-space:normal;align-content:start;display:grid;justify-items:center;gap:4px;line-height:1.2}
+ .spstep button b{margin:0}
+ .tt{table-layout:fixed}
+ .tt td,.tt th{padding:10px 2px;font-size:13px;vertical-align:middle;letter-spacing:-.04em}
+ .tt tr>:first-child{width:34px}
+}
+@media(max-width:430px){
+ .me{display:none}
+ .top{padding-left:16px;padding-right:8px}
+ .toprow{gap:8px}.toprow .acts{gap:0}.brand h1,.clsb{white-space:nowrap}
+}
+@media(max-width:350px){.brand .logo{display:none}.kpi{padding:14px}.card{padding:18px 16px}}
+/* 태블릿: 숫자 카드 5개를 한 줄에 */
+@media(min-width:700px){
+ .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(min-width:700px) and (max-width:1279px){
+ .kpis{gap:10px}.kpi{padding:14px}.kpi .ki{width:32px;height:32px;border-radius:10px}.kpi .ki svg{width:17px;height:17px}
+}
+/* 가로로 돌렸을 때 카메라 구멍·둥근 모서리를 피함 */
+@media(max-width:1023px){
+ .top{padding-left:max(20px,calc(8px + var(--safeL)));padding-right:max(12px,var(--safeR))}
+ main{padding-left:max(16px,calc(8px + var(--safeL)));padding-right:max(16px,calc(8px + var(--safeR)))}
+ .tabs{padding-left:var(--safeL);padding-right:var(--safeR)}
+}
+@media(min-width:700px) and (max-width:1023px){main{padding-left:max(24px,calc(8px + var(--safeL)));padding-right:max(24px,calc(8px + var(--safeR)))}}
+@media(min-width:700px) and (max-width:819px){.kpi .ki{display:none}}
+@media(min-width:1024px){
+ .top{padding-top:calc(22px + var(--safeT));padding-bottom:calc(16px + var(--safeB))}
+ main{padding-top:calc(28px + var(--safeT));padding-bottom:calc(56px + var(--safeB))}
+}
+/* 휴대폰 가로: 아래 탭바를 왼쪽 세로 메뉴로 옮겨 내용이 보이는 높이를 넓힘 */
+@media(orientation:landscape) and (min-width:560px) and (max-width:1023px) and (max-height:480px){
+ body{padding-left:calc(72px + var(--safeL))}
+ .top{position:static;padding:4px max(12px,var(--safeR)) 0 20px}
+ .toprow{min-height:44px;padding-bottom:0}
+ .tabs{right:auto;top:0;width:calc(72px + var(--safeL));height:auto;padding:var(--safeT) 0 var(--safeB) var(--safeL);border-top:0;border-right:1px solid var(--line);grid-auto-flow:row;grid-auto-columns:auto;grid-auto-rows:minmax(0,1fr)}
+ .tabs button.on{background:var(--hi);color:var(--brandD)}
+ main{padding-left:16px;padding-bottom:calc(24px + var(--safeB))}
+ body:has(.login){padding-left:0}
+ .hello,.pagehead{margin:2px 4px 10px}.hello h2,.pagehead h2{font-size:22px}
+ .toast{bottom:calc(16px + var(--safeB))}
+ .sted>.row{bottom:0}.sted{scroll-margin-top:8px}
+}
 @media print{body{padding:0!important;background:#fff;color:#000}.top,.tabs,.toast,.pagehead,.hello,.oldbar,.btn{display:none!important}main{padding:0;max-width:none}.card{padding:0;border-radius:0}body.printing main>*:not(:has(.printme)):not(.printme){display:none!important}body.printing .printme~*,body.printing .printme .card:not(.printme){display:none}.tt td.el,.tt th.today{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .fhid{position:absolute;width:1px;height:1px;opacity:0}
 .grs,.grd{border-top:1px solid var(--line);padding:2px 0}.grs>summary,.grd>summary{padding:10px 0;cursor:pointer}.grs>.grd{margin-left:14px}.grt td{vertical-align:top}.grt td:first-child{min-width:84px;word-break:keep-all}.grt th{white-space:nowrap}@media(max-width:600px){.grs>.grd{margin-left:0}.grt th,.grt td{padding-left:4px;padding-right:4px}}.grt .mute{font-size:12px}
@@ -697,7 +762,7 @@ function cardView(id,teacher){
  ${teacher?`<div class="card"><h3>상담 기록 <span class="lock">선생님만 보임</span></h3>${counsel.map(r=>`<div class="rec"><b>${esc(r.type)}</b> <span class="mute">${dt(r.at)}${r.next?` · 다음 ${md(r.next)}`:''}</span><br>${esc(r.text)}</div>`).join('')||'<p class="mute">아직 상담 기록이 없어요</p>'}<details style="margin-top:12px"><summary>새 상담 기록 쓰기</summary><form id="counselF"><label>유형</label>${seg('ctype',LS('ctype'),LS('ctype')[0])}<label for="ctext">내용</label>${quick('ctext',['진로 고민','성적 하락 걱정','교우 관계','가정 사정','건강 문제','학부모 연락 필요','다음에 다시 확인'])}<textarea id="ctext" required placeholder="버튼으로 고르고, 더 적을 것만 적어요. 휴대폰 마이크로 말해도 돼요"></textarea><label for="cnext_b">다음 상담일</label>${datePick('cnext','',{min:1,opt:1,t:'다음 상담일'})}<button class="btn pri" style="margin-top:8px">기록 저장</button></form></details></div>`:''}
  <div class="card">${ttView(s)}</div>${!DEMO&&teacher?`<div class="card"><h3>계정 <span class="lock">선생님만 보임</span></h3><p class="mute">아이디는 학번 ${s.id}이에요. ${ACC?ACC[s.id]?ACC[s.id].must_change?'아직 임시 비밀번호예요.':'학생이 비밀번호를 바꿨어요.':'아직 계정이 없어요.':''}</p><div class="row"><button class="btn" data-act="pwReset" data-id="${s.id}">${ACC&&!ACC[s.id]?'계정 만들기':'새 임시 비밀번호 뽑기'}</button><button class="btn warn" data-act="stuAsk" data-id="${s.id}">학생 삭제</button></div>${SDEL===s.id?stuAskBox(s):''}</div>`:''}${!DEMO&&!teacher?`<div class="card"><h3>내 계정</h3><p class="mute">아이디: ${s.id}</p><button class="btn" data-act="go" data-v="pw">비밀번호 바꾸기</button></div>`:''}</div>`}
 function ttView(s){const d=new Date().getDay();const map={A:s.el[0],B:s.el[1],C:s.el[2]};
- return `<div class="row" style="justify-content:space-between"><h3>${esc(s.name)} 개인 시간표</h3><button class="btn sm" data-act="print">출력 · PDF</button></div><p class="mute">${!DEMO?'지금 시간표는 예시예요. 우리 학교 시간표 넣기는 다음 단계에서 만들어요. ':''}노란 칸이 학생마다 다른 선택과목이에요. 선택: ${s.el.map(esc).join(', ')||'아직 없음'}</p>
+ return `<div class="row" style="justify-content:space-between"><h3>${esc(s.name)} 개인 시간표</h3><button class="btn sm" data-act="print">출력 · PDF</button></div><p class="mute">${!DEMO?'지금 시간표는 예시예요. 우리 학교 시간표 넣기는 다음 단계에서 만들어요. ':''}초록 칸이 학생마다 다른 선택과목이에요. 선택: ${s.el.map(esc).join(', ')||'아직 없음'}</p>
  <div class="scroll"><table class="tt"><thead><tr><th>교시</th>${TT.map((r,i)=>`<th class="${i+1===d?'today':''}">${r[0]}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6,7].map(p=>`<tr><th>${p}</th>${TT.map(r=>{const v=r[p];return map[v]?`<td class="el">${esc(map[v])}</td>`:`<td>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
 let IMP=null;
 function impCard(){const L=S.lastImp;
@@ -891,7 +956,7 @@ function tTools(){
  const T=[['seat','자리 배치'],['clean','청소 구역'],['group','모둠'],['ladder','사다리타기'],['vote','반장 선거·투표'],['draw','발표자 뽑기']];
  const k=sel&&T.some(t=>t[0]===sel)?sel:'seat';
  const body={seat:seatTool,clean:cleanTool,group:groupTool,ladder:ladderTool,vote:voteTool,draw:drawTool}[k]();
- return `<div class="row" style="margin-bottom:16px">${T.map(([a,l])=>`<button class="btn ${a===k?'pri':''}" data-act="tool" data-v="${a}">${l}</button>`).join('')}</div>${body}`}
+ return `<div class="row toolnav">${T.map(([a,l])=>`<button class="btn ${a===k?'pri':''}" data-act="tool" data-v="${a}">${l}</button>`).join('')}</div>${body}`}
 /* ---------- 자리 배치 (선생님이 쓰던 자리배치 프로그램의 기능을 옮김) ----------
    1 명단 → 2 교실 크기·교탁 → 3 분리 조건(2명씩, 친구 그룹) → 4 지정석·빈자리 → 5 결과(다시 배치, 자리 교환, 엑셀, PDF, 인쇄)
    분리 조건: 가로·세로 칸 수를 더한 거리가 3칸 이상 */
@@ -938,7 +1003,7 @@ function spGrid(mode){const sp=SPX(),M=spMap(),fr=new Set(sp.front);let h='';
   else{const k=sp.chart[r][c];if(k==='E'||!k){cls+=' emp';txt='빈자리'}else{cls+=sp.fixed[key]===k?' fix':' occ';if(fr.has(k))cls+=' fr';txt=`<small>${esc(M[k].no)}</small>${esc(M[k].nm)}`}
    if(sp.sel===key)cls+=' sel';const can=sp.swap&&k!=='E';
    h+=`<button type="button" class="${cls}" ${can?`data-act="spSw" data-k="${key}"`:'tabindex="-1"'} style="cursor:${can?'pointer':'default'}" aria-label="${esc(k&&k!=='E'?spTxt(M[k]):'빈자리')}">${txt}</button>`}}
- return `<div class="scroll"><div class="spw pod-${sp.pod}"><div class="sp-pod">교탁</div><div class="spg" style="grid-template-columns:repeat(${sp.cols},minmax(50px,1fr))">${h}</div></div></div>`}
+ return `<div class="scroll"><div class="spw pod-${sp.pod}"><div class="sp-pod">교탁</div><div class="spg" style="grid-template-columns:repeat(${sp.cols},minmax(var(--sw,50px),1fr))">${h}</div></div></div>`}
 const spPill=(act,v,on,l,x='')=>`<button type="button" class="${on?'on':''}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${!!on}" ${x}>${esc(l)}</button>`;
 function seatTool(){const sp=SPX();spClean();const P=spP(),M=spMap(),n=P.length,tot=sp.rows*sp.cols,avail=tot-sp.empty.length;
  const ST=[[1,'명단'],[2,'교실'],[3,'분리 조건'],[4,'지정석'],[5,'배치 결과']];
@@ -1048,8 +1113,8 @@ function makeGroups(n,m){let ids;
 function ladderTool(){const L=S.ladder;if(!L.rungs)newRungs();
  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">사다리타기</h2><button class="btn" data-act="ladderNew">사다리 새로 그리기</button></div>
  <details><summary>사다리 바꾸기</summary><form id="ladderF"><label>몇 명(몇 줄)</label>${seg('lnum',[2,3,4,5,6,7,8],L.names.length,{cls:'num'})}<label>위쪽 이름</label>${seg('lmode',[['g','1모둠, 2모둠…'],['s','학생 무작위'],['t','직접 적기']],'g')}<div data-when="lmode:t"><input id="ln" value="${esc(L.names.join(', '))}" aria-label="위쪽 이름, 쉼표로"></div><label>아래쪽 결과</label>${seg('lres',[['one','당첨 1개, 나머지 꽝'],['role','역할 나누기'],['t','직접 적기']],'one')}<div data-when="lres:t"><input id="lr" value="${esc(L.res.join(', '))}" aria-label="아래쪽 결과, 쉼표로"></div><button class="btn pri" style="margin-top:10px">사다리 만들기</button></form></details>
- <p class="mute">위쪽 이름을 누르면 길이 그려져요.</p><div class="row" style="justify-content:space-around">${L.names.map((n,i)=>`<button class="btn sm ${L.pick===i?'pri':''}" data-act="ladderGo" data-i="${i}">${esc(n)}</button>`).join('')}</div><div class="fig" style="height:300px" data-ch="ladder"></div>
- <div class="row" style="justify-content:space-around">${L.res.map(r=>`<span class="chip">${esc(r)}</span>`).join('')}</div>${L.pick>=0?`<p class="big" style="font-size:32px">${esc(L.names[L.pick])} → ${esc(L.res[ladderEnd(L.pick)])}</p>`:''}</div>`}
+ <p class="mute">위쪽 이름을 누르면 길이 그려져요.</p><div class="lad" style="--n:${L.names.length}">${L.names.map((n,i)=>`<button class="btn sm ${L.pick===i?'pri':''}" data-act="ladderGo" data-i="${i}">${esc(n)}</button>`).join('')}</div><div class="fig" style="height:300px" data-ch="ladder"></div>
+ <div class="lad" style="--n:${L.res.length}">${L.res.map(r=>`<span class="chip">${esc(r)}</span>`).join('')}</div>${L.pick>=0?`<p class="big" style="font-size:32px">${esc(L.names[L.pick])} → ${esc(L.res[ladderEnd(L.pick)])}</p>`:''}</div>`}
 function newRungs(){const L=S.ladder,n=L.names.length,r=[];for(let lv=0;lv<12;lv++){let c=Math.floor(Math.random()*(n-1));if(!r.some(x=>x[0]===lv&&Math.abs(x[1]-c)<2))r.push([lv,c]);if(Math.random()<.5){c=Math.floor(Math.random()*(n-1));if(!r.some(x=>x[0]===lv&&Math.abs(x[1]-c)<2))r.push([lv,c])}}L.rungs=r;L.pick=-1;save()}
 function ladderPath(i){const pts=[[i,-1]];let c=i;for(let lv=0;lv<12;lv++){const r=S.ladder.rungs.find(x=>x[0]===lv&&(x[1]===c||x[1]===c-1));if(r){pts.push([c,lv]);c=r[1]===c?c+1:c-1;pts.push([c,lv])}}pts.push([c,12]);return pts}
 const ladderEnd=i=>ladderPath(i).at(-1)[0];
@@ -1352,7 +1417,7 @@ document.addEventListener('click',e=>{
  SDEL=a==='stuAsk'?+d.id:null;if(SDEL)SED=null;
  if(a==='quick'){const er=d.r==='t'?login('teacher','1234'):login(d.r,'1234');if(er)toast('올해 학급에 이 학생이 없어요. 선생님으로 들어가 주세요')}
  else if(a==='logout'){me=null;if(CID!==CUR)openCls(CUR)}
- else if(a==='go'){if(view!=='card')STQ='';SED=null;TED=TDEL=null;view=d.v;sel=null;if(view==='classes'){CDEL=null;loadCls().then(()=>{if(view==='classes'&&!CDEL&&!document.activeElement.closest('form'))render()}).catch(()=>toast('학급 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}}
+ else if(a==='go'){scrollTo(0,0);if(view!=='card')STQ='';SED=null;TED=TDEL=null;view=d.v;sel=null;if(view==='classes'){CDEL=null;loadCls().then(()=>{if(view==='classes'&&!CDEL&&!document.activeElement.closest('form'))render()}).catch(()=>toast('학급 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}}
  else if(a==='card'){SED=null;view='card';sel=+d.id;scrollTo(0,0)}
  else if(a==='task'){view='submit';sel=sel===d.id?null:d.id}
  else if(a==='tool'){sel=d.v}
@@ -1429,6 +1494,8 @@ document.addEventListener('submit',e=>{
  render();
 });
 /* 체험용: 선생님 화면을 열어 두면 가짜 학생이 가끔 제출해요 */
+/* 화면을 돌리거나 폴드를 펴면 그래프·사다리를 새 너비에 맞춰 다시 그려요 */
+let drawW=innerWidth,drawT;addEventListener('resize',()=>{if(innerWidth===drawW)return;drawW=innerWidth;clearTimeout(drawT);drawT=setTimeout(()=>{if(me&&!BOOTING)draw()},150)});
 setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;const t=S.tasks.find(x=>x.type!=='paper'&&Object.keys(S.subs[x.id]).length<30);if(!t)return;const s=S.stu.find(x=>!S.subs[t.id][x.id]);if(!s)return;S.subs[t.id][s.id]={at:Date.now(),text:t.type==='choice'?t.opts[0]:`${s.dream}이(가) 되고 싶어요.`};notify(`${stuName(s.id)} 학생이 제출했습니다: ${t.title}`);if(view==='home'&&!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}else hdr()},30000);
 boot();
 }
