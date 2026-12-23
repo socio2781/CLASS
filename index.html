@@ -844,8 +844,10 @@ const b64uBytes=x=>{x=x.replace(/-/g,'+').replace(/_/g,'/');const b=atob(x+'='.r
 const bytesB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function pushSub(){const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null}
 async function pushState(){if(DEMO)return 'demo';if(isIOS&&!isApp())return 'install';if(!pushOk()||!onReal)return 'no';if(Notification.permission==='denied')return 'denied';try{const x=await pushSub();return x&&Notification.permission==='granted'?'on':'off'}catch(_){return 'off'}}
+/* 휴대폰이 알림 주소를 바꾸면 앱을 열지 않아도 sw.js 가 새 주소를 서버에 알려 줄 수 있게 로그인 표를 넘겨 둬요 */
+function swAuth(){try{if(DEMO||!('caches' in window))return;caches.open('uriban-auth').then(c=>me&&me.role==='s'&&TOK?c.put('auth',new Response(JSON.stringify({tok:TOK,url:CFG.url,key:CFG.key}))):c.delete('auth')).catch(()=>{})}catch(_){}}
 async function refreshPush(){const p=await pushState();
- if(p==='on'&&!PSYNC&&me&&me.role==='s'){PSYNC=true;try{const x=await pushSub();if(x)await sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()})}catch(_){}}
+ if(p==='on'&&!PSYNC&&me&&me.role==='s'){PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}try{const x=await pushSub();if(x)await sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()})}catch(_){}}
  if(p!==PST){PST=p;const el=document.getElementById('pushCard');if(el)el.outerHTML=pushCard()}}
 function pushCard(){const P=PST||'off',m={demo:['체험판에서는 휴대폰 알림이 오지 않아요','실제 주소에서 켤 수 있어요'],install:['공지 알림을 받으려면 홈 화면에 추가해 주세요','아이폰·아이패드는 홈 화면에 추가한 우리반 앱에서만 알림을 받을 수 있어요 (iOS 16.4 이상)'],no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 추가한 앱에서 열어 주세요'],denied:['알림이 막혀 있어요','휴대폰 설정 → 알림에서 우리반(또는 쓰는 브라우저)을 허용한 뒤 다시 눌러 주세요'],on:['공지 알림이 켜져 있어요','선생님이 공지를 올리면 휴대폰에 바로 떠요'],off:['공지 알림 받기','선생님이 공지를 올리면 휴대폰에 바로 알려 줘요']}[P];
  const btn=P==='install'?`<button type="button" class="btn pri sm" data-act="install">방법 보기</button>`:P==='on'?`<button type="button" class="btn sm" data-act="pushOff">끄기</button>`:P==='off'||P==='denied'?`<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>`:'';
@@ -855,7 +857,7 @@ async function pushOn(){try{const perm=await Notification.requestPermission();if
   const reg=await navigator.serviceWorker.ready;let x=await reg.pushManager.getSubscription();
   if(x&&x.options&&x.options.applicationServerKey&&bytesB64u(x.options.applicationServerKey)!==pub){await x.unsubscribe();x=null}
   if(!x)x=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(pub)});
-  const {error}=await sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()});if(error)throw error;PSYNC=true;
+  const {error}=await sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()});if(error)throw error;PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
   toast('알림을 켰어요. 공지가 올라오면 휴대폰에 떠요')}catch(e){toast('알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요')}PST=null;refreshPush()}
 async function pushOff(quiet){try{if(DEMO||!pushOk())return;const x=await pushSub();if(x){try{await sb.rpc('stu_push_unsub',{p_token:TOK,p_endpoint:x.endpoint})}catch(_){}await x.unsubscribe()}}catch(_){}PSYNC=false;if(!quiet){toast('알림을 껐어요');PST=null;refreshPush()}}
 async function pushKeys(){if(DEMO)return;try{const {data,error}=await sb.rpc('push_pub');if(error)return;if(!data){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const pub=bytesB64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv=(await crypto.subtle.exportKey('jwk',kp.privateKey)).d;await sb.rpc('t_push_setkeys',{p_pub:pub,p_priv:priv})}await pushCnt()}catch(_){}}
@@ -874,8 +876,8 @@ async function boot(){if(DEMO){render();return}
  try{await loadSB();sb=supabase.createClient(CFG.url,CFG.key);
   const {data:{session}}=await sb.auth.getSession();
   if(session){const {data:ok}=await sb.rpc('claim_teacher');if(ok){await tLoad();me={role:'t'};view='home';startLive()}else await sb.auth.signOut()}
-  else{TOK=localStorage.getItem('class-tok');if(TOK){try{await sLoad();view='home'}catch(e){TOK=null;localStorage.removeItem('class-tok')}}}
- }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 새로고침해 주세요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p></div>';return}
+  else{TOK=localStorage.getItem('class-tok');if(TOK){try{await sLoad();view='home'}catch(e){if(!/no_session/.test(e&&e.message||''))throw e;TOK=null;localStorage.removeItem('class-tok');swAuth()}}}
+ }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 다시 시도해 주세요. 로그인은 그대로 남아 있어요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p><button class="btn pri" style="margin-top:8px" onclick="location.reload()">다시 시도</button></div>';return}
  BOOTING=false;render()}
 document.addEventListener('visibilitychange',()=>{if(DEMO||!me)return;if(document.hidden){if(me.role==='t'&&dirty){clearTimeout(saveT);flush()}return}
  if(me.role==='t'&&!saving&&!dirty)pullEvents().then(n=>{if(n){queueSave(0);render()}}).catch(()=>{});
@@ -913,7 +915,7 @@ document.addEventListener('click',e=>{
  if(a==='install'){doInstall();return}
  if(a==='pushOn'){pushOn();return}
  if(a==='pushOff'){pushOff();return}
- if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;S=emptyState();SLIPS=null;ACC=null;MUST=false;view='home';render()})();return}
+ if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;MUST=false;view='home';render()})();return}
  const twice=msg=>{if(b.dataset.ok==='1')return true;b.dataset.ok='1';b.textContent=msg;return false};
  if(a==='accMake'){issuePw(S.stu.filter(s=>!ACC||!ACC[s.id]).map(s=>s.id));return}
  if(a==='accRe'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 임시 비밀번호는 못 쓰게 돼요)'))issuePw(d.ids.split(','));return}
