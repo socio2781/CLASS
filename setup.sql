@@ -155,6 +155,8 @@ begin
   if not public.is_teacher() then raise exception 'not_teacher'; end if;
   delete from public.accounts where cid = p_cid and sid = any(p_sids);
   get diagnostics n = row_count;
+  -- 삭제한 학생이 냈던 것도 함께 지워요
+  delete from public.inbox where cid = p_cid and sid = any(p_sids);
   return n;
 end $$;
 
