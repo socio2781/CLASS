@@ -291,6 +291,8 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 .slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}.slip{border:1.5px dashed var(--bar);border-radius:14px;padding:14px;display:grid;gap:4px;font-size:14px}.slip .pw{font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 @media print{.slips{grid-template-columns:repeat(2,1fr);gap:0}.slip{border-radius:0;break-inside:avoid;padding:18px}}
 @media print{body{padding:0!important;background:#fff;color:#000}.top,.tabs,.toast,.pagehead,.hello,.oldbar,.btn{display:none!important}main{padding:0;max-width:none}.card{padding:0;border-radius:0}body.printing main>*:not(:has(.printme)):not(.printme){display:none!important}body.printing .printme~*,body.printing .printme .card:not(.printme){display:none}.tt td.el,.tt th.today{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.fhid{position:absolute;width:1px;height:1px;opacity:0}
+.grs,.grd{border-top:1px solid var(--line);padding:2px 0}.grs>summary,.grd>summary{padding:10px 0;cursor:pointer}.grs>.grd{margin-left:14px}.grt td{vertical-align:top}.grt td:first-child{min-width:84px;word-break:keep-all}.grt th{white-space:nowrap}@media(max-width:600px){.grs>.grd{margin-left:0}.grt th,.grt td{padding-left:4px;padding-right:4px}}.grt .mute{font-size:12px}
 </style>
 </head>
 <body>
@@ -325,7 +327,7 @@ const SUBJ=['국어','수학','영어','사회','과학'];
 const SEMS=['1-1','1-2','2-1'];
 const MOCK=['1학년 3월','1학년 6월','1학년 9월','1학년 11월','2학년 3월','2학년 6월','2학년 9월','2학년 10월'];
 const EA=['물리학','생명과학','경제'],EB=['화학','지구과학','사회와 문화'],EC=['미술 창작','음악 연주','프로그래밍'];
-const P5={1:95,2:78,3:50,4:22,5:5};
+const P5={1:95,2:78,3:50,4:22,5:5},P9={1:98,2:92,3:83,4:68,5:50,6:32,7:17,8:7,9:2};
 function makeStudents(){
  return GIV.map((g,i)=>{
   const ab=rnd(),base=1+ab*3.6,mb=clamp(95-ab*70+(rnd()-.5)*30,8,99);
@@ -386,11 +388,15 @@ const stuName=id=>{const s=byId(id);return s?`${s.id} ${s.name}`:id};
 
 /* ---------- 계산 ---------- */
 const fx=(v,d)=>Number.isFinite(v)?v.toFixed(d):'-';
-const semAvg=(s,sem)=>{const v=Object.values(s.naesin[sem]||{});return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
-const allAvg=s=>{const v=Object.keys(s.naesin).map(x=>semAvg(s,x)).filter(x=>x!=null);return v.reduce((a,b)=>a+b,0)/v.length};
+/* 2025년 입학생부터 5등급제, 그 전 입학생은 9등급제 */
+const gMax=()=>S.cls&&S.cls.grade&&S.cls.year-S.cls.grade+1<2025||S.stu.some(s=>Object.values(s.naesin||{}).some(v=>Object.values(v).some(x=>x>5)))?9:5;
+const gSeq=()=>Array.from({length:gMax()},(_,i)=>i+1);
+/* 과목별 성적(gr)이 있는 학기는 학점을 곱한 평균, 없으면 교과 평균 */
+const semAvg=(s,sem)=>{const w=s.gr&&s.gr[sem]&&wAvg(s.gr[sem]);if(w)return w;const v=Object.values(s.naesin[sem]||{});return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+const allAvg=s=>{const ks=Object.keys(s.naesin);if(s.gr&&ks.length&&ks.every(k=>s.gr[k]))return wAvg(ks.flatMap(k=>s.gr[k]))??NaN;const v=Object.keys(s.naesin).map(x=>semAvg(s,x)).filter(x=>x!=null);return v.reduce((a,b)=>a+b,0)/v.length};
 const mockPct=m=>(m.kor+m.math+m.tam)/3;
 const lastMock=s=>s.mock&&s.mock.length?mockPct(s.mock[s.mock.length-1]):NaN;
-const naesinPct=a=>{const f=Math.floor(a),c=Math.ceil(a);return f===c?P5[f]:P5[f]+(P5[c]-P5[f])*(a-f)};
+const naesinPct=a=>{const P=gMax()===9?P9:P5,f=Math.floor(a),c=Math.ceil(a);return f===c?P[f]:P[f]+(P[c]-P[f])*(a-f)};
 const typeOf=s=>{const d=lastMock(s)-naesinPct(allAvg(s));if(!Number.isFinite(d))return ['성적 없음',''];return d>10?['정시형','hot']:d<-10?['수시형','']:['균형형','']};
 const UNIV=[{n:'예시대학 A 경영학과',su:1.5,je:95},{n:'예시대학 B 간호학과',su:1.9,je:90},{n:'예시대학 C 컴퓨터공학과',su:2.3,je:85},{n:'예시대학 D 사회복지학과',su:2.7,je:78},{n:'예시대학 E 기계공학과',su:3.1,je:70},{n:'예시대학 F 디자인학과',su:3.5,je:62}];
 if(!S.fe){const E=['양부모 가정|다문화 가정|3자녀','기초생활수급|경제적 어려움','한부모 가정|한부모가족 증명서 있음','양부모 가정|직업군인|근무 15~19년','양부모 가정|경찰|근무 20년 이상','장애인 등록|특수교육대상자','양부모 가정|농어촌 6년 (중·고, 부모님도 함께 거주)'];[2,7,11,15,19,23,27].forEach((i,j)=>{const s=S.stu[i];s.fam=E[j];if(j===2)s.guard2=s.guard2R=''});S.fe=1;save()}
@@ -609,12 +615,13 @@ function cardView(id,teacher){
  <div class="grid" style="margin-top:16px">
  <form id="infoF" class="fgrp" data-id="${s.id}"><div class="card"><h3>기본 정보</h3>${basicBox(s,teacher)}${teacher?inF(s,'care','건강·배려 사항',{lock:1})+inF(s,'memo','선생님 메모',{lock:1}):''}<button class="btn pri" style="margin-top:12px">저장</button></div>
  <div class="card">${famBox(s,teacher)}<button class="btn pri" style="margin-top:12px">저장</button></div></form>
- <div class="card"><h3>내신 추이 <span class="mute">학기 평균 등급, 5등급제</span></h3><div class="fig" data-ch="naesin" data-id="${s.id}"></div>
-  <div class="scroll"><table><thead><tr><th>학기</th>${SUBJ.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">평균</th></tr></thead><tbody>${Object.keys(s.naesin).sort().map(x=>`<tr><td>${x}</td>${SUBJ.map(k=>`<td class="n">${s.naesin[x][k]}</td>`).join('')}<td class="n"><b>${fx(semAvg(s,x),2)}</b></td></tr>`).join('')}</tbody></table></div>
-  ${teacher?`<details style="margin-top:10px"><summary>직접 고치기 (선생님만)</summary><form id="naesinF"><label>학기</label>${seg('nsem',['1-1','1-2','2-1','2-2','3-1'],'2-2')}${SUBJ.map(k=>`<label>${k}</label>${seg('g_'+k,[1,2,3,4,5].map(g=>[g,g+'등급']),3,{cls:'num'})}`).join('')}<button class="btn pri" style="margin-top:10px">내신 저장</button></form></details>`:''}</div>
+ <div class="card"><h3>내신 추이 <span class="mute">학기 평균 등급, ${gMax()}등급제</span></h3><div class="fig" data-ch="naesin" data-id="${s.id}"></div>
+  <div class="scroll"><table><thead><tr><th>학기</th>${SUBJ.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">평균</th></tr></thead><tbody>${Object.keys(s.naesin).sort().map(x=>`<tr><td>${x}</td>${SUBJ.map(k=>`<td class="n">${s.naesin[x][k]??'-'}</td>`).join('')}<td class="n"><b>${fx(semAvg(s,x),2)}</b></td></tr>`).join('')}</tbody></table></div>
+  ${grSems(s.gr).length?`<p class="mute" style="margin:8px 0 0">평균은 학점을 곱해 계산했어요. 석차등급이 없는 과목은 빠져요. 국·영·수·사·과만 계산하면 <b>${fx(wAvg(Object.values(s.gr).flat().filter(x=>x.g)),2)}등급</b>이에요.</p><h4 style="margin:14px 0 4px">과목별 성적</h4>${grDetails(s.gr)}`:''}
+  ${teacher?`<details style="margin-top:10px"><summary>직접 고치기 (선생님만)</summary><form id="naesinF">${grSems(s.gr).length?'<p class="lock">파일로 넣은 학기를 여기서 고치면 그 학기의 과목별 성적은 지워지고, 고른 등급만 남아요.</p>':''}<label>학기</label>${seg('nsem',['1-1','1-2','2-1','2-2','3-1','3-2'],'2-2')}${SUBJ.map(k=>`<label>${k}</label>${seg('g_'+k,gSeq().map(g=>[g,g+'등급']),Math.ceil(gMax()/2),{cls:'num'})}`).join('')}<button class="btn pri" style="margin-top:10px">내신 저장</button></form></details>`:''}</div>
  <div class="card"><h3>모의고사 추이 <span class="mute">백분위</span></h3><div class="fig" data-ch="mock" data-id="${s.id}"></div><p class="mute">영어 등급(최근): ${(s.mock.at(-1)||{}).eng??'-'}등급 · 국수탐 평균 백분위 ${fx(lm,0)}</p>
   ${teacher?`<details><summary>직접 고치기 (선생님만)</summary><form id="mockF"><label>학년</label>${seg('mg',['1학년','2학년','3학년'],'2학년')}<label>시험 달</label>${seg('mm',['3월','4월','6월','7월','9월','10월','11월'],'11월')}<label>영어 등급</label>${seg('m_eng',[1,2,3,4,5,6,7,8,9],2,{cls:'num'})}<p class="mute" style="margin:8px 0 0">백분위는 숫자라서 직접 적어요. 숫자 자판이 떠요.</p><div class="row">${[['kor','국어 백분위'],['math','수학 백분위'],['tam','탐구 평균 백분위']].map(([k,l])=>`<div style="flex:1 1 120px"><label for="m_${k}">${l}</label><input id="m_${k}" type="number" inputmode="numeric" min="1" max="${k==='eng'?9:100}" required></div>`).join('')}</div><button class="btn pri" style="margin-top:10px">모의고사 저장</button></form></details>`:''}</div>
- <div class="card"><h3>진학 참고</h3>${s.univ1?`<p><b>학생 희망:</b> ${[s.univ1,s.univ2,s.univ3].filter(Boolean).map(esc).join(' · ')}</p>`:''}<p class="mute">내신 평균 ${fx(avg,2)}등급 · 모의 백분위 ${fx(lm,0)}. 아래 대학과 입결은 <b>모두 가짜 예시</b>예요. 실제로는 선생님이 대학어디가 등에서 받은 자료를 올려요. 2028학년도는 5등급제 첫해라 이전 입결과 그대로 비교하기 어려워요.</p>
+ <div class="card"><h3>진학 참고</h3>${s.univ1?`<p><b>학생 희망:</b> ${[s.univ1,s.univ2,s.univ3].filter(Boolean).map(esc).join(' · ')}</p>`:''}<p class="mute">내신 평균 ${fx(avg,2)}등급 · 모의 백분위 ${fx(lm,0)}. 아래 대학과 입결은 <b>모두 가짜 예시</b>예요. 실제로는 선생님이 대학어디가 등에서 받은 자료를 올려요.${gMax()===5?' 2028학년도는 5등급제 첫해라 이전 입결과 그대로 비교하기 어려워요.':''}</p>
   <h3 style="margin-top:12px">수시(내신 기준)</h3><div class="tier">${Object.entries(su).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div>
   <h3 style="margin-top:12px">정시(모의고사 기준)</h3><div class="tier">${Object.entries(je).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div></div>
  ${teacher?`<div class="card"><h3>상담 기록 <span class="lock">선생님만 보임</span></h3><form id="counselF"><label>유형</label>${seg('ctype',LS('ctype'),LS('ctype')[0])}<label for="ctext">내용</label>${quick('ctext',['진로 고민','성적 하락 걱정','교우 관계','가정 사정','건강 문제','학부모 연락 필요','다음에 다시 확인'])}<textarea id="ctext" required placeholder="버튼으로 고르고, 더 적을 것만 적어요. 휴대폰 마이크로 말해도 돼요"></textarea><label>다음 상담일</label>${seg('cnext',[['','정하지 않음']].concat(dayOpts()),'')}<button class="btn pri" style="margin-top:8px">기록 저장</button></form>${counsel.map(r=>`<div class="rec"><b>${esc(r.type)}</b> <span class="mute">${dt(r.at)}${r.next?` · 다음 ${md(r.next)}`:''}</span><br>${esc(r.text)}</div>`).join('')||'<p class="mute">아직 상담 기록이 없어요</p>'}</div>`:''}
@@ -624,15 +631,129 @@ function ttView(s){const d=new Date().getDay();const map={A:s.el[0],B:s.el[1],C:
  <div class="scroll"><table class="tt"><thead><tr><th>교시</th>${TT.map((r,i)=>`<th class="${i+1===d?'today':''}">${r[0]}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6,7].map(p=>`<tr><th>${p}</th>${TT.map(r=>{const v=r[p];return map[v]?`<td class="el">${esc(map[v])}</td>`:`<td>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
 let IMP=null;
 function impCard(){const L=S.lastImp;
- return `<div class="card"><h2>파일로 성적 올리기</h2><p class="mute">나이스나 학력평가 사이트에서 받은 엑셀 파일을 고르면 학번으로 학생을 찾아 성적이 자동으로 들어가요. 학생은 입력하지 않고 자기 성적을 보고 확인만 해요.</p>
- <label>무슨 성적인가요</label>${seg('ikind',[['n','내신'],['m','모의고사']],'n')}
+ return `<div class="card"><h2>파일로 성적 올리기</h2><p class="mute">나이스에서 받은 <b>교과학습발달상황 엑셀</b>(반 전체)이나 <b>생기부</b>(PDF, 엑셀)를 그대로 고르세요. 학생, 학기, 과목을 알아서 찾아 넣어요. 생기부는 여러 명 것을 한꺼번에 골라도 돼요.</p>
+ <div class="row" style="margin-top:12px"><label class="btn pri" for="nfile" style="margin:0;color:var(--onb);font-size:15px">나이스 성적·생기부 파일 고르기</label><input id="nfile" type="file" multiple accept=".xlsx,.xls,.pdf" class="fhid">${DEMO?'<button type="button" class="btn" data-act="nsample">예시 파일로 시험해 보기</button>':''}</div>
+ <p class="mute" style="margin:6px 0 0">파일은 이 기기 안에서만 읽고, 과목별 성적만 저장해요. 세부능력 및 특기사항 같은 다른 내용은 저장하지 않아요.</p>
+ <details style="margin-top:12px"><summary>모의고사나 한 학기 성적표 올리기</summary><p class="mute">학번과 과목별 등급(모의고사는 백분위)이 있는 엑셀이나 CSV 파일이에요.</p>
+ <label>무슨 성적인가요</label>${seg('ikind',[['n','내신'],['m','모의고사']],'m')}
  <div data-when="ikind:n"><label>학기</label>${seg('isem',['1-1','1-2','2-1','2-2','3-1','3-2'],'2-2')}</div>
  <div data-when="ikind:m"><label>학년</label>${seg('img',['1학년','2학년','3학년'],'2학년')}<label>시험 달</label>${seg('imm',['3월','4월','6월','7월','9월','10월','11월'],'11월')}</div>
- <div class="row" style="margin-top:12px"><label class="btn pri" for="ifile" style="margin:0;color:var(--onb)">파일 고르기</label><input id="ifile" type="file" accept=".xlsx,.xls,.csv,.pdf,.hwp,.hwpx" style="position:absolute;width:1px;height:1px;opacity:0">${DEMO?'<button type="button" class="btn" data-act="isample">예시 파일로 시험해 보기</button>':''}</div>
- <p class="mute" style="margin:6px 0 0">엑셀(.xlsx, .xls)과 CSV를 읽어요. PDF와 한글 파일은 실제 파일 모양을 보고 맞춰야 해서 아직 준비 중이에요.</p>
+ <div class="row" style="margin-top:12px"><label class="btn" for="ifile" style="margin:0">파일 고르기</label><input id="ifile" type="file" accept=".xlsx,.xls,.csv" class="fhid">${DEMO?'<button type="button" class="btn" data-act="isample">예시 파일로 시험해 보기</button>':''}</div></details>
  <div id="ipreview">${IMP?impPreview():''}</div>
  ${L?`<p style="margin-top:12px"><b>최근 올린 성적: ${esc(L.label)}</b> · 학생 확인 ${L.ok.length}/${L.ids.length}명${L.bad.length?` · <span style="color:var(--brick)">틀렸다고 한 학생 ${L.bad.map(id=>esc(byId(id).name)).join(', ')}</span>`:''}</p>`:''}</div>`}
-const subjKey=h=>/국어|문학|화법|독서|언어|작문/.test(h)?'국어':/수학|미적|확률|기하/.test(h)?'수학':/영어/.test(h)?'영어':/사회|역사|한국사|지리|윤리|경제|정치|법/.test(h)?'사회':/과학|물리|화학|생명|지구/.test(h)?'과학':null;
+const subjKey=h=>/영어|영미/.test(h)?'영어':/국어|문학|화법|독서|언어|작문/.test(h)?'국어':/수학|미적|확률|기하/.test(h)?'수학':/사회|역사|한국사|지리|윤리|경제|정치|법/.test(h)?'사회':/과학|물리|화학|생명|지구/.test(h)?'과학':null;
+/* ---------- 나이스 성적 엑셀·생기부 읽기 ----------
+   나이스 '교과학습발달상황' 엑셀(반 전체)과 생기부(PDF·엑셀)를 이 기기 안에서만 읽어 과목별 성적만 뽑아요. 파일은 어디로도 보내지 않아요.
+   학생마다 gr[학기]=[{n 과목, g 교과(SUBJ 중 하나, 아니면 ''), u 학점, p 원점수, a 과목평균, d 표준편차, l 성취도, c 수강자수, r 석차등급, x 성취도별 분포, e 비고}] */
+const nsp=v=>String(v??'').replace(/\s+/g,'');
+const SPACED=['화법과 작문','언어와 매체','확률과 통계','영어 독해와 작문','윤리와 사상','생활과 윤리','정치와 법','생활과 과학','영어권 문화','현대문학 감상','심화 국어','사회문제 탐구','스포츠 생활','운동과 건강','고전 읽기','실용 국어','경제 수학','수학과제 탐구','인공지능 수학','실용 영어','진로 영어','영미 문학 읽기','고전과 윤리','체육 탐구'];
+const subjName=v=>{const k=nsp(v);return SPACED.find(x=>nsp(x)===k)||String(v).replace(/\s+/g,' ').trim()};
+const gyoKey=(gyo,n)=>{const g=nsp(gyo);return /^(국어|수학|영어|과학)$/.test(g)?g:/^(한국사|사회(\(.*)?)$/.test(g)?'사회':/^(체육|예술|기술.가정\/제2외국어\/한문\/교양)$/.test(g)||(g&&!/국어|수학|영어|사회|과학|가정|한문|교양/.test(g))?'':subjKey(n)||''};
+const neisNew=()=>({stu:new Map(),cls:'',cur:null,y:0,t:0,sum:0,bad:new Set(),lost:0});
+function neisStu(N,name,num){name=nsp(name);num=+num||0;if(N.cur&&N.cur.name===name&&(!num||!N.cur.num||N.cur.num===num))return;
+ N.cur=[...N.stu.values()].find(o=>o.name===name&&(!num||!o.num||o.num===num));if(!N.cur){N.cur={name,num,gr:{}};N.stu.set(name+'|'+num,N.cur)}N.y=N.t=0}
+function neisAdd(N,o){N.sum+=o.u;if(!N.cur)neisStu(N,'',0);if(!N.y||!N.t){N.lost++;return}
+ const k=N.y+'-'+N.t,L=N.cur.gr[k]=N.cur.gr[k]||[];if(L.some(x=>nsp(x.n)===nsp(o.n))){N.bad.add(N.cur.name);return}L.push(o)}
+/* 파일에 적힌 '이수학점 합계'와 읽은 학점의 합이 다르면 빠뜨린 과목이 있다는 뜻이에요 */
+function neisSum(N,v){if(v&&Math.abs(N.sum-v)>.01&&N.cur)N.bad.add(N.cur.name);N.sum=0}
+function neisRow(c){const o={n:subjName(c.n),g:gyoKey(c.k,c.n),u:parseFloat(c.u)||0},s=/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)(?:\(([\d.]+)\))?/.exec(nsp(c.p)),l=/^([A-E]|P|이수|우수|보통|미흡)(?:\((\d+)\))?/.exec(nsp(c.l)),r=/^[1-9](\.0+)?$/.exec(nsp(c.r));
+ if(s){o.p=+s[1];o.a=+s[2];if(s[3])o.d=+s[3]}if(l){o.l=l[1];if(l[2])o.c=+l[2]}if(r)o.r=parseInt(r[0],10);if(c.x)o.x=nsp(c.x).replace(/\)(?=[A-E])/g,') ');if(c.e)o.e=nsp(c.e);
+ return o.n&&(s||l)?o:null}
+/* 표 머리글의 칸 이름 → 항목 */
+const neisCol=h=>/^번호$/.test(h)?'num':/^성명$/.test(h)?'name':/^학년$/.test(h)?'y':/^학기$/.test(h)?'t':/^교과$/.test(h)?'k':/^과목$/.test(h)?'n':/^(학점|단위)/.test(h)?'u':/^원점수/.test(h)?'p':/성취도별|분포비율/.test(h)?'x':/^성취도(\(|$)/.test(h)?'l':/^석차/.test(h)?'r':/^비고$/.test(h)?'e':null;
+const neisName=t=>{const m=/(?<!담임)성명[:：]?([가-힣]{2,6}?)(?=성별|주민|학년|반|번호|담임|[^가-힣]|$)/.exec(t);return m&&m[1]};
+const neisYear=t=>{const m=/^[\[<(]?([1-3])학년[\]>)]?$/.exec(t);return m&&+m[1]};
+const neisEnd=t=>/세부능력및특기사항|^<|^\[[1-3]학년\]$|^\d+\.[가-힣]{2}|^해당사항없음/.test(t);
+const neisTot=t=>{const m=/^이수(?:학점|단위)합계(.*)$/.exec(t);return m&&m[1]};
+function neisRows(N,rows){let H=null;
+ rows.forEach(r=>{r=(r||[]).map(c=>String(c??'').trim());const q=r.map(nsp),t=q.join('');if(!t)return;
+  const cols={};q.forEach((h,i)=>{const k=neisCol(h);if(k&&!(k in cols))cols[k]=i});
+  if('n' in cols&&'u' in cols&&('l' in cols||'p' in cols)){H=cols;return}
+  const cm=/^([1-3])학년(\d{1,2})반/.exec(t);if(cm&&!N.cls){N.cls=cm[1]+'-'+(+cm[2]);return}
+  const tot=neisTot(t);if(tot!=null){neisSum(N,parseFloat(q.filter(Boolean).at(-1)));return}
+  if(neisEnd(t)){H=null;N.sum=0;N.t=0;const y=neisYear(t);if(y)N.y=y;return}
+  if(!H){const nm=neisName(t),y=neisYear(t);if(nm)neisStu(N,nm);if(y){N.y=y;N.t=0}return}
+  const v=k=>k in H?r[H[k]]||'':'';
+  if(!nsp(v('n'))||!(parseFloat(v('u'))>0))return;
+  if(v('name'))neisStu(N,v('name'),parseFloat(v('num')));if(v('y')){N.y=parseInt(v('y'),10)||0;N.t=0}if(v('t'))N.t=parseInt(v('t'),10)||0;
+  const o=neisRow(Object.fromEntries(['k','n','u','p','l','r','x','e'].map(k=>[k,v(k)])));if(o)neisAdd(N,o)})}
+/* PDF: 글자 조각의 자리를 보고 표의 줄과 칸을 다시 맞춰요 */
+let PDFJS=null;const PDFV='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const loadPDF=()=>PDFJS||(PDFJS=import(PDFV+'legacy/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFV+'legacy/build/pdf.worker.min.mjs';return m}).catch(e=>{PDFJS=null;throw e}));
+function pdfLines(items,vt,mul){const P=items.map(i=>{const m=mul(vt,i.transform),h=Math.hypot(m[2],m[3])||i.height||9;return {s:i.str,x:m[4],y:m[5]-h*.35,w:i.width,h}}).filter(c=>c.s.trim()||c.s&&c.w<c.h*.6).sort((a,b)=>a.y-b.y),L=[]; /* 넓은 빈칸은 칸과 칸 사이라서 버려요 */
+ P.forEach(c=>{const l=L.at(-1);if(l&&Math.abs(l.y-c.y)<c.h*.3)l.c.push(c);else if(c.s.trim())L.push({y:c.y,c:[c]})});
+ L.forEach(l=>{const o=[];l.c.sort((a,b)=>a.x-b.x).forEach(c=>{const p=o.at(-1),gap=p?c.x-p.x-p.w:99;if(p&&gap<c.h*.3){p.s+=(gap>c.h*.15&&!/\s$/.test(p.s)?' ':'')+c.s;p.w=Math.max(p.w,c.x+c.w-p.x)}else if(c.s.trim())o.push({...c})});
+  /* 빈칸만 이어진 끝은 폭에서 빼요 */
+  l.c=o.map(c=>{const s=c.s.trimEnd();return {...c,w:c.w*(s.length/c.s.length),s:s.trim()}});l.t=nsp(l.c.map(c=>c.s).join(''))});
+ return L}
+function pdfHead(L,i){const l=L[i],one=[];l.c.forEach(c=>{const p=one.at(-1),s=nsp(c.s);if(p&&p.s.length===1&&s.length===1&&c.x-p.x-p.w<c.h*2.5){p.s+=s;p.w=c.x+c.w-p.x}else one.push({...c,s})});
+ const cols={},put=c=>{const k=neisCol(nsp(c.s));if(k&&!(k in cols))cols[k]=c.x+c.w/2};one.forEach(put);if(!('n' in cols&&('k' in cols||'t' in cols)))return null;
+ let end=i,h=l.c[0].h;for(let j=0;j<L.length;j++)if(j!==i&&Math.abs(L[j].y-l.y)<h*2.4){const hit=L[j].c.filter(c=>neisCol(nsp(c.s))||/수강자수|표준편차|과목평균|비율|^등급$/.test(nsp(c.s)));hit.forEach(put);if(hit.length&&j>end)end=j}
+ return 'u' in cols&&('l' in cols||'p' in cols)?{cols,end}:null}
+/* 학기 칸은 여러 줄이 합쳐져 숫자가 하나뿐이에요. 줄들을 숫자 순서대로 나누되, 숫자가 묶음의 가운데(또는 맨 윗줄)에 오고
+   한 학기에 같은 과목이 두 번 나오지 않는 나누기를 골라요. R=[{y,o}] 표의 모든 줄, D=[{y,v}] 학기 숫자 */
+function pdfSem(R,D){const n=R.length,m=D.length;if(!m)return R.map(()=>0);if(m===n)return D.map(d=>d.v);if(m>n)return R.map(r=>D.reduce((a,d)=>Math.abs(d.y-r.y)<Math.abs(a.y-r.y)?d:a).v);
+ const run=mid=>{const at=(i,j,d)=>{const q=new Set(R.slice(i,j).map(r=>nsp(r.o.n)));return Math.abs((mid?(R[i].y+R[j-1].y)/2:R[i].y)-d.y)+(j-i-q.size)*1000};
+  let T=[{0:[0,[]]}];D.forEach((d,k)=>{const nx={};Object.entries(T[k]).forEach(([i,[c,cut]])=>{i=+i;for(let j=i+1;j<=n-(m-1-k);j++){if(k===m-1&&j<n)continue;const v=c+at(i,j,d);if(!nx[j]||v<nx[j][0])nx[j]=[v,cut.concat(j)]}});T.push(nx)});return T[m][n]};
+ const A=run(true),B=run(false),cut=(B[0]<A[0]?B:A)[1];return R.map((_,i)=>D[cut.findIndex(c=>i<c)].v)}
+function pdfTable(T,C){const cols=T.cols;const hh=C.length?C[0].h:9,ks=Object.keys(cols);
+ C.forEach(c=>{const s=nsp(c.s),m=c.x+c.w/2;c.k=/^\d+(\.\d+)?\/\d/.test(s)&&'p' in cols?'p':/^([A-E]|P)\(\d+\)$/.test(s)?'l':/^[A-E]\(\d+\.\d/.test(s)&&'x' in cols?'x':ks.reduce((a,k)=>Math.abs(cols[k]-m)<Math.abs(cols[a]-m)?k:a)});
+ const A=C.filter(c=>c.k==='u'&&/^\d{1,2}(\.\d+)?$/.test(nsp(c.s))).map(c=>({y:c.y,p:[]}));if(!A.length)return;
+ C.filter(c=>c.k!=='t').forEach(c=>{const a=A.reduce((p,q)=>Math.abs(q.y-c.y)<Math.abs(p.y-c.y)?q:p);if(Math.abs(a.y-c.y)<hh*3)a.p.push(c)});
+ const R=A.map(a=>{const v={};a.p.forEach(c=>{const o=v[c.k];v[c.k]=o?{s:o.s+(Math.abs(o.y-c.y)<hh*.3||c.k==='x'?' ':'')+c.s,y:c.y}:{s:c.s,y:c.y}});return {y:a.y,o:neisRow(Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.s])))}}).filter(r=>r.o);if(!R.length)return;
+ const D=C.filter(c=>c.k==='t'&&/^[12]$/.test(nsp(c.s))&&c.y>R[0].y-hh*2&&c.y<R.at(-1).y+hh*2).map(c=>({v:+nsp(c.s),y:c.y}));
+ /* 다음 쪽으로 이어진 표는 앞쪽 줄 바로 아래에 이어 붙여요 */
+ const gap=R.length>1?(R.at(-1).y-R[0].y)/(R.length-1):hh*2.3,off=T.R.length?T.R.at(-1).y+gap-R[0].y:0;[[T.R,R],[T.D,D]].forEach(([to,q])=>q.forEach(z=>to.push({...z,y:z.y+off})))}
+async function neisPdf(N,buf){const lib=await loadPDF(),doc=await lib.getDocument({data:new Uint8Array(buf),cMapUrl:PDFV+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFV+'standard_fonts/',isEvalSupported:false}).promise;let T=null,C=[],chars=0;
+ const flush=()=>{if(T&&C.length)pdfTable(T,C);C=[]},end=()=>{flush();if(T){const t=pdfSem(T.R,T.D);T.R.forEach((r,i)=>{N.t=t[i];neisAdd(N,r.o)})}T=null;N.t=0};
+ try{for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),L=pdfLines((await pg.getTextContent()).items,pg.getViewport({scale:1}).transform,lib.Util.transform);
+  chars+=L.reduce((a,l)=>a+l.t.length,0);const nm=L.map(l=>neisName(l.t)).filter(Boolean),who=nm.find(x=>S.stu.some(s=>nsp(s.name)===x))||nm[0];if(who&&(!N.cur||N.cur.name!==who)){end();neisStu(N,who);N.sum=0}
+  for(let i=0;i<L.length;i++){const l=L[i],h=pdfHead(L,i);
+   if(h){if('name' in h.cols||'num' in h.cols)return {list:true};if(T&&Object.keys(T.cols).sort().join()===Object.keys(h.cols).sort().join()){C=[];T.cols=h.cols}else{end();T={cols:h.cols,R:[],D:[]}}i=h.end;continue}
+   const tot=neisTot(l.t);if(tot!=null){end();neisSum(N,parseFloat((/([\d.]+)$/.exec(tot)||[])[1]));continue}
+   if(neisEnd(l.t)||neisYear(l.t)){end();N.sum=0;const y=neisYear(l.t);if(y)N.y=y;continue}
+   if(T)C.push(...l.c)}
+  flush();pg.cleanup()}end()}finally{doc.destroy()}
+ return {scan:chars<doc.numPages*20}}
+/* 읽은 학생을 우리 반 명단과 맞춰요. 이름이 같아야 하고, 같은 이름이 둘이면 번호로 골라요 */
+function neisMatch(o){let c=S.stu.filter(s=>nsp(s.name)===o.name);if(c.length>1)c=o.num?c.filter(s=>s.id%100===o.num):[];return c.length===1?c[0]:null}
+async function neisFiles(fs){const N=neisNew(),errs=[];
+ for(const f of fs){const had=new Set(N.stu.keys());N.cur=null;N.y=N.t=N.sum=0;try{const buf=await f.arrayBuffer();
+   if(/\.pdf$/i.test(f.name)){const r=await neisPdf(N,buf);if(r.list)errs.push(`${f.name}: 반 전체 성적표는 PDF 말고 엑셀로 받아 올려 주세요.`);else if(r.scan)errs.push(`${f.name}: 사진처럼 스캔한 PDF라 글자를 읽을 수 없어요. 나이스에서 바로 저장한 PDF를 올려 주세요.`)}
+   else if(/\.(hwp|hwpx)$/i.test(f.name)){errs.push(`${f.name}: 한글 파일은 읽지 못해요. PDF나 엑셀로 저장해서 올려 주세요.`);continue}
+   else{await loadXLSX();const wb=XLSX.read(buf,{type:'array'});wb.SheetNames.forEach(n=>neisRows(N,XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false})))}
+  }catch(e){errs.push(`${f.name}: ${e&&e.name==='PasswordException'?'비밀번호가 걸려 있어요. 비밀번호를 푼 파일을 올려 주세요.':'열지 못했어요. 인터넷 연결과 파일을 확인해 주세요.'}`);continue}
+  /* 이름을 못 찾은 생기부는 파일 이름에 있는 학생 이름으로 찾아요 */
+  const o=N.stu.get('|0');if(o){N.stu.delete('|0');const s=S.stu.filter(s=>nsp(f.name.normalize('NFC')).includes(nsp(s.name)));if(s.length===1){if(N.bad.delete(''))N.bad.add(nsp(s[0].name));N.stu.set(nsp(s[0].name)+'|f',{...o,name:nsp(s[0].name)})}else if(Object.keys(o.gr).length)errs.push(`${f.name}: 누구의 생기부인지 찾지 못했어요. 파일 이름에 학생 이름을 넣어 다시 올려 주세요.`)}
+  if(![...N.stu].some(([k,v])=>!had.has(k)&&Object.keys(v.gr).length)&&!errs.some(x=>x.startsWith(f.name)))errs.push(`${f.name}: 새로 읽은 성적이 없어요. 과목·학점수·성취도가 있는 성적표인지 확인해 주세요.`)}
+ return {N,errs}}
+const grSems=gr=>Object.keys(gr||{}).sort();
+const wAvg=L=>{const q=L.filter(x=>x.r&&x.u);return q.length?q.reduce((a,x)=>a+x.r*x.u,0)/q.reduce((a,x)=>a+x.u,0):null};
+/* 과목별 성적 → 교과별 평균 등급(지금까지 쓰던 naesin 모양) */
+function grSum(L){const v={};SUBJ.forEach(k=>{const a=wAvg(L.filter(x=>x.g===k));if(a!=null)v[k]=Math.round(a*10)/10});return v}
+function neisStart({N,errs},names){const rows=[...N.stu.values()].filter(o=>Object.keys(o.gr).length).map(o=>({...o,s:neisMatch(o)})).sort((a,b)=>a.num-b.num||(a.name<b.name?-1:1));
+ const by={};rows.forEach(r=>{if(r.s){if(by[r.s.id])r.s=null;else by[r.s.id]=1}});
+ const all=[...new Set(rows.flatMap(r=>grSems(r.gr)))].sort();
+ IMP={kind:'g',rows,errs,bad:N.bad,lost:N.lost,cls:N.cls,file:names.length>1?`${names[0]} 외 ${names.length-1}개`:names[0],sems:all,label:`내신 ${all.length>1?all[0]+'~'+all.at(-1):all[0]||''}`};
+ $('#ipreview').innerHTML=impPreview();$('#ipreview').scrollIntoView({behavior:'smooth',block:'start'})}
+function grTable(L){return `<div class="scroll"><table class="grt"><thead><tr><th>과목</th><th class="n">학점</th><th class="n">원점수</th><th class="n">과목 평균</th><th class="n">성취도</th><th class="n">등급</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.n)}${x.e?` <span class="mute">${esc(x.e)}</span>`:''}${x.x?`<br><span class="mute">${esc(x.x)}</span>`:''}</td><td class="n">${x.u}</td><td class="n">${x.p??'-'}</td><td class="n">${x.a??'-'}${x.d!=null?`<br><span class="mute">편차 ${x.d}</span>`:''}</td><td class="n">${esc(x.l??'-')}${x.c?`<br><span class="mute">${x.c}명</span>`:''}</td><td class="n"><b>${x.r??'-'}</b></td></tr>`).join('')}</tbody></table></div>`}
+const grDetails=gr=>grSems(gr).map(k=>`<details class="grd"><summary>${k[0]}학년 ${k[2]}학기 <span class="mute">과목 ${gr[k].length}개 · 평균 ${fx(wAvg(gr[k]),2)}등급</span></summary>${grTable(gr[k])}</details>`).join('');
+function neisPreview(){const I=IMP,ok=I.rows.filter(r=>r.s),no=I.rows.filter(r=>!r.s),W=[];
+ if(I.cls&&S.cls.grade&&I.cls!==`${S.cls.grade}-${S.cls.room}`)W.push(`파일은 ${I.cls.replace('-','학년 ')}반 성적인데 지금 열어 둔 학급은 ${clsName()}이에요. 이름이 같은 학생만 저장돼요.`);
+ if(no.length)W.push(`우리 반 명단에서 찾지 못해 저장하지 않는 학생 ${no.length}명: ${no.slice(0,8).map(r=>r.name||'이름 없음').join(', ')}${no.length>8?' 등':''}.${S.stu.length?'':" 먼저 '학생' 메뉴에서 명단을 올려 주세요."}`);
+ const bad=ok.filter(r=>I.bad.has(r.name));if(bad.length)W.push(`파일의 이수학점 합계와 맞지 않거나 겹치는 과목이 있는 학생: ${bad.map(r=>r.name).join(', ')}. 아래에서 과목을 확인해 주세요.`);
+ if(I.lost)W.push(`학년이나 학기를 알 수 없어 빠진 과목이 ${I.lost}개 있어요.`);
+ const msg=I.errs.concat(W).map(x=>`<p class="lock" style="margin-top:8px">${esc(x)}</p>`).join('');if(!I.rows.length)return `<div style="margin-top:12px">${msg}</div>`;
+ return `<h3 style="margin-top:14px">${esc(I.file)}</h3><p class="mute">${I.rows.length}명, ${I.sems.join(', ')} 성적을 읽었어요. 우리 반 학생 ${ok.length}명이 저장돼요. 이름을 누르면 과목별로 볼 수 있어요.${ok.some(r=>I.sems.some(k=>(r.s.naesin[k]||(r.s.gr||{})[k])))?' 이미 있는 학기는 이 파일의 성적으로 바뀌어요.':''}</p>${msg}
+ <div style="margin-top:10px">${ok.map(r=>`<details class="grs"><summary><b>${esc(r.s.name)}</b> <span class="mute">${r.s.id}</span> 평균 ${fx(wAvg(Object.values(r.gr).flat()),2)}등급 <span class="mute">${grSems(r.gr).length}개 학기, 과목 ${Object.values(r.gr).flat().length}개</span>${I.bad.has(r.name)?' <span class="chip no">확인 필요</span>':''}${r.num&&r.s.id%100!==r.num?' <span class="chip no">번호가 달라요</span>':''}</summary>${grDetails(r.gr)}</details>`).join('')}</div>
+ <div class="row" style="margin-top:12px">${ok.length?`<button class="btn pri" data-act="isave">${ok.length}명 저장하기</button>`:''}<button class="btn" data-act="icancel">취소</button></div>`}
+function neisSave(ok){ok.forEach(({s,gr})=>{s.gr=s.gr||{};grSems(gr).forEach(k=>{s.gr[k]=gr[k];const v=grSum(gr[k]);if(Object.keys(v).length)s.naesin[k]=v;else delete s.naesin[k]})})}
+/* 체험판 예시: 나이스 엑셀과 같은 모양의 가짜 성적 */
+function neisSample(){const R=[[],['','학교생활기록부 교과학습발달상황 (가짜 예시)'],['',clsName()]],mx=gMax(),yr=Math.min(3,+S.cls.grade||2);
+ const T=[['국어','국어',4],['수학','수학',4],['영어','영어',4],['한국사','한국사',3],['사회(역사/도덕포함)','통합사회',3],['과학','통합과학',3],['과학','과학탐구실험',1]];
+ R.push(['','번 호','성  명','학 년','학 기','교 과',' 과 목 ','학점수','원점수/과목평균\n(표준편차)','성취도\n(수강자수)','석차등급','비고']);
+ S.stu.forEach(s=>{const b=1+Math.random()*(mx-2);let sum=0;for(let y=1;y<=yr;y++)for(let t=1;t<=2;t++)T.forEach(([k,n,u],i)=>{const g=clamp(Math.round(b+Math.random()*2-1),1,mx),p=clamp(Math.round(100-g*(70/mx)+Math.random()*6),5,100);sum+=u;R.push(['',y===1&&t===1&&!i?s.id%100:'',y===1&&t===1&&!i?s.name:'',t===1&&!i?y:'',i?'':t,k,n,u,`${p}/65.2(17.4)`,`${'ABCDE'[clamp(Math.floor((100-p)/10),0,4)]}(320)`,u>1?g:''])});R.push(['','이수학점 합계','','','','','',sum])});
+ return R}
 function parseRows(rows,kind){
  rows=rows.map(r=>(r||[]).map(c=>String(c??'').trim()));
  const hi=rows.slice(0,15).findIndex(r=>r.some(c=>/학번|번호/.test(c.replace(/\s/g,''))));if(hi<0)return {err:'파일에서 학번(또는 번호) 칸을 찾지 못했어요.'};
@@ -653,7 +774,7 @@ function parseRows(rows,kind){
  if(!out.length)return {err:'성적 칸을 찾지 못했어요. 과목 이름이나 등급·백분위 칸이 있는지 확인해 주세요.'};
  return {rows:out};
 }
-function impPreview(){if(IMP.err)return `<p class="lock" style="margin-top:12px">${esc(IMP.err)}</p>`;
+function impPreview(){if(IMP.kind==='g')return neisPreview();if(IMP.err)return `<p class="lock" style="margin-top:12px">${esc(IMP.err)}</p>`;
  const ok=IMP.rows.filter(r=>r.s),keys=IMP.kind==='n'?SUBJ:['kor','math','eng','tam'],lab={kor:'국어 백분위',math:'수학 백분위',eng:'영어 등급',tam:'탐구 백분위'};
  return `<h3 style="margin-top:14px">${esc(IMP.file)} · ${esc(IMP.label)}</h3><p class="mute">${IMP.rows.length}명을 읽었어요. 우리 반 학생 ${ok.length}명이 저장돼요. 저장하기 전에 확인해 주세요.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>학번</th><th>이름</th>${keys.map(k=>`<th class="n">${lab[k]||k}</th>`).join('')}<th>상태</th></tr></thead><tbody>${IMP.rows.map(r=>`<tr><td data-l="학번">${r.id}</td><td data-l="이름">${esc(r.s?r.s.name:r.name)}</td>${keys.map(k=>`<td class="n" data-l="${lab[k]||k}">${r.v[k]??'-'}</td>`).join('')}<td data-l="상태"><span class="chip ${r.st==='맞음'?'':'no'}">${r.st}</span></td></tr>`).join('')}</tbody></table></div>
@@ -667,10 +788,10 @@ function tSettings(){const L=[['commute','통학 방법'],['ctype','상담 기�
  <div class="card" style="margin-top:16px"><button class="btn warn" data-act="lsReset">모든 목록을 처음 상태로 되돌리기</button></div>`}
 function tGrades(){
  const rows=S.stu.map(s=>({s,a:allAvg(s),m:lastMock(s),t:typeOf(s)[0]})).sort((x,y)=>x.a-y.a);
- const bins=[1,2,3,4,5].map(g=>rows.filter(r=>Math.round(r.a)===g).length),mx=Math.max(1,...bins);
+ const bins=gSeq().map(g=>rows.filter(r=>Math.round(r.a)===g).length),mx=Math.max(1,...bins);
  const eg=ADT.map(e=>[e[1],S.stu.filter(s=>adTypes(s).includes(e))]).filter(x=>x[1].length);
- const cls=SEMS.map(x=>{const v=S.stu.map(s=>semAvg(s,x)).filter(y=>y!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN});
- return `${impCard()}<div class="grid" style="margin-top:16px"><div class="card"><h2>반 내신 평균 분포</h2>${bins.map((n,i)=>`<div class="row" style="margin:6px 0;flex-wrap:nowrap"><span style="width:4em">${i+1}등급대</span><div class="meter" style="flex:1;height:18px"><i style="width:${n/mx*100}%"></i></div><span class="n" style="width:3em;text-align:right">${n}명</span></div>`).join('')}<p class="mute">반 평균: ${SEMS.map((x,i)=>`${x} ${fx(cls[i],2)}`).join(' → ')}</p></div>
+ const sems=[...new Set(S.stu.flatMap(s=>Object.keys(s.naesin)))].sort(),cls=sems.map(x=>{const v=S.stu.map(s=>semAvg(s,x)).filter(y=>y!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN});
+ return `${impCard()}<div class="grid" style="margin-top:16px"><div class="card"><h2>반 내신 평균 분포</h2>${bins.map((n,i)=>`<div class="row" style="margin:6px 0;flex-wrap:nowrap"><span style="width:4em">${i+1}등급대</span><div class="meter" style="flex:1;height:18px"><i style="width:${n/mx*100}%"></i></div><span class="n" style="width:3em;text-align:right">${n}명</span></div>`).join('')}<p class="mute">반 평균: ${sems.map((x,i)=>`${x} ${fx(cls[i],2)}`).join(' → ')}</p></div>
  <div class="card"><h2>수시형 · 정시형</h2><p>${['수시형','균형형','정시형'].map(k=>`<span class="chip ${k==='정시형'?'hot':''}">${k} ${rows.filter(r=>r.t===k).length}명</span>`).join(' ')}</p><p class="mute">내신을 백분위로 바꿔 최근 모의고사 백분위와 비교해요. 모의고사가 10 이상 높으면 정시형, 10 이상 낮으면 수시형이에요.</p></div></div>
  <div class="card" style="margin-top:16px"><h2>특별전형 해당 가능 학생</h2><p class="mute">학생이 고른 가정 환경으로 해당할 수 있는 전형을 자동으로 모았어요. 이름을 누르면 그 학생에게 맞는 대학 표가 열려요. 실제 지원 자격은 대학별 모집요강과 증빙 서류로 확인해요.</p>${eg.map(([e,a])=>`<div style="margin:10px 0"><b>${esc(e)}</b> <span class="mute">${a.length}명</span><div class="row" style="margin-top:4px">${a.map(s=>`<button class="btn sm" data-act="adOpen" data-id="${s.id}">${esc(s.name)}</button>`).join('')}</div></div>`).join('')||'<p class="mute">아직 표시한 학생이 없어요</p>'}</div>
  <div class="card" style="margin-top:16px"><h2>학생별 성적</h2><div class="scroll"><table class="stack"><thead><tr><th>학생</th><th class="n">내신 평균</th><th class="n">최근 모의 백분위</th><th class="n">영어</th><th>유형</th><th>진로</th><th>희망 대학</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="학생"><button class="btn sm" data-act="card" data-id="${r.s.id}">${esc(r.s.name)}</button></td><td class="n" data-l="내신 평균">${fx(r.a,2)}</td><td class="n" data-l="최근 모의">${fx(r.m,0)}</td><td class="n" data-l="영어">${(r.s.mock.at(-1)||{}).eng??'-'}등급</td><td data-l="유형">${r.t}</td><td data-l="진로">${esc(r.s.dream)}</td><td data-l="희망 대학">${[r.s.univ1,r.s.univ2,r.s.univ3].filter(Boolean).map(esc).join('<br>')||'-'}</td></tr>`).join('')}</tbody></table></div></div>`}
@@ -961,7 +1082,7 @@ function line(el,labels,series,lo,hi,invert,ticks){
 function draw(){
  document.querySelectorAll('[data-ch]').forEach(el=>{
   const k=el.dataset.ch,s=byId(el.dataset.id);
-  if(k==='naesin'){const sems=Object.keys(s.naesin).sort();line(el,sems,[{n:'내 평균',c:'var(--board)',w:3,v:sems.map(x=>semAvg(s,x))},{n:'반 평균',c:'var(--mute)',v:sems.map(x=>S.stu.reduce((a,t)=>a+(semAvg(t,x)??3),0)/Math.max(1,S.stu.length))}],1,5,true,[1,2,3,4,5])}
+  if(k==='naesin'){const sems=Object.keys(s.naesin).sort();line(el,sems,[{n:'내 평균',c:'var(--board)',w:3,v:sems.map(x=>semAvg(s,x))},{n:'반 평균',c:'var(--mute)',v:sems.map(x=>{const q=S.stu.map(t=>semAvg(t,x)).filter(y=>y!=null);return q.reduce((a,b)=>a+b,0)/Math.max(1,q.length)})}],1,gMax(),true,gSeq())}
   if(k==='mock'){const L=s.mock.map(m=>m.name||MOCK[s.mock.indexOf(m)]||'추가');line(el,L,[{n:'국어',c:'#2f7fd1',v:s.mock.map(m=>m.kor)},{n:'수학',c:'#c8371e',v:s.mock.map(m=>m.math)},{n:'탐구',c:'#d39b00',v:s.mock.map(m=>m.tam)}],0,100,false,[0,25,50,75,100])}
   if(k==='ladder'){const L=S.ladder,n=L.names.length,W=el.clientWidth,H=el.clientHeight,X=c=>W*(c+.5)/n,Y=lv=>14+(lv+.5)*(H-28)/12;
    let sv=`<svg>${L.names.map((_,c)=>`<line x1="${X(c)}" x2="${X(c)}" y1="4" y2="${H-4}" stroke="var(--mute)" stroke-width="2"/>`).join('')}${L.rungs.map(([lv,c])=>`<line x1="${X(c)}" x2="${X(c+1)}" y1="${Y(lv)}" y2="${Y(lv)}" stroke="var(--mute)" stroke-width="2"/>`).join('')}`;
@@ -1164,8 +1285,9 @@ document.addEventListener('click',e=>{
  else if(a==='ladderGo'){S.ladder.pick=+d.i;save()}
  else if(a==='calMove'){const [y,m]=S.calM.split('-').map(Number),dd=new Date(y,m-1+(+d.n),1);S.calM=ymd(dd.getFullYear(),dd.getMonth()+1,1).slice(0,7);save()}
  else if(a==='isample'){const k=$('#ikind').value,R=k==='n'?[['2026학년도 2학년 2학기 성적 (예시 파일)'],['학번','성명','문학','수학Ⅰ','영어Ⅰ','통합사회','통합과학']].concat(S.stu.map(s=>[s.id,s.name,...[0,0,0,0,0].map(()=>1+Math.floor(Math.random()*5))]),[[20399,'다른반학생',2,3,2,3,4]]):[['학번','성명','국어 표준점수','국어 백분위','수학 표준점수','수학 백분위','영어 등급','탐구1 백분위','탐구2 백분위']].concat(S.stu.map(s=>{const b=30+Math.floor(Math.random()*65);return [s.id,s.name,110,b,105,Math.min(99,b+Math.floor(Math.random()*12)),1+Math.floor((100-b)/12),b,Math.min(99,b+5)]}));startImp(R,'예시_성적파일.xlsx');return}
+ else if(a==='nsample'){const N=neisNew();neisRows(N,neisSample());neisStart({N,errs:[]},['예시_교과학습발달상황.xlsx']);return}
  else if(a==='icancel'){IMP=null;$('#ipreview').innerHTML='';return}
- else if(a==='isave'){const ok=IMP.rows.filter(r=>r.s);ok.forEach(r=>{if(IMP.kind==='n'){r.s.naesin[IMP.sem]={};SUBJ.forEach(k=>{if(r.v[k]!=null)r.s.naesin[IMP.sem][k]=r.v[k]});if(!Object.keys(r.s.naesin[IMP.sem]).length)delete r.s.naesin[IMP.sem]}else{const name=IMP.label.replace(' 모의고사',''),m={name,kor:r.v.kor||0,math:r.v.math||0,eng:r.v.eng||0,tam:r.v.tam||0},i=r.s.mock.findIndex((x,j)=>(x.name||MOCK[j])===name);i>=0?r.s.mock[i]=m:r.s.mock.push(m)}});S.gNew=S.gNew||{};ok.forEach(r=>S.gNew[r.id]=IMP.label);S.lastImp={label:IMP.label,ids:ok.map(r=>r.id),ok:[],bad:[]};S.notices.unshift({at:Date.now(),text:`${IMP.label} 성적이 올라왔어요. '내 정보'에서 확인해 주세요.`});IMP=null;save();toast(`${ok.length}명 성적을 저장했어요. 학생 화면에 바로 보여요`)}
+ else if(a==='isave'){const ok=IMP.rows.filter(r=>r.s);if(IMP.kind==='g')neisSave(ok);else ok.forEach(r=>{if(IMP.kind==='n'){if(r.s.gr)delete r.s.gr[IMP.sem];r.s.naesin[IMP.sem]={};SUBJ.forEach(k=>{if(r.v[k]!=null)r.s.naesin[IMP.sem][k]=r.v[k]});if(!Object.keys(r.s.naesin[IMP.sem]).length)delete r.s.naesin[IMP.sem]}else{const name=IMP.label.replace(' 모의고사',''),m={name,kor:r.v.kor||0,math:r.v.math||0,eng:r.v.eng||0,tam:r.v.tam||0},i=r.s.mock.findIndex((x,j)=>(x.name||MOCK[j])===name);i>=0?r.s.mock[i]=m:r.s.mock.push(m)}});S.gNew=S.gNew||{};ok.forEach(r=>S.gNew[r.s.id]=IMP.label);S.lastImp={label:IMP.label,ids:ok.map(r=>r.s.id),ok:[],bad:[]};S.notices.unshift({at:Date.now(),text:`${IMP.label} 성적이 올라왔어요. '내 정보'에서 확인해 주세요.`});IMP=null;save();toast(`${ok.length}명 성적을 저장했어요. 학생 화면에 바로 보여요`)}
  else if(a==='gOk'||a==='gBad'){const L=S.lastImp;if(L){(a==='gOk'?L.ok:L.bad).push(me.id)}const lb=S.gNew[me.id];emit('gconf',lb,{ok:a==='gOk'},`${stuName(me.id)} 학생이 ${a==='gOk'?'성적을 확인했습니다':'성적에 틀린 곳이 있다고 했습니다'}: ${lb}`);delete S.gNew[me.id];save();notify(`${stuName(me.id)} 학생이 ${a==='gOk'?'성적을 확인했습니다':'성적에 틀린 곳이 있다고 했습니다'}: ${lb}`);toast(a==='gOk'?'확인했어요':'선생님께 알렸어요. 직접 말씀드려 주세요')}
  else if(a==='lsDel'){const v0=LS(d.k)[+d.i];setL(d.k,l=>l.splice(+d.i,1));toast(`목록에서 뺐어요: ${v0}`)}
  else if(a==='zAdj'){setL('zones',l=>{l[+d.i][1]=Math.max(1,l[+d.i][1]+(+d.n))})}
@@ -1183,10 +1305,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',async e=>{if(e.target.dataset&&e.target.dataset.zn!=null){const i=+e.target.dataset.zn,val=e.target.value.trim(),zs=LS('zones');if(!val||zs.some((z,j)=>j!==i&&z[0]===val)){toast(val?'이미 있는 이름이에요':'이름을 비울 수 없어요');render();return}setL('zones',l=>{l[i][0]=val});toast('구역 이름을 바꿨어요');render();return}
  if(e.target.id==='spFile'){const f=e.target.files[0];e.target.value='';if(f)spFile(f);return}
  if(e.target.id==='rosFile'){const f=e.target.files[0];e.target.value='';if(!f)return;try{let txt;if(/\.csv$/i.test(f.name))txt=new TextDecoder().decode(await f.arrayBuffer());else{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});txt=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}).map(r=>r.join('\t')).join('\n')}ROS=parseRoster(txt);if(!ROS.length){ROS=null;toast('파일에서 학번과 이름을 찾지 못했어요')}render()}catch(_){toast('파일을 열지 못했어요')}return}
+ if(e.target.id==='nfile'){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;$('#ipreview').innerHTML=`<p class="mute">파일 ${fs.length}개를 읽는 중이에요…</p>`;const c=CID,r=await neisFiles(fs);if(c===CID&&$('#ipreview'))neisStart(r,fs.map(f=>f.name));return}
  if(e.target.id!=='ifile')return;const f=e.target.files[0];e.target.value='';if(!f)return;
- if(/\.(pdf|hwp|hwpx)$/i.test(f.name)){toast('PDF·한글 파일은 아직 읽지 못해요. 나이스에서 엑셀로 저장해서 올려 주세요');return}
+ if(/\.(pdf|hwp|hwpx)$/i.test(f.name)){toast('여기는 엑셀·CSV만 돼요. 생기부 PDF는 위의 나이스 성적·생기부 버튼으로 올려 주세요');return}
  $('#ipreview').innerHTML='<p class="mute">파일을 읽는 중이에요…</p>';
- try{const buf=await f.arrayBuffer();let rows;if(/\.csv$/i.test(f.name)){rows=new TextDecoder().decode(buf).split(/\r?\n/).map(l=>l.split(','))}else{await loadXLSX();const wb=XLSX.read(buf,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false})}startImp(rows,f.name)}catch(err){$('#ipreview').innerHTML='<p class="lock">파일을 열지 못했어요. 엑셀 파일이 맞는지 확인해 주세요.</p>'}});
+ try{const buf=await f.arrayBuffer();let rows;if(/\.csv$/i.test(f.name)){rows=new TextDecoder().decode(buf).split(/\r?\n/).map(l=>l.split(','))}else{await loadXLSX();const wb=XLSX.read(buf,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false})}const N=neisNew();neisRows(N,rows);if([...N.stu.values()].some(o=>Object.keys(o.gr).length)){neisStart({N,errs:[]},[f.name]);return}startImp(rows,f.name)}catch(err){$('#ipreview').innerHTML='<p class="lock">파일을 열지 못했어요. 엑셀 파일이 맞는지 확인해 주세요.</p>'}});
 document.addEventListener('input',e=>{if(e.target.dataset.date)dateLive(e.target)});
 document.addEventListener('input',e=>{if(e.target.id!=='q')return;if(infoDirty())saveInfo($('#infoF'));SED=null;STQ=e.target.value;$('#stuList').innerHTML=stuButtons(STQ)});
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='spGN')SGN=e.target.value;else if(id==='spTitle'||id==='spPer'){SPX()[id==='spTitle'?'title':'period']=e.target.value;save()}});
@@ -1202,7 +1325,7 @@ document.addEventListener('submit',e=>{
   if(p==='nc'){const cp=v('ncc')==='1';clsDo(()=>clsNew(c,cp));return}S.cls=c;save();toast(`${c.year}학년도 ${clsName()}으로 고쳤어요`)}
  else if(f.id==='loginF'){const err=login(v('lid').trim(),v('lpw'));if(err){$('#lerr').textContent=err;return}}
  else if(f.id==='infoF'){saveInfo(f);SED=null}
- else if(f.id==='naesinF'){const s=byId(view==='card'?sel:me.id),sem=v('nsem');s.naesin[sem]={};SUBJ.forEach(k=>s.naesin[sem][k]=+v('g_'+k));save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 ${sem} 내신 성적을 입력했습니다`);toast('내신을 저장했어요')}
+ else if(f.id==='naesinF'){const s=byId(view==='card'?sel:me.id),sem=v('nsem');s.naesin[sem]={};SUBJ.forEach(k=>s.naesin[sem][k]=+v('g_'+k));if(s.gr)delete s.gr[sem];save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 ${sem} 내신 성적을 입력했습니다`);toast('내신을 저장했어요')}
  else if(f.id==='mockF'){const s=byId(view==='card'?sel:me.id);s.mock.push({name:v('mg')+' '+v('mm'),kor:+v('m_kor'),math:+v('m_math'),tam:+v('m_tam'),eng:+v('m_eng')});save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 모의고사 성적을 입력했습니다`);toast('모의고사를 저장했어요')}
  else if(f.id==='counselF'){(S.counsel[sel]=S.counsel[sel]||[]).push({at:Date.now(),type:v('ctype'),text:v('ctext'),next:v('cnext')});save();toast('상담 기록을 저장했어요')}
  else if(f.id==='reqF'){if(!v('rqd')){toast('달력에서 날짜를 먼저 골라 주세요');return}S.reqs.push({id:'r'+Date.now()+'_'+me.id,sid:me.id,type:v('rqt'),when:v('rqd')+'T'+v('rqtm').trim(),note:v('rqn'),status:'대기',at:Date.now(),reply:''});save();{const r=S.reqs.at(-1);emit('req','',{id:r.id,type:r.type,when:r.when,note:r.note},`${stuName(me.id)} 학생이 상담을 신청했습니다: ${wh(r.when)}`)}notify(`${stuName(me.id)} 학생이 상담을 신청했습니다: ${wh(v('rqd')+'T'+v('rqtm').trim())}`);toast('상담을 신청했어요. 선생님이 확인하면 여기에 표시돼요')}
