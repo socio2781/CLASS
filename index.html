@@ -53,6 +53,9 @@ svg{display:block}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:36px;height:36px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;box-shadow:0 6px 16px rgb(18 184 134/.25)}
 .brand h1{font-size:18px;font-weight:800}
+.brand{position:relative}.clsb{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.clsb::after{content:'';position:absolute;inset:-6px}.clsb:focus-visible{outline:3px solid var(--brand);outline-offset:4px;border-radius:8px}.clsb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.oldbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--hi);color:var(--hiink);border-radius:18px;padding:12px 16px;margin-bottom:16px}.oldbar>div{flex:1 1 220px}.oldbar b{display:block}
+.clsrow{padding:14px 0;border-top:1px solid var(--line)}.clsrow:first-of-type{border-top:0}.clsrow .row+.row{margin-top:10px}.clsrow .ask{margin-top:12px;padding:14px;border-radius:14px;background:var(--brickSoft);color:var(--brick)}.clsrow .ask p{margin:0 0 10px}
 .me{display:flex;align-items:center;gap:10px}
 .me b{display:block;font-size:14px;line-height:1.3}.me small{display:block;font-size:12px;color:var(--mute)}
 .me div{display:none}
@@ -265,7 +268,7 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 @media(min-width:760px){.sheet{align-items:center}.sheet-in{border-radius:26px}}
 .slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}.slip{border:1.5px dashed var(--bar);border-radius:14px;padding:14px;display:grid;gap:4px;font-size:14px}.slip .pw{font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 @media print{.slips{grid-template-columns:repeat(2,1fr);gap:0}.slip{border-radius:0;break-inside:avoid;padding:18px}}
-@media print{body{padding:0!important;background:#fff;color:#000}.top,.tabs,.toast,.pagehead,.hello,.btn{display:none!important}main{padding:0;max-width:none}.card{padding:0;border-radius:0}body.printing main>*:not(:has(.printme)):not(.printme){display:none!important}body.printing .printme~*,body.printing .printme .card:not(.printme){display:none}.tt td.el,.tt th.today{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{body{padding:0!important;background:#fff;color:#000}.top,.tabs,.toast,.pagehead,.hello,.oldbar,.btn{display:none!important}main{padding:0;max-width:none}.card{padding:0;border-radius:0}body.printing main>*:not(:has(.printme)):not(.printme){display:none!important}body.printing .printme~*,body.printing .printme .card:not(.printme){display:none}.tt td.el,.tt th.today{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -347,11 +350,14 @@ const DEMO=!CFG.url||!CFG.key||new URLSearchParams(location.search).has('demo');
 const INFO_KEYS=['phone','commute','dream','major','univ1','univ2','univ3','club','fam','elig'];
 function emptyState(){return {cls:{grade:'',room:'',year:new Date().getFullYear()},stu:[],counsel:{},tasks:[],subs:{},forms:[],notices:[],vote:{id:'v0',title:'투표',cands:[],anon:true,open:false,ballots:{}},notifs:[],unread:0,seats:null,front:[],clean:null,cleanWeek:1,groups:null,ladder:{names:['1모둠','2모둠','3모둠','4모둠'],res:['발표','꽝','꽝','꽝'],rungs:null,pick:-1},reqs:[],gNew:{},lastImp:null,fe:1,uv:1,sv4:1,appliedId:0}}
 function newStu(id,name,sex){return {id:+id,name,sex:sex||'',phone:'',guard:'',addr:'',commute:'',dream:'',major:'',club:'',award:'',care:'',memo:'',naesin:{},mock:[],el:[]}}
+/* 학급 여러 개: CID=지금 열어 둔 학급, CUR=올해 학급(로그인하면 열리는 학급), MULTI=데이터베이스가 학급 여러 개를 지원하는지, CLS=학급 목록 */
+let CID=1,CUR=1,MULTI=DEMO,CLS=null,CLOSED=false,CDEL=null,CBUSY=false,DX=null;
+const dKey=id=>id===1?'classdemo-v2':'classdemo-v2-'+id,dGet=id=>{try{return JSON.parse(localStorage.getItem(dKey(id)))}catch(e){return null}},dIdx=()=>{try{localStorage.setItem('classdemo-idx',JSON.stringify(DX))}catch(e){}};
 let S;
-if(!DEMO)S=emptyState();else{try{S=JSON.parse(localStorage.getItem('classdemo-v2'))}catch(e){S=null}
+if(!DEMO)S=emptyState();else{try{DX=JSON.parse(localStorage.getItem('classdemo-idx'))}catch(e){}if(!DX||!DX.ids)DX={cur:1,ids:[1],next:2};CID=CUR=DX.cur;S=dGet(CID)
 if(!S||!S.stu)S=makeState();if(!S.cls)S.cls={grade:2,room:3,year:2026};if(!S.vote.id)S.vote.id='v1'}
 if(!S.reqs){const n=Date.now();S.reqs=[{id:'r1',sid:20311,type:'진로',when:'2026-12-07T16:30',note:'문과/이과 선택 과목 고민이 있어요.',status:'대기',at:n-50*60e3,reply:''},{id:'r2',sid:20324,type:'학습',when:'2026-12-08T12:40',note:'',status:'대기',at:n-3*36e5,reply:''},{id:'r3',sid:20302,type:'진로',when:'2026-12-03T16:30',note:'간호학과 수시 준비',status:'확정',at:n-2*864e5,reply:'좋아요. 진로상담실에서 봐요.'}]}
-const save=()=>{if(!DEMO){if(me&&me.role==='t')queueSave();return}try{localStorage.setItem('classdemo-v2',JSON.stringify(S))}catch(e){}};
+const save=()=>{if(!DEMO){if(me&&me.role==='t')queueSave();return}try{localStorage.setItem(dKey(CID),JSON.stringify(S))}catch(e){}};
 let me=null,view='home',sel=null,toastT;
 const byId=id=>S.stu.find(s=>s.id===+id);
 const stuName=id=>{const s=byId(id);return s?`${s.id} ${s.name}`:id};
@@ -385,11 +391,11 @@ function render(){
  hdr();
  const T=me.role==='t'?[['home','오늘'],['students','학생'],['grades','성적'],['submit','제출'],['tools','학급 도구']]:[['home','오늘'],['me','내 정보'],['time','시간표'],['submit','제출'],['vote','투표']];
  tabs.innerHTML=T.map(([k,l])=>`<button class="${view===k||(view==='card'&&k==='students')||(view==='slips'&&k==='students')||(view==='survey'&&k==='submit')||(view==='pw'&&k==='me')?'on':''}" data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg><span>${l}</span></button>`).join('');
- const V=me.role==='t'?{home:tHome,students:tStudents,card:()=>cardView(sel,true),grades:tGrades,submit:tSubmit,tools:tTools,settings:tSettings,survey:tSurvey,slips:slipsView}:{home:sHome,me:()=>cardView(me.id,false),time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,vote:sVote,pw:()=>pwView(false)};
- const PT={slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',submit:'제출',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
+ const V=me.role==='t'?{home:tHome,students:tStudents,card:()=>cardView(sel,true),grades:tGrades,submit:tSubmit,tools:tTools,settings:tSettings,classes:tClasses,survey:tSurvey,slips:slipsView}:{home:sHome,me:()=>cardView(me.id,false),time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,vote:sVote,pw:()=>pwView(false)};
+ const PT={classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',submit:'제출',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
  requestAnimationFrame(draw);
 }
-function brandBar(){const c=$('#cls');if(c)c.textContent=clsName();const lg=document.querySelector('.logo');if(lg)lg.textContent=S.cls&&S.cls.room?S.cls.room+'반':'반';const sb0=document.querySelector('.brand .sub');if(sb0)sb0.innerHTML=`${S.cls&&S.cls.year?S.cls.year+'학년도':'학급 홈페이지'}${DEMO?' · <span class="demo">체험판</span>':''}`}
+function brandBar(){const c=$('#cls');if(c){if(me&&me.role==='t')c.innerHTML=`<button type="button" class="clsb" data-act="go" data-v="classes" title="다른 학년도 학급 열기" aria-label="${esc(clsName())}, 다른 학년도 학급 열기">${esc(clsName())}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;else c.textContent=clsName()}const lg=document.querySelector('.logo');if(lg)lg.textContent=S.cls&&S.cls.room?S.cls.room+'반':'반';const sb0=document.querySelector('.brand .sub');if(sb0)sb0.innerHTML=`${S.cls&&S.cls.year?S.cls.year+'학년도':'학급 홈페이지'}${DEMO?' · <span class="demo">체험판</span>':''}`}
 function loginView(){if(!DEMO)return realLoginView();return `<div class="login card"><h2>로그인</h2><p class="mute">선생님이 나눠 준 아이디와 비밀번호로 들어가요. 체험판 계정: 선생님 <b>teacher / 1234</b>, 학생 <b>20301~20330 / 1234</b></p>
  <form id="loginF"><label for="lid">아이디</label><input id="lid" autocomplete="username" placeholder="teacher 또는 학번"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password"><p id="lerr" class="lock"></p><button class="btn pri" style="width:100%">들어가기</button></form>
  <p class="mute">빠른 체험</p><div class="row"><button class="btn" data-act="quick" data-r="t">선생님으로 체험</button><button class="btn" data-act="quick" data-r="20302">학생(20302)으로 체험</button></div></div>${instCard(1)}`}
@@ -427,7 +433,7 @@ function kpis(){const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),d.ge
 function tHome(){
  return `${hello('안녕하세요, 선생님')}${setupCard()}${kpis()}<div class="grid"><div class="card"><h2>제출 현황</h2>${S.tasks.map(t=>`<div style="margin:12px 0"><button class="btn sm" style="width:100%;display:block;text-align:left;border:0;background:none;padding:0" data-act="task" data-id="${t.id}">${progress(t)}</button></div>`).join('')}${S.tasks.length?'':'<p class="mute">아직 만든 제출함이 없어요. \'제출\' 메뉴에서 만들어요.</p>'}<p class="mute">이 화면을 열어 두면 학생이 제출할 때마다 아래 알림이 바로 올라와요.${DEMO?' 체험판에서는 가짜 학생이 가끔 제출해요.':''}</p></div>
  <div class="card"><h2>실시간 알림</h2><ul class="list feed">${S.notifs.slice(0,8).map(n=>{const m=/^(\d{5}) (\S+)/.exec(n.text);return `<li class="fi"><span class="av sm" aria-hidden="true">${esc(m?m[2][0]:"·")}</span><div><b>${esc(n.text)}</b><span class="mute">${dt(n.at)}</span></div></li>`}).join('')}</ul></div>
- <div class="card"><h2>공지 쓰기</h2><form id="noticeF"><label for="nt">학생 화면 '오늘'에 올라가요</label>${quick('nt',['내일 준비물: ','교실 이동: ','제출 마감 안내: ','청소 안내: ','조회 시간 변경: '])}<textarea id="nt" required placeholder="버튼을 누르고 이어서 적어요"></textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><ul class="list">${S.notices.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('')}</ul></div>
+ <div class="card"><h2>공지 쓰기</h2><form id="noticeF"><label for="nt">학생 화면 '오늘'에 올라가요</label>${quick('nt',['내일 준비물: ','교실 이동: ','제출 마감 안내: ','청소 안내: ','조회 시간 변경: '])}<textarea id="nt" required placeholder="버튼을 누르고 이어서 적어요"></textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><ul class="list">${S.notices.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('')}</ul></div>
  <div class="card"><h2>상담 신청 <span class="mute">${S.reqs.filter(r=>r.status==='대기').length}건 대기</span></h2>${S.reqs.filter(r=>r.status==='대기').map(r=>`<form class="reqF card" data-id="${r.id}" style="margin:10px 0;background:var(--bg)"><div class="row" style="justify-content:space-between"><button type="button" class="btn sm" data-act="card" data-id="${r.sid}">${esc(stuName(r.sid))}</button><span class="chip">${esc(r.type)}</span></div><p style="margin:8px 0">희망: <b>${wh(r.when)}</b></p>${r.note?`<p class="mute" style="margin:0">${esc(r.note)}</p>`:''}<details><summary>날짜·시간 바꾸기</summary><label>상담 날짜</label>${calPick('rd_'+r.id,r.when.slice(0,10))}<label for="rt_${r.id}">시간</label>${quick('rt_'+r.id,LS('tq'))}<input id="rt_${r.id}" value="${esc(r.when.slice(11))}" placeholder="예: 4시 40분"></details><label for="rm_${r.id}">학생에게 보낼 말 (선택)</label>${quick('rm_'+r.id,['진로상담실에서 봐요','교실에서 봐요','교무실로 오세요'])}<input id="rm_${r.id}" placeholder="위 버튼을 누르거나 직접 적어요"><div class="row" style="margin-top:8px"><button class="btn pri" name="d" value="확정">이 시간으로 확정</button><button class="btn warn" name="d" value="어려움">어려워요</button></div></form>`).join('')||'<p class="mute">새 신청이 없어요</p>'}</div>
  ${calCard()}</div>`}
 function calEvents(){const ev=[];Object.entries(S.counsel).forEach(([id,a])=>a.forEach(r=>{if(r.next)ev.push({d:r.next,t:r.time||'',sid:+id,type:r.type,st:'확정'})}));S.reqs.filter(r=>r.status==='대기').forEach(r=>ev.push({d:r.when.slice(0,10),t:r.when.slice(11),sid:r.sid,type:r.type,st:'대기'}));return ev.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t))}
@@ -508,7 +514,7 @@ function impPreview(){if(IMP.err)return `<p class="lock" style="margin-top:12px"
 function startImp(rows,file){const kind=$('#ikind').value,label=kind==='n'?`${$('#isem').value} 내신`:`${$('#img').value} ${$('#imm').value} 모의고사`;IMP={...parseRows(rows,kind),kind,label,file,sem:$('#isem').value};$('#ipreview').innerHTML=impPreview();$('#ipreview').scrollIntoView({behavior:'smooth',block:'start'})}
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 function tSettings(){const L=[['club','동아리'],['dream','진로 희망'],['commute','통학 방법'],['ctype','상담 기록 유형 (선생님)'],['rqt','상담 신청 유형 (학생)'],['tq','상담 시간 예시 버튼'],['fam','가정 환경'],['elig','특별전형']],zs=LS('zones'),tot=zs.reduce((a,z)=>a+z[1],0);
- return `<div class="card"><h2>선택 목록 고치기</h2><p class="mute">학생과 선생님이 누르는 버튼 목록이에요. 이름을 누르면 빠지고, 아래 칸에 새 이름을 적어 추가해요. 이미 고른 학생의 기록은 그대로 남아요.</p></div>
+ return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div><h2>학급 관리</h2><p class="mute" style="margin:0">새 학년도 학급을 만들고, 지난 학급을 열어 보거나 지워요.</p></div><button class="btn pri" data-act="go" data-v="classes">학급 관리 열기</button></div></div><div class="card"><h2>선택 목록 고치기</h2><p class="mute">학생과 선생님이 누르는 버튼 목록이에요. 이름을 누르면 빠지고, 아래 칸에 새 이름을 적어 추가해요. 이미 고른 학생의 기록은 그대로 남아요.</p></div>
  <div class="grid" style="margin-top:16px">${L.map(([k,l])=>`<div class="card"><h3>${l} <span class="mute">${LS(k).length}개</span></h3><div class="seg" style="margin:10px 0">${LS(k).map((x,i)=>`<button type="button" data-act="lsDel" data-k="${k}" data-i="${i}" aria-label="${esc(x)} 빼기">${esc(x)} ✕</button>`).join('')}</div><form class="lsF row" data-k="${k}"><input id="ls_${k}" required placeholder="추가할 이름" style="flex:1 1 160px" aria-label="${l}에 추가할 이름"><button class="btn pri">추가</button></form></div>`).join('')}
  <div class="card"><h3>청소 구역 <span class="mute">합계 ${tot}명 / 학생 ${S.stu.length}명</span></h3>${tot!==S.stu.length?`<p class="lock">합계가 학생 수와 달라요. ${tot<S.stu.length?'구역에 안 들어가는 학생이 생겨요':'빈자리가 생겨요'}.</p>`:''}<ul class="list">${zs.map(([z,n],i)=>`<li><b style="flex:1">${esc(z)}</b><button class="btn sm" data-act="zAdj" data-i="${i}" data-n="-1" aria-label="${esc(z)} 한 명 줄이기">−</button><span class="n" style="width:2.5em;text-align:center">${n}명</span><button class="btn sm" data-act="zAdj" data-i="${i}" data-n="1" aria-label="${esc(z)} 한 명 늘리기">+</button><button class="btn sm warn" data-act="zDel" data-i="${i}" aria-label="${esc(z)} 빼기">✕</button></li>`).join('')}</ul><form class="lsF row" data-k="zones"><input id="ls_zones" required placeholder="추가할 구역 이름" style="flex:1 1 160px" aria-label="추가할 청소 구역"><button class="btn pri">추가</button></form></div></div>
  <div class="card" style="margin-top:16px"><button class="btn warn" data-act="lsReset">모든 목록을 처음 상태로 되돌리기</button></div>`}
@@ -826,17 +832,46 @@ function applyEv(e,tt){if(tt&&e.id<=(S.appliedId||0))return false;const p=e.payl
  else if(e.kind==='down'){const f=S.forms.find(x=>x.id===e.ref);if(f&&!f.down.includes(sid))f.down.push(sid)}
  if(tt){S.appliedId=e.id;if(p.msg){S.notifs.unshift({at,text:String(p.msg).slice(0,200)});S.notifs=S.notifs.slice(0,40);S.unread++}}
  return true}
-async function pullEvents(){let n=0;for(;;){const {data,error}=await sb.from('inbox').select('*').gt('id',S.appliedId||0).order('id').limit(500);if(error)throw error;data.forEach(e=>{if(applyEv(e,true))n++});if(data.length<500)break}return n}
-async function tLoad(){const {data,error}=await sb.from('cls').select('doc,ver').eq('id',1).single();if(error)throw error;VER=data.ver;S=data.doc;fixS();if(await pullEvents())queueSave(0)}
-async function sLoad(){const {data,error}=await sb.rpc('stu_view',{p_token:TOK});if(error)throw error;
+async function pullEvents(){const c=CID;let n=0;for(;;){let q=sb.from('inbox').select('*').gt('id',S.appliedId||0);if(MULTI)q=q.eq('cid',c);const {data,error}=await q.order('id').limit(500);if(error)throw error;if(c!==CID)return 0;data.forEach(e=>{if(applyEv(e,true))n++});if(data.length<500)break}return n}
+async function tLoad(id=CID){const {data,error}=await sb.from('cls').select('doc,ver').eq('id',id).single();if(error)throw error;if(id!==CID&&!await settle())throw new Error('unsaved');CID=id;VER=data.ver;S=data.doc;fixS();if(await pullEvents())queueSave(0)}
+/* 학급 목록. 데이터베이스가 아직 옛 설정이면(t_classes 없음) 예전처럼 학급 하나로 써요 */
+async function loadCls(){if(DEMO){CLS=DX.ids.map(id=>{const d=(id===CID?S:dGet(id))||emptyState();return {id,cur:id===CUR,info:d.cls||{},n:d.stu.length}});return}
+ const {data,error}=await sb.rpc('t_classes');if(error){if(error.code==='PGRST202'||/could not find the function/i.test(error.message||'')){MULTI=false;CLS=null;return}throw error}
+ MULTI=true;CLS=data;const c=data.find(x=>x.cur);if(c)CUR=c.id}
+async function tStart(){await loadCls();if(!MULTI)CUR=1;await tLoad(CUR)}
+/* 저장이 다 끝날 때까지 기다려요. 못 끝내면 false */
+async function settle(){for(let i=0,tries=0;dirty||saving;i++){if(saving){if(i>200)return false;await new Promise(r=>setTimeout(r,100))}else{if(tries++>2)return false;clearTimeout(saveT);await flush()}}return true}
+async function openCls(id,v='home'){
+ if(DEMO){const d=dGet(id);if(id!==CID&&d){save();S=d;CID=id;fixS()}}else if(id!==CID)await tLoad(id);
+ sel=null;IMP=null;ROS=null;SLIPS=null;ACC=null;AD={};SPK=[];SGK=[];SGN='';SPSEAT=null;CDEL=null;view=v}
+/* 학급 만들기·바꾸기·지우기를 한 번에 하나씩 */
+async function clsDo(f,msg){if(CBUSY)return;CBUSY=true;try{const m=await f();if(m)toast(m)}catch(e){toast(/unsaved/.test(e.message)?'아직 저장하지 못한 내용이 있어요. 인터넷 연결을 확인하고 다시 해 주세요':msg||'하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요')}finally{CBUSY=false;render();scrollTo(0,0)}}
+const rpcOk=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data};
+async function clsNew(info,copy){const d=emptyState();d.cls=info;if(copy){if(S.lists)d.lists=JSON.parse(JSON.stringify(S.lists));d.forms=S.forms.map(f=>({...f,due:'',down:[]}))}
+ let id;if(DEMO){id=DX.next++;localStorage.setItem(dKey(id),JSON.stringify(d));DX.ids.push(id);dIdx()}else id=await rpcOk('t_class_new',{p_doc:d});
+ await openCls(id);await loadCls();return `${info.year}학년도 ${clsName()}을 만들었어요. '학생' 메뉴에서 명단을 올려 주세요`}
+async function clsCur(id){if(DEMO){DX.cur=CUR=id;dIdx()}else{if(!await settle())throw new Error('unsaved');await rpcOk('t_class_cur',{p_cid:id});CUR=id}await openCls(id,'classes');await loadCls();if(!DEMO)pushCnt();return `이제 ${clsName()}이 올해 학급이에요. 로그인하면 이 학급이 열려요`}
+async function clsDel(id){if(id===CUR)return '올해 학급은 지울 수 없어요';if(id===CID)await openCls(CUR,'classes');if(DEMO){localStorage.removeItem(dKey(id));DX.ids=DX.ids.filter(x=>x!==id);dIdx()}else await rpcOk('t_class_delete',{p_cid:id});CDEL=null;await loadCls();return '학급을 지웠어요'}
+const cName=c=>c&&c.grade?`${c.grade}학년 ${c.room}반`:'이름 없는 학급';
+function oldBar(){if(me.role!=='t'||CID===CUR)return '';return `<div class="oldbar" role="status"><div><b>${S.cls.year?esc(S.cls.year)+'학년도 ':''}${esc(clsName())}을 보고 있어요</b>올해 학급이 아니라서 학생은 로그인할 수 없어요.</div><button class="btn pri" data-act="clsOpen" data-id="${CUR}">올해 학급으로 돌아가기</button></div>`}
+function clsFields(p,c){const d=new Date(),y=d.getFullYear(),ys=[...new Set([c.year,y-2,y-1,y,y+1])].filter(Boolean).sort();return `<label>학년도</label>${seg(p+'y',ys.map(x=>[x,x]),c.year,{cls:'num'})}<label>학년</label>${seg(p+'g',[1,2,3].map(g=>[g,g+'학년']),c.grade||'',{cls:'num'})}<label>반</label>${seg(p+'r',Array.from({length:15},(_,i)=>[i+1,(i+1)+'반']),c.room||'',{cls:'num'})}`}
+function tClasses(){if(!MULTI)return `<div class="card"><h2>데이터베이스 설정이 한 번 필요해요</h2><p>학급을 여러 개 쓰려면 Supabase → SQL Editor → New query 에 새 <a href="https://github.com/socio2781/CLASS/blob/main/setup.sql" target="_blank" rel="noopener">setup.sql</a> 전체를 붙여넣고 Run 을 눌러 주세요. 지금 자료는 그대로 남아요. 끝나면 이 화면을 새로고침해요.</p></div>`;
+ const L=(CLS||[]).map(c=>c.id===CID?{...c,info:S.cls,n:S.stu.length}:c).sort((a,b)=>(b.info.year||0)-(a.info.year||0)||(a.info.grade||0)-(b.info.grade||0)||(a.info.room||0)-(b.info.room||0)),d=new Date();
+ return `<div class="card"><h2>학급 고르기</h2><p class="mute">로그인하면 '올해 학급'이 바로 열려요. 지난 학급은 '열기'를 누르면 그때 자료를 그대로 볼 수 있어요.</p>${L.map(c=>{const nm=`${c.info.year?c.info.year+'학년도 ':''}${cName(c.info)}`;return `<div class="clsrow"><div class="row"><b style="font-size:17px">${esc(nm)}</b>${c.id===CUR?'<span class="chip hot">올해 학급</span>':''}${c.id===CID?'<span class="chip">보는 중</span>':''}<span class="mute">학생 ${c.n}명</span></div>
+ <div class="row">${c.id===CID?'':`<button class="btn pri" data-act="clsOpen" data-id="${c.id}" aria-label="${esc(nm)} 열기">열기</button>`}${c.id===CUR?'':`<button class="btn" data-act="clsCur" data-id="${c.id}">올해 학급으로 정하기</button><button class="btn warn" data-act="clsAsk" data-id="${c.id}" aria-label="${esc(nm)} 지우기">지우기</button>`}</div>
+ ${CDEL===c.id?`<div class="ask" role="alert"><p><b>${esc(nm)}을 지울까요?</b><br>학생 ${c.n}명의 정보, 성적, 상담 기록, 제출물, 로그인 계정이 모두 사라지고 되돌릴 수 없어요.</p><div class="row"><button class="btn warn" style="border:1.5px solid currentColor" data-act="clsDel" data-id="${c.id}">완전히 지우기</button><button class="btn" data-act="clsAskX">그만두기</button></div></div>`:''}</div>`}).join('')}<p class="mute">'올해 학급'은 학생이 로그인하는 학급이에요. 바꾸면 전 학급 학생은 들어올 수 없고, 다시 되돌리면 들어올 수 있어요. 올해 학급은 지울 수 없어요.</p></div>
+ <div class="card" style="margin-top:16px"><h2>새 학급 만들기</h2><form id="ncF">${clsFields('nc',{year:d.getFullYear()+(d.getMonth()>=10?1:0)})}<label>지금 보는 학급의 선택 목록·청소 구역·서류 양식</label>${seg('ncc',[['1','가져오기'],['0','처음부터']],'1')}<button class="btn pri" style="margin-top:12px">학급 만들기</button></form><p class="mute">미리 만들어 명단을 준비해 두고, 새 학기가 시작되면 '올해 학급으로 정하기'를 눌러요. 학생 정보와 성적은 가져오지 않아요.</p></div>
+ <div class="card" style="margin-top:16px"><details><summary><b>지금 보는 학급의 학년도·학년·반 고치기</b></summary><form id="ceF">${clsFields('ce',S.cls)}<button class="btn pri" style="margin-top:12px">저장</button></form></details></div>`}
+async function sLoad(){const {data,error}=await sb.rpc('stu_view',{p_token:TOK});if(error){if(/class_closed/.test(error.message||'')){CLOSED=true;me=null;MUST=false;S=emptyState();view='home'}throw error}CLOSED=false;
  S=emptyState();if(!data.empty)Object.assign(S,{cls:data.cls||S.cls,stu:data.me?[data.me]:[],notices:data.notices||[],tasks:data.tasks||[],forms:data.forms||[],lists:data.lists||undefined,vote:data.vote||S.vote,subs:data.subs||{},reqs:data.reqs||[],gNew:data.gNew||{},lastImp:data.lastImp||null});
  fixS();(data.events||[]).forEach(e=>applyEv(e,false));me={role:'s',id:data.sid};MUST=!!data.must_change}
+const pc=()=>MULTI?{p_cid:CID}:{};
 function queueSave(ms=700){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,ms)}
 async function flush(){if(saving||!dirty||!me||me.role!=='t')return;saving=true;dirty=false;
- try{const {data,error}=await sb.rpc('t_save',{p_doc:S,p_ver:VER});if(error)throw error;VER=data}
- catch(err){if(/conflict/.test(err.message||'')){await tLoad();toast('다른 기기에서 바뀐 내용이 있어 새로 불러왔어요. 방금 한 것을 한 번 더 확인해 주세요');render()}else{dirty=true;toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요. 연결되면 다시 저장해요');setTimeout(flush,5000)}}
+ try{const {data,error}=await sb.rpc('t_save',{p_doc:S,p_ver:VER,...pc()});if(error)throw error;VER=data}
+ catch(err){if(/conflict/.test(err.message||'')){await tLoad().catch(()=>tStart());toast('다른 기기에서 바뀐 내용이 있어 새로 불러왔어요. 방금 한 것을 한 번 더 확인해 주세요');render()}else{dirty=true;toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요. 연결되면 다시 저장해요');setTimeout(flush,5000)}}
  finally{saving=false;if(dirty)queueSave(300)}}
-function startLive(){pushKeys();if(LIVE)return;LIVE=sb.channel('inbox-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'inbox'},({new:e})=>{if(!applyEv(e,true))return;queueSave();if(e.payload&&e.payload.msg)toast(e.payload.msg);if(!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}}).subscribe()}
+function startLive(){pushKeys();if(LIVE)return;LIVE=sb.channel('inbox-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'inbox'},({new:e})=>{if(e.cid!=null&&e.cid!==CID){if(e.payload&&e.payload.msg)toast(e.payload.msg);return}if(!applyEv(e,true))return;queueSave();if(e.payload&&e.payload.msg)toast(e.payload.msg);if(!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}}).subscribe()}
 /* 휴대폰 알림(푸시): 학생이 켜 두면 선생님 공지가 휴대폰에 바로 떠요 */
 let PST=null,PCNT=null,PSYNC=false;
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -862,27 +897,27 @@ async function pushOn(){try{const perm=await Notification.requestPermission();if
 async function pushOff(quiet){try{if(DEMO||!pushOk())return;const x=await pushSub();if(x){try{await sb.rpc('stu_push_unsub',{p_token:TOK,p_endpoint:x.endpoint})}catch(_){}await x.unsubscribe()}}catch(_){}PSYNC=false;if(!quiet){toast('알림을 껐어요');PST=null;refreshPush()}}
 async function pushKeys(){if(DEMO)return;try{const {data,error}=await sb.rpc('push_pub');if(error)return;if(!data){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const pub=bytesB64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv=(await crypto.subtle.exportKey('jwk',kp.privateKey)).d;await sb.rpc('t_push_setkeys',{p_pub:pub,p_priv:priv})}await pushCnt()}catch(_){}}
 async function pushCnt(){const {data,error}=await sb.rpc('t_push_count');if(error)return;const was=PCNT;PCNT=data;if(was!==PCNT&&me&&me.role==='t'&&view==='home'&&!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}}
-async function sendPush(text,o={}){if(DEMO){toast('공지를 올렸어요. 휴대폰 알림은 실제 버전에서 가요');return}
+async function sendPush(text,o={}){if(CID!==CUR){toast(o.sids?'휴대폰 알림은 올해 학급에서만 보낼 수 있어요':'공지를 올렸어요. 올해 학급이 아니라서 휴대폰 알림은 보내지 않았어요');return}if(DEMO){toast('공지를 올렸어요. 휴대폰 알림은 실제 버전에서 가요');return}
  try{if(dirty){clearTimeout(saveT);await flush()}const nd=!!o.sids,{data,error}=await sb.functions.invoke('push',{body:{title:o.title||'우리반 공지',body:text,sids:o.sids,site:location.origin+location.pathname}});if(error)throw error;if(!data||data.error)throw new Error(data&&data.error);
   if(nd&&!data.picked){toast('알림 설정을 새로 해야 해요. README의 휴대폰 알림 설정 1·2번(setup.sql, push 함수)을 다시 해 주세요');return}
   toast(nd?(data.total?`미제출 ${o.sids.length}명 중 알림을 켠 ${data.total}명에게 휴대폰 알림을 보냈어요${data.sent<data.total?` (${data.total-data.sent}명은 실패)`:''}`:`미제출 ${o.sids.length}명 모두 아직 알림을 켜지 않았어요. 학생 화면 '내야 할 것'에는 보여요`):data.total?`공지를 올리고 ${data.sent}명에게 휴대폰 알림을 보냈어요`:'공지를 올렸어요. 아직 알림을 켠 학생이 없어요');if(data.dropped)pushCnt()}
  catch(e){toast(o.sids?'휴대폰 알림을 보내지 못했어요. README의 휴대폰 알림 설정 1·2번(setup.sql, push 함수)을 다시 했는지 확인해 주세요':'공지는 올렸지만 휴대폰 알림은 보내지 못했어요. 알림 설정(README)을 확인해 주세요')}}
-function emit(kind,ref,payload,msg){if(DEMO)return Promise.resolve(true);return sb.rpc('stu_send',{p_token:TOK,p_kind:kind,p_ref:String(ref||''),p_payload:{...payload,msg}}).then(({error})=>{if(error){toast(/no_session/.test(error.message)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return sLoad().then(()=>{render();return false},()=>false)}return true})}
+function emit(kind,ref,payload,msg){if(DEMO)return Promise.resolve(true);return sb.rpc('stu_send',{p_token:TOK,p_kind:kind,p_ref:String(ref||''),p_payload:{...payload,msg}}).then(({error})=>{if(error){toast(/no_session/.test(error.message)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return sLoad().then(()=>{render();return false},()=>{if(CLOSED)render();return false})}return true})}
 const tmpPw=()=>{const A='abcdefghjkmnpqrstuvwxyz',D='23456789',r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;let s='';for(let i=0;i<3;i++)s+=A[r(A.length)];for(let i=0;i<3;i++)s+=D[r(D.length)];return s};
-async function issuePw(ids){const rows=ids.map(id=>({sid:+id,pw:tmpPw()}));const {error}=await sb.rpc('t_set_passwords',{p_rows:rows});if(error){toast('계정을 만들지 못했어요: '+error.message);return}SLIPS=rows.map(r=>({...r,name:(byId(r.sid)||{}).name||''}));ACC=null;view='slips';render();scrollTo(0,0)}
-async function loadAcc(){if(DEMO)return;const {data,error}=await sb.rpc('t_accounts');if(error)return;ACC={};data.forEach(a=>ACC[a.sid]=a);if(view==='students'||view==='card')render()}
+async function issuePw(ids){const rows=ids.map(id=>({sid:+id,pw:tmpPw()}));const {error}=await sb.rpc('t_set_passwords',{p_rows:rows,...pc()});if(error){toast('계정을 만들지 못했어요: '+error.message);return}SLIPS=rows.map(r=>({...r,name:(byId(r.sid)||{}).name||''}));ACC=null;view='slips';render();scrollTo(0,0)}
+async function loadAcc(){if(DEMO)return;const c=CID,{data,error}=await sb.rpc('t_accounts',pc());if(error||c!==CID)return;ACC={};data.forEach(a=>ACC[a.sid]=a);if(view==='students'||view==='card')render()}
 async function boot(){if(DEMO){render();return}
  $('#main').innerHTML='<div class="card login"><p class="mute">불러오는 중이에요…</p></div>';
  try{await loadSB();sb=supabase.createClient(CFG.url,CFG.key);
   const {data:{session}}=await sb.auth.getSession();
-  if(session){const {data:ok}=await sb.rpc('claim_teacher');if(ok){await tLoad();me={role:'t'};view='home';startLive()}else await sb.auth.signOut()}
-  else{TOK=localStorage.getItem('class-tok');if(TOK){try{await sLoad();view='home'}catch(e){if(!/no_session/.test(e&&e.message||''))throw e;TOK=null;localStorage.removeItem('class-tok');swAuth()}}}
+  if(session){const {data:ok}=await sb.rpc('claim_teacher');if(ok){await tStart();me={role:'t'};view='home';startLive()}else await sb.auth.signOut()}
+  else{TOK=localStorage.getItem('class-tok');if(TOK){try{await sLoad();view='home'}catch(e){if(!CLOSED){if(!/no_session/.test(e&&e.message||''))throw e;TOK=null;localStorage.removeItem('class-tok');swAuth()}}}}
  }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 다시 시도해 주세요. 로그인은 그대로 남아 있어요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p><button class="btn pri" style="margin-top:8px" onclick="location.reload()">다시 시도</button></div>';return}
  BOOTING=false;render()}
 document.addEventListener('visibilitychange',()=>{if(DEMO||!me)return;if(document.hidden){if(me.role==='t'&&dirty){clearTimeout(saveT);flush()}return}
  if(me.role==='t'&&!saving&&!dirty)pullEvents().then(n=>{if(n){queueSave(0);render()}}).catch(()=>{});
- if(me.role==='s'&&!document.activeElement.matches('input,textarea,select'))sLoad().then(()=>render()).catch(()=>{})});
-function realLoginView(){return `<div class="login card"><h2>로그인</h2>${seg('lrole',[['s','학생'],['t','선생님']],'s',{cls:'big'})}
+ if(me.role==='s'&&!document.activeElement.matches('input,textarea,select'))sLoad().then(()=>render()).catch(()=>{if(CLOSED)render()})});
+function realLoginView(){return `<div class="login card"><h2>로그인</h2>${CLOSED?'<p class="lock">전에 로그인한 학급은 지난 학급이라 닫혔어요. 올해 학번으로 로그인해 주세요.</p>':''}${seg('lrole',[['s','학생'],['t','선생님']],'s',{cls:'big'})}
  <form id="sLoginF" data-when="lrole:s"><label for="lsid">학번</label><input id="lsid" inputmode="numeric" autocomplete="username" placeholder="예: 30201" required><label for="lspw">비밀번호</label><input id="lspw" type="password" autocomplete="current-password" required><p id="lerr" class="lock"></p><button class="btn pri" style="width:100%">들어가기</button><p class="mute">처음에는 선생님이 나눠 준 임시 비밀번호로 들어가고, 들어가면 내 비밀번호로 바꿔요. 잊어버렸으면 선생님께 새 임시 비밀번호를 받아요.</p></form>
  <form id="tLoginF" data-when="lrole:t"><label for="lem">이메일</label><input id="lem" type="email" inputmode="email" autocomplete="email" required><label for="ltpw">비밀번호 (6자 이상)</label><input id="ltpw" type="password" autocomplete="current-password" minlength="6" required><p id="lterr" class="lock"></p><button class="btn pri" style="width:100%" name="mode" value="in">선생님 로그인</button><button class="btn" style="width:100%;margin-top:8px" name="mode" value="up">처음 한 번: 선생님 계정 만들기</button><p class="mute">선생님 계정은 처음 만든 한 사람만 쓸 수 있어요.</p></form>
  <p class="mute" style="margin-top:14px"><a href="?demo">가짜 학생으로 체험판 둘러보기</a></p></div>${instCard(1)}`}
@@ -915,12 +950,17 @@ document.addEventListener('click',e=>{
  if(a==='install'){doInstall();return}
  if(a==='pushOn'){pushOn();return}
  if(a==='pushOff'){pushOff();return}
- if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;MUST=false;view='home';render()})();return}
+ if(a==='clsOpen'){clsDo(()=>openCls(+d.id),'학급을 열지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return}
+ if(a==='clsDel'){clsDo(()=>clsDel(+d.id));return}
+ if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
  const twice=msg=>{if(b.dataset.ok==='1')return true;b.dataset.ok='1';b.textContent=msg;return false};
+ if(a==='clsCur'){if(twice('한 번 더 누르면 바꿔요 (학생은 이 학급으로만 로그인해요)'))clsDo(()=>clsCur(+d.id));return}
+ if(a==='clsAsk')CDEL=+d.id;
+ else if(a==='clsAskX')CDEL=null;
  if(a==='accMake'){issuePw(S.stu.filter(s=>!ACC||!ACC[s.id]).map(s=>s.id));return}
  if(a==='accRe'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 임시 비밀번호는 못 쓰게 돼요)'))issuePw(d.ids.split(','));return}
  if(a==='pwReset'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 비밀번호는 못 쓰게 돼요)'))issuePw([d.id]);return}
- if(a==='stuDel'){if(!twice('한 번 더 누르면 명단과 계정에서 빠져요'))return;const id=+d.id;S.stu=S.stu.filter(x=>x.id!==id);S.seats=null;S.clean=null;S.groups=null;S.front=S.front.filter(x=>x!==id);save();sb.rpc('t_delete_accounts',{p_sids:[id]}).then(()=>loadAcc());view='students';toast('명단에서 뺐어요');render();return}
+ if(a==='stuDel'){if(!twice('한 번 더 누르면 명단과 계정에서 빠져요'))return;const id=+d.id;S.stu=S.stu.filter(x=>x.id!==id);S.seats=null;S.clean=null;S.groups=null;S.front=S.front.filter(x=>x!==id);save();sb.rpc('t_delete_accounts',{p_sids:[id],...pc()}).then(()=>loadAcc());view='students';toast('명단에서 뺐어요');render();return}
  if(a==='rosRead'){ROS=parseRoster(($('#rosT')||{}).value||'');if(!ROS.length){ROS=null;toast('학번과 이름을 찾지 못했어요. 한 줄에 "30201 김민준"처럼 적어 주세요');return}}
  else if(a==='rosX'){ROS=null}
  else if(a==='rosSave'){const add=[];ROS.forEach(r=>{const x=byId(r.id);if(x){x.name=r.name;if(r.sex)x.sex=r.sex}else{S.stu.push(newStu(r.id,r.name,r.sex));add.push(r.id)}});S.stu.sort((x,y)=>x.id-y.id);S.seats=null;S.clean=null;ROS=null;save();if(add.length){issuePw(add);return}toast('명단을 고쳤어요')}
@@ -940,9 +980,9 @@ document.addEventListener('click',e=>{
  else if(a==='svEditX'){delete AD[d.id]}
  else if(a==='adAdd'){const D=AD[d.id],l=D.rows[D.rows.length-1]||{};D.rows.push({when:l.when||'수시',univ:'',type:l.when==='정시'?'가군':'학생부교과',nm:'',major:'',result:'발표 전'})}
  else if(a==='adDel'){AD[d.id].rows.splice(+d.i,1)}
- if(a==='quick'){d.r==='t'?login('teacher','1234'):login(d.r,'1234')}
- else if(a==='logout'){me=null}
- else if(a==='go'){view=d.v;sel=null}
+ if(a==='quick'){const er=d.r==='t'?login('teacher','1234'):login(d.r,'1234');if(er)toast('올해 학급에 이 학생이 없어요. 선생님으로 들어가 주세요')}
+ else if(a==='logout'){me=null;if(CID!==CUR)openCls(CUR)}
+ else if(a==='go'){view=d.v;sel=null;if(view==='classes'){CDEL=null;loadCls().then(()=>{if(view==='classes'&&!CDEL&&!document.activeElement.closest('form'))render()}).catch(()=>toast('학급 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}}
  else if(a==='card'){view='card';sel=+d.id;scrollTo(0,0)}
  else if(a==='task'){view='submit';sel=sel===d.id?null:d.id}
  else if(a==='tool'){sel=d.v}
@@ -986,9 +1026,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SPSEAT){SPSEAT=null
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target,v=id=>(f.querySelector('#'+id)||{}).value;
  if(f.id==='sLoginF'){const id=v('lsid').trim(),m=$('#lerr');m.textContent='잠시만요…';sb.rpc('stu_login',{p_sid:+id||0,p_pw:v('lspw')}).then(async({data,error})=>{if(error||!data||data.error){m.textContent=data&&data.error==='locked'?'여러 번 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 해 주세요':error?'연결하지 못했어요. 인터넷을 확인해 주세요':'학번 또는 비밀번호가 맞지 않아요';return}TOK=data.token;try{localStorage.setItem('class-tok',TOK)}catch(_){}try{await sLoad()}catch(_){m.textContent='자료를 불러오지 못했어요';return}view='home';render()});return}
- else if(f.id==='tLoginF'){const em=v('lem').trim(),pw=v('ltpw'),up=e.submitter&&e.submitter.value==='up',m=$('#lterr');m.textContent='잠시만요…';(async()=>{const r=up?await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email:em,password:pw});if(r.error){m.textContent=/Invalid login/i.test(r.error.message)?'이메일 또는 비밀번호가 맞지 않아요':/already/i.test(r.error.message)?'이미 만든 계정이에요. 선생님 로그인을 눌러 주세요':/not confirmed/i.test(r.error.message)?'메일로 온 확인 링크를 먼저 눌러 주세요':/Signups not allowed/i.test(r.error.message)?'새 계정 만들기가 꺼져 있어요':'문제가 생겼어요: '+r.error.message;return}if(!r.data.session){m.textContent='확인 메일을 보냈어요. 메일의 링크를 누른 뒤 여기서 선생님 로그인을 눌러 주세요';return}const {data:ok}=await sb.rpc('claim_teacher');if(!ok){await sb.auth.signOut();m.textContent='이 홈페이지의 선생님 계정이 아니에요';return}try{await tLoad()}catch(_){m.textContent='자료를 불러오지 못했어요. 데이터베이스 설정(setup.sql)을 했는지 확인해 주세요';return}me={role:'t'};view='home';startLive();render()})();return}
+ else if(f.id==='tLoginF'){const em=v('lem').trim(),pw=v('ltpw'),up=e.submitter&&e.submitter.value==='up',m=$('#lterr');m.textContent='잠시만요…';(async()=>{const r=up?await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email:em,password:pw});if(r.error){m.textContent=/Invalid login/i.test(r.error.message)?'이메일 또는 비밀번호가 맞지 않아요':/already/i.test(r.error.message)?'이미 만든 계정이에요. 선생님 로그인을 눌러 주세요':/not confirmed/i.test(r.error.message)?'메일로 온 확인 링크를 먼저 눌러 주세요':/Signups not allowed/i.test(r.error.message)?'새 계정 만들기가 꺼져 있어요':'문제가 생겼어요: '+r.error.message;return}if(!r.data.session){m.textContent='확인 메일을 보냈어요. 메일의 링크를 누른 뒤 여기서 선생님 로그인을 눌러 주세요';return}const {data:ok}=await sb.rpc('claim_teacher');if(!ok){await sb.auth.signOut();m.textContent='이 홈페이지의 선생님 계정이 아니에요';return}try{await tStart()}catch(_){m.textContent='자료를 불러오지 못했어요. 데이터베이스 설정(setup.sql)을 했는지 확인해 주세요';return}me={role:'t'};view='home';startLive();render()})();return}
  else if(f.id==='pwF'){const a=v('pwo'),b2=v('pwn'),c=v('pwn2'),m=$('#pwerr');if(b2!==c){m.textContent='새 비밀번호 두 칸이 달라요';return}if(b2.length<6){m.textContent='6자 이상으로 해 주세요';return}m.textContent='잠시만요…';sb.rpc('stu_change_pw',{p_token:TOK,p_old:a,p_new:b2}).then(({error})=>{if(error){m.textContent=/bad_old/.test(error.message)?'지금(임시) 비밀번호가 맞지 않아요':'바꾸지 못했어요. 다시 해 주세요';return}MUST=false;view='home';toast('비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요');render()});return}
  else if(f.id==='clsF'){if(!v('cg')||!v('cr')){toast('학년과 반을 눌러 주세요');return}S.cls={grade:+v('cg'),room:+v('cr'),year:+v('cy')};save();toast(`${clsName()}으로 정했어요`)}
+ else if(f.id==='ncF'||f.id==='ceF'){const p=f.id.slice(0,2),c={grade:+v(p+'g'),room:+v(p+'r'),year:+v(p+'y')};if(!c.grade||!c.room||!c.year){toast('학년도, 학년, 반을 모두 눌러 주세요');return}
+  if((CLS||[]).some(x=>!(p==='ce'&&x.id===CID)&&x.info.year===c.year&&x.info.grade===c.grade&&x.info.room===c.room)){toast('이미 있는 학급이에요');return}
+  if(p==='nc'){const cp=v('ncc')==='1';clsDo(()=>clsNew(c,cp));return}S.cls=c;save();toast(`${c.year}학년도 ${clsName()}으로 고쳤어요`)}
  else if(f.id==='loginF'){const err=login(v('lid').trim(),v('lpw'));if(err){$('#lerr').textContent=err;return}}
  else if(f.id==='infoF'){const s=byId(view==='card'?sel:me.id);f.querySelectorAll('[data-k]').forEach(i=>s[i.dataset.k]=i.value.trim?i.value.trim():i.value);f.querySelectorAll('[data-kx]').forEach(i=>{if(i.value.trim())s[i.dataset.kx]=i.value.trim()});save();if(me.role==='s'){const p={};INFO_KEYS.forEach(k=>p[k]=s[k]??'');emit('info','',p,`${stuName(s.id)} 학생이 내 정보를 수정했습니다`)}if(me.role==='s')notify(`${stuName(s.id)} 학생이 내 정보를 수정했습니다`);toast('저장했어요')}
  else if(f.id==='naesinF'){const s=byId(view==='card'?sel:me.id),sem=v('nsem');s.naesin[sem]={};SUBJ.forEach(k=>s.naesin[sem][k]=+v('g_'+k));save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 ${sem} 내신 성적을 입력했습니다`);toast('내신을 저장했어요')}
@@ -1011,7 +1054,7 @@ document.addEventListener('submit',e=>{
  render();
 });
 /* 체험용: 선생님 화면을 열어 두면 가짜 학생이 가끔 제출해요 */
-setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;const t=S.tasks.find(x=>x.type!=='paper'&&Object.keys(S.subs[x.id]).length<30);if(!t)return;const s=S.stu.find(x=>!S.subs[t.id][x.id]);S.subs[t.id][s.id]={at:Date.now(),text:t.type==='choice'?t.opts[0]:`${s.dream}이(가) 되고 싶어요.`};notify(`${stuName(s.id)} 학생이 제출했습니다: ${t.title}`);if(view==='home'&&!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}else hdr()},30000);
+setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;const t=S.tasks.find(x=>x.type!=='paper'&&Object.keys(S.subs[x.id]).length<30);if(!t)return;const s=S.stu.find(x=>!S.subs[t.id][x.id]);if(!s)return;S.subs[t.id][s.id]={at:Date.now(),text:t.type==='choice'?t.opts[0]:`${s.dream}이(가) 되고 싶어요.`};notify(`${stuName(s.id)} 학생이 제출했습니다: ${t.title}`);if(view==='home'&&!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}else hdr()},30000);
 boot();
 }
 </script>
