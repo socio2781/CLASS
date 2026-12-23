@@ -216,6 +216,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tt td,.tt th{text-align:center;font-size:14px;border:1px solid var(--line)}
 .tt td.el{background:var(--hi);color:var(--hiink);font-weight:600}
 .tt th.today{background:var(--brand);color:#fff}
+.tt td.now{border-inline:2px solid var(--brand);font-weight:700}
+.tt tr:last-child td.now{border-bottom:2px solid var(--brand)}
+/* 학생 첫 화면: 휴대폰은 시간표→공지→낼 것→상담 순서, 넓은 화면은 왼쪽 시간표·상담, 오른쪽 공지·낼 것 */
+.shome .stk{display:grid;gap:inherit;align-content:start;min-width:0}
+.shome .stk>.card{margin:0}
+.shome .tt{margin-top:8px}
+.shome .list li>span:first-child{overflow-wrap:anywhere;white-space:pre-line}
 .fig{position:relative;height:220px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font-family:inherit;fill:var(--mute);font-size:12px}
@@ -273,6 +280,8 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 @media(min-width:700px){
  main{max-width:960px;padding-inline:24px}
  .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+ .shome{grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto 1fr}
+ .shome .stk{grid-column:2;grid-row:1/span 2}
  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
  .kpi:last-child:nth-child(odd){grid-column:auto}
  .tier{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -578,7 +587,7 @@ function instGuide(){const S1=!onReal?[['먼저 진짜 주소로 열어요','이
  return `<div class="sheet" id="instSheet" role="dialog" aria-modal="true" aria-labelledby="instT"><div class="sheet-in"><h2 id="instT">앱으로 설치하는 방법</h2><p class="mute">${isIOS?'아이폰·아이패드':isAnd?'안드로이드 휴대폰':'PC'} 기준이에요. 한 번만 하면 돼요.</p><ol class="steps">${all.map(([a,b])=>`<li><b>${a}</b>${b?`<span class="mute">${b}</span>`:''}</li>`).join('')}</ol><button type="button" class="btn pri" style="width:100%" data-act="instClose">알겠어요</button></div></div>`}
 async function doInstall(){if(IP){IP.prompt();try{const r=await IP.userChoice;if(r.outcome==='accepted')toast('설치하고 있어요')}catch(_){}IP=null;if(me)render();return}
  document.body.insertAdjacentHTML('beforeend',instGuide());document.querySelector('#instSheet .btn').focus()}
-function hello(t){const d=new Date();return `<div class="hello"><div><p class="mute" style="margin:0">${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</p><h2>${t}</h2></div></div>${instCard()}`}
+function hello(t,noInst){const d=new Date();return `<div class="hello"><div><p class="mute" style="margin:0">${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</p><h2>${t}</h2></div></div>${noInst?'':instCard()}`}
 function kpis(){const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),tot=S.tasks.length*S.stu.length,got=S.tasks.reduce((a,t)=>a+Object.keys(S.subs[t.id]).length,0),miss=S.stu.filter(s=>S.tasks.some(t=>!S.subs[t.id][s.id])).length,pend=S.reqs.filter(r=>r.status==='대기').length,tn=S.notifs.filter(n=>n.at>=t0).length,L=S.lastImp;
  const K=[['제출률',`${tot?Math.round(got/tot*100):0}%`,`제출함 ${S.tasks.length}개 합계`,'submit','','submit'],['미제출 학생',`${miss}명`,'하나라도 안 낸 학생','students',miss?'alert':'','students'],['상담 신청 대기',`${pend}건`,pend?'확정해 주세요':'모두 처리했어요','home',pend?'alert':'','cal'],['오늘 들어온 알림',`${tn}건`,'학생 제출·신청·확인','home','','bell'],['성적 확인',L?`${L.ok.length}/${L.ids.length}`:'-',L?L.label:'올린 성적 없음','grades','good','check']];
  return `<div class="kpis">${K.map(([l,v,sub,go,c,ic])=>`<button class="kpi ${c}" data-act="go" data-v="${go}"><span class="ki" aria-hidden="true"><svg viewBox="0 0 24 24">${ICO[ic]}</svg></span><small>${l}</small><b>${esc(v)}</b><span>${esc(sub)}</span></button>`).join('')}</div>`}
@@ -755,8 +764,7 @@ function cardView(id,teacher){
  ${teacher?cardHead(s,ty,tc,avg,lm):`<div class="card" style="margin-top:12px"><div class="row"><div class="av">${esc(s.name[0])}</div><div><h2 style="margin:0">${esc(s.name)} <span class="mute">${s.id}</span></h2><div class="row" style="margin-top:6px">${s.dream?`<span class="chip">${esc(s.dream)}</span>`:''}${s.club?`<span class="chip">${esc(s.club)}</span>`:''}${s.univ1?`<span class="chip hot">희망 ${esc(s.univ1)}</span>`:''}<span class="chip ${tc}">${ty}</span>${S.tasks.filter(t=>!S.subs[t.id][s.id]).map(t=>`<span class="chip no">미제출: ${esc(t.title)}</span>`).join('')}</div></div></div></div>`}
  ${!teacher&&S.gNew&&S.gNew[s.id]?`<div class="card" style="margin-top:12px;border-color:var(--chalk);border-width:2px"><b>새 성적이 올라왔어요: ${esc(S.gNew[s.id])}</b><p class="mute" style="margin:4px 0 8px">선생님이 올린 성적이에요. 아래 표와 그래프를 보고 맞는지 확인해 주세요. 틀린 곳이 있으면 선생님께 말해요.</p><div class="row"><button class="btn pri" data-act="gOk">맞아요, 확인했어요</button><button class="btn warn" data-act="gBad">틀린 곳이 있어요</button></div></div>`:''}
  <div class="grid" style="margin-top:16px">
- ${teacher?basicSum(s)+famSum(s):`<form id="infoF" class="fgrp" data-id="${s.id}"><div class="card"><h3>기본 정보</h3>${basicBox(s,false)}<button class="btn pri" style="margin-top:12px">저장</button></div>
- <div class="card">${famBox(s,false)}<button class="btn pri" style="margin-top:12px">저장</button></div></form>`}
+ ${teacher?basicSum(s)+famSum(s):`<div class="card">${ttView(s)}</div>`}
  <div class="card"><h3>내신 추이 <span class="mute">학기 평균 등급, ${gMax()}등급제</span></h3><div class="fig" data-ch="naesin" data-id="${s.id}"></div>
   <div class="scroll"><table><thead><tr><th>학기</th>${SUBJ.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">평균</th></tr></thead><tbody>${Object.keys(s.naesin).sort().map(x=>`<tr><td>${x}</td>${SUBJ.map(k=>`<td class="n">${s.naesin[x][k]??'-'}</td>`).join('')}<td class="n"><b>${fx(semAvg(s,x),2)}</b></td></tr>`).join('')}</tbody></table></div>
   ${grSems(s.gr).length?`<p class="mute" style="margin:8px 0 0">평균은 학점을 곱해 계산했어요. 석차등급이 없는 과목은 빠져요. 국·영·수·사·과만 계산하면 <b>${fx(wAvg(Object.values(s.gr).flat().filter(x=>x.g)),2)}등급</b>이에요.</p><h4 style="margin:14px 0 4px">과목별 성적</h4>${grDetails(s.gr)}`:''}
@@ -767,10 +775,12 @@ function cardView(id,teacher){
   <h3 style="margin-top:12px">수시(내신 기준)</h3><div class="tier">${Object.entries(su).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div>
   <h3 style="margin-top:12px">정시(모의고사 기준)</h3><div class="tier">${Object.entries(je).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div></div>
  ${teacher?`<div class="card"><h3>상담 기록 <span class="lock">선생님만 보임</span></h3>${counsel.map(r=>`<div class="rec"><b>${esc(r.type)}</b> <span class="mute">${dt(r.at)}${r.next?` · 다음 ${md(r.next)}`:''}</span><br>${esc(r.text)}</div>`).join('')||'<p class="mute">아직 상담 기록이 없어요</p>'}<details style="margin-top:12px"><summary>새 상담 기록 쓰기</summary><form id="counselF"><label>유형</label>${seg('ctype',LS('ctype'),LS('ctype')[0])}<label for="ctext">내용</label>${quick('ctext',['진로 고민','성적 하락 걱정','교우 관계','가정 사정','건강 문제','학부모 연락 필요','다음에 다시 확인'])}<textarea id="ctext" required placeholder="버튼으로 고르고, 더 적을 것만 적어요. 휴대폰 마이크로 말해도 돼요"></textarea><label for="cnext_b">다음 상담일</label>${datePick('cnext','',{min:1,opt:1,t:'다음 상담일'})}<button class="btn pri" style="margin-top:8px">기록 저장</button></form></details></div>`:''}
- <div class="card">${ttView(s)}</div>${!DEMO&&teacher?`<div class="card"><h3>계정 <span class="lock">선생님만 보임</span></h3><p class="mute">아이디는 학번 ${s.id}이에요. ${ACC?ACC[s.id]?ACC[s.id].must_change?'아직 임시 비밀번호예요.':'학생이 비밀번호를 바꿨어요.':'아직 계정이 없어요.':''}</p><div class="row"><button class="btn" data-act="pwReset" data-id="${s.id}">${ACC&&!ACC[s.id]?'계정 만들기':'새 임시 비밀번호 뽑기'}</button><button class="btn warn" data-act="stuAsk" data-id="${s.id}">학생 삭제</button></div>${SDEL===s.id?stuAskBox(s):''}</div>`:''}${!DEMO&&!teacher?`<div class="card"><h3>내 계정</h3><p class="mute">아이디: ${s.id}</p><button class="btn" data-act="go" data-v="pw">비밀번호 바꾸기</button></div>`:''}</div>`}
-function ttView(s){const d=new Date().getDay();const map={A:s.el[0],B:s.el[1],C:s.el[2]};
- return `<div class="row" style="justify-content:space-between"><h3>${esc(s.name)} 개인 시간표</h3><button class="btn sm" data-act="print">출력 · PDF</button></div><p class="mute">${!DEMO?'지금 시간표는 예시예요. 우리 학교 시간표 넣기는 다음 단계에서 만들어요. ':''}초록 칸이 학생마다 다른 선택과목이에요. 선택: ${s.el.map(esc).join(', ')||'아직 없음'}</p>
- <div class="scroll"><table class="tt"><thead><tr><th>교시</th>${TT.map((r,i)=>`<th class="${i+1===d?'today':''}">${r[0]}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6,7].map(p=>`<tr><th>${p}</th>${TT.map(r=>{const v=r[p];return map[v]?`<td class="el">${esc(map[v])}</td>`:`<td>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
+ ${teacher?`<div class="card">${ttView(s)}</div>`:`<form id="infoF" class="fgrp" data-id="${s.id}"><div class="card"><h3>기본 정보</h3>${basicBox(s,false)}<button class="btn pri" style="margin-top:12px">저장</button></div>
+ <div class="card">${famBox(s,false)}<button class="btn pri" style="margin-top:12px">저장</button></div></form>`}${!DEMO&&teacher?`<div class="card"><h3>계정 <span class="lock">선생님만 보임</span></h3><p class="mute">아이디는 학번 ${s.id}이에요. ${ACC?ACC[s.id]?ACC[s.id].must_change?'아직 임시 비밀번호예요.':'학생이 비밀번호를 바꿨어요.':'아직 계정이 없어요.':''}</p><div class="row"><button class="btn" data-act="pwReset" data-id="${s.id}">${ACC&&!ACC[s.id]?'계정 만들기':'새 임시 비밀번호 뽑기'}</button><button class="btn warn" data-act="stuAsk" data-id="${s.id}">학생 삭제</button></div>${SDEL===s.id?stuAskBox(s):''}</div>`:''}${!DEMO&&!teacher?`<div class="card"><h3>내 계정</h3><p class="mute">아이디: ${s.id}</p><button class="btn" data-act="go" data-v="pw">비밀번호 바꾸기</button></div>`:''}</div>`}
+/* home=true 는 학생 첫 화면에 넣는 짧은 모양이에요. 출력은 '시간표' 메뉴에서 해요 */
+function ttView(s,home){const d=new Date().getDay();const map={A:s.el[0],B:s.el[1],C:s.el[2]},ex=!DEMO?'지금 시간표는 예시예요. 우리 학교 시간표 넣기는 다음 단계에서 만들어요. ':'';
+ return `<div class="row" style="justify-content:space-between">${home?'<h2 style="margin:0">내 시간표</h2><button type="button" class="btn sm" data-act="go" data-v="time">크게 보기 · 출력</button>':`<h3>${esc(s.name)} 개인 시간표</h3><button class="btn sm" data-act="print">출력 · PDF</button>`}</div>${home?ex?`<p class="mute">${ex}</p>`:'':`<p class="mute">${ex}초록 칸이 학생마다 다른 선택과목이에요. 선택: ${s.el.map(esc).join(', ')||'아직 없음'}</p>`}
+ <div class="scroll"><table class="tt"><thead><tr><th>교시</th>${TT.map((r,i)=>`<th${i+1===d?' class="today" aria-current="date"':''}>${r[0]}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6,7].map(p=>`<tr><th>${p}</th>${TT.map((r,i)=>{const v=r[p],c=[map[v]?'el':'',i+1===d?'now':''].filter(Boolean).join(' ');return `<td${c?` class="${c}"`:''}>${esc(map[v]||v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
 let IMP=null;
 function impCard(){const L=S.lastImp;
  return `<div class="card"><h2>파일로 성적 올리기</h2><p class="mute">나이스에서 받은 <b>교과학습발달상황 엑셀</b>(반 전체)이나 <b>생기부</b>(PDF, 엑셀)를 그대로 고르세요. 학생, 학기, 과목을 알아서 찾아 넣어요. 생기부는 여러 명 것을 한꺼번에 골라도 돼요.</p>
@@ -1206,12 +1216,12 @@ function svCopy(t){const {A,B,hasAp}=svTable(t),tsv=(hasAp?B:A).map(r=>r.map(c=>
  try{navigator.clipboard.writeText(tsv).then(()=>toast(`${hasAp?'지원 내역':'학생별 답'} 표를 복사했어요. 엑셀이나 다른 프로그램에 붙여 넣으세요`),()=>toast('복사가 막혀 있어요. 실제 주소에서는 돼요'))}catch(_){toast('복사가 막혀 있어요. 실제 주소에서는 돼요')}}
 
 /* ---------- 학생 화면 ---------- */
-function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id]);
- refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요')}${pushCard()}<div class="grid"><div class="card"><h2>공지</h2><ul class="list">${S.notices.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('')}</ul></div>
- <div class="card"><h2>내야 할 것 ${todo.length}개</h2><ul class="list">${todo.map(t=>`<li><b>${esc(t.title)}</b><span class="mute">마감 ${md(t.due)}</span><button class="btn sm pri" data-act="go" data-v="submit">제출하러 가기</button></li>`).join('')||'<li class="mute">모두 냈어요</li>'}</ul></div>
+function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id]),nl=a=>a.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('');
+ refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요',1)}<div class="grid shome"><div class="card">${ttView(s,true)}</div>
+ <div class="stk"><div class="card"><h2>공지</h2><ul class="list">${nl(S.notices.slice(0,3))||'<li class="mute">아직 공지가 없어요</li>'}</ul>${S.notices.length>3?`<details style="margin-top:8px"><summary>지난 공지 ${S.notices.length-3}개 더 보기</summary><ul class="list">${nl(S.notices.slice(3))}</ul></details>`:''}</div>
+ <div class="card"><h2>내야 할 것 ${todo.length}개</h2><ul class="list">${todo.map(t=>`<li><b>${esc(t.title)}</b><span class="mute">마감 ${md(t.due)}</span><button class="btn sm pri" data-act="go" data-v="submit">제출하러 가기</button></li>`).join('')||'<li class="mute">모두 냈어요</li>'}</ul></div>${pushCard()}${instCard()}</div>
  <div class="card"><h2>상담 신청</h2><p class="mute">신청 내용은 선생님만 봐요.</p><form id="reqF"><label>무엇에 대한 상담인가요</label>${seg('rqt',LS('rqt'),LS('rqt')[0])}<label for="rqd_b">날짜 <span class="mute">(주말은 빼고)</span></label>${datePick('rqd','',{min:1,wk:1,t:'상담 날짜'})}<label for="rqtm">시간</label>${quick('rqtm',LS('tq'))}<input id="rqtm" required placeholder="버튼을 누르거나 적어요. 예: 7교시 끝나고 4시 40분"><label for="rqn">미리 말하고 싶은 것 (선택)</label>${quick('rqn',['진로 고민','공부 방법','친구 관계','개인적인 일'])}<textarea id="rqn" placeholder="적지 않아도 괜찮아요"></textarea><button class="btn pri" style="margin-top:8px">상담 신청하기</button></form>
- <ul class="list" style="margin-top:12px">${S.reqs.filter(r=>r.sid===me.id).sort((a,b)=>b.at-a.at).map(r=>`<li><span class="chip ${r.status==='확정'?'hot':r.status==='어려움'?'no':''}">${r.status==='대기'?'선생님 확인 중':r.status==='확정'?'확정':'다른 날로 다시 신청해 주세요'}</span><b>${wh(r.when)}</b><span class="mute">${esc(r.type)}</span>${r.reply?`<span style="flex-basis:100%">선생님: ${esc(r.reply)}</span>`:''}</li>`).join('')}</ul></div>
- <div class="card">${ttView(s)}</div></div>`}
+ <ul class="list" style="margin-top:12px">${S.reqs.filter(r=>r.sid===me.id).sort((a,b)=>b.at-a.at).map(r=>`<li><span class="chip ${r.status==='확정'?'hot':r.status==='어려움'?'no':''}">${r.status==='대기'?'선생님 확인 중':r.status==='확정'?'확정':'다른 날로 다시 신청해 주세요'}</span><b>${wh(r.when)}</b><span class="mute">${esc(r.type)}</span>${r.reply?`<span style="flex-basis:100%">선생님: ${esc(r.reply)}</span>`:''}</li>`).join('')}</ul></div></div>`}
 function sSubmit(){const s=byId(me.id);
  return `<div class="grid"><div class="card"><h2>제출함</h2>${S.tasks.map(t=>{const d=S.subs[t.id][s.id];return `<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><b>${esc(t.title)}</b>${d?`<span class="chip">제출함 · ${dt(d.at)}</span>`:`<span class="chip no">마감 ${md(t.due)}</span>`}</div>
  ${t.type==='survey'?svStudent(t,d):t.type==='paper'?`<p class="mute">양식을 내려받아 작성한 뒤 종이로 선생님께 내요. 선생님이 받으면 '제출함'으로 바뀌어요.</p>`:d?`<p>${esc(d.text)}</p>`:`<form data-task="${t.id}" class="subF">${t.type==='choice'?`${seg('o_'+t.id,t.opts,t.opts[0],{cls:'big'})}`:`<label for="a_${t.id}">${esc(t.q)}</label><textarea id="a_${t.id}" required></textarea>`}<button class="btn pri" style="margin-top:8px">제출하기</button></form>`}</div>`}).join('')}</div>
@@ -1313,7 +1323,7 @@ async function refreshPush(){const p=await pushState();
  if(p!==PST){PST=p;const el=document.getElementById('pushCard');if(el)el.outerHTML=pushCard()}}
 function pushCard(){const P=PST||'off',m={demo:['체험판에서는 휴대폰 알림이 오지 않아요','실제 주소에서 켤 수 있어요'],install:['공지 알림을 받으려면 홈 화면에 추가해 주세요','아이폰·아이패드는 홈 화면에 추가한 우리반 앱에서만 알림을 받을 수 있어요 (iOS 16.4 이상)'],no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 추가한 앱에서 열어 주세요'],denied:['알림이 막혀 있어요','휴대폰 설정 → 알림에서 우리반(또는 쓰는 브라우저)을 허용한 뒤 다시 눌러 주세요'],on:['공지 알림이 켜져 있어요','선생님이 공지를 올리면 휴대폰에 바로 떠요'],off:['공지 알림 받기','선생님이 공지를 올리면 휴대폰에 바로 알려 줘요']}[P];
  const btn=P==='install'?`<button type="button" class="btn pri sm" data-act="install">방법 보기</button>`:P==='on'?`<button type="button" class="btn sm" data-act="pushOff">끄기</button>`:P==='off'||P==='denied'?`<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>`:'';
- return `<div class="card inst" id="pushCard" style="margin-bottom:12px"><span class="inst-i" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICO.bell}</svg></span><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div>${btn}</div>`}
+ return `<div class="card inst" id="pushCard"><span class="inst-i" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICO.bell}</svg></span><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div>${btn}</div>`}
 async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요');PST=null;refreshPush();return}
   const {data:pub,error:e1}=await sb.rpc('push_pub');if(e1||!pub){toast('선생님이 알림 준비를 아직 마치지 않았어요. 나중에 다시 눌러 주세요');return}
   const reg=await navigator.serviceWorker.ready;let x=await reg.pushManager.getSubscription();
