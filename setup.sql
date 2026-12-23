@@ -7,12 +7,14 @@
 --  · 학생: 학번 + 비밀번호. 비밀번호는 암호화(bcrypt)해서 저장, 선생님도 볼 수 없어요.
 --  · 학급 자료(cls): 선생님만 읽고 쓰기. 학생은 아래 함수로 '자기 것'만 받아요.
 --  · 학생이 낸 것(inbox): 학생은 함수로 넣기만, 선생님은 실시간으로 받아요.
+--  · 학급은 여러 개(학년도별) 만들 수 있어요. cls 한 줄이 학급 하나이고, 그중 하나만 '올해 학급'(cur)이에요.
+--    학생 로그인·제출·휴대폰 알림은 올해 학급에서만 돼요. 지난 학급은 선생님만 열어 볼 수 있어요.
 
 create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.teachers (uid uuid primary key, created_at timestamptz default now());
-create table if not exists public.cls (id int primary key default 1 check (id = 1), doc jsonb, ver int not null default 0, updated_at timestamptz default now());
-insert into public.cls (id, doc, ver) values (1, null, 0) on conflict (id) do nothing;
+create table if not exists public.cls (id int primary key, doc jsonb, ver int not null default 0, updated_at timestamptz default now());
+insert into public.cls (id, doc, ver) select 1, null, 0 where not exists (select 1 from public.cls);
 create table if not exists public.accounts (sid int primary key, pw text not null, must_change boolean not null default true,
   fails int not null default 0, locked_until timestamptz, changed_at timestamptz, last_login timestamptz);
 create table if not exists public.sessions (token uuid primary key default gen_random_uuid(), sid int not null references public.accounts(sid) on delete cascade,
@@ -20,6 +22,32 @@ create table if not exists public.sessions (token uuid primary key default gen_r
 create table if not exists public.inbox (id bigserial primary key, sid int not null, kind text not null, ref text not null default '',
   payload jsonb not null default '{}'::jsonb, at timestamptz not null default now());
 create index if not exists inbox_sid_idx on public.inbox (sid, id);
+
+-- 학급 여러 개 쓰기(2026-12-23 추가): 전에 쓰던 자료는 모두 1번 학급이 되고, 1번이 올해 학급이 돼요
+alter table public.cls drop constraint if exists cls_id_check;
+alter table public.cls alter column id drop default;
+alter table public.cls add column if not exists cur boolean not null default false;
+create unique index if not exists cls_cur_idx on public.cls (cur) where cur;
+update public.cls set cur = true where id = (select max(id) from public.cls) and not exists (select 1 from public.cls where cur);
+create sequence if not exists public.cls_id_seq start 2;
+revoke all on sequence public.cls_id_seq from anon, authenticated;
+do $$ begin
+  -- 해마다 같은 학번이 나올 수 있어서 계정·로그인·제출을 '학급 + 학번'으로 나눠요 (처음 한 번만 실행돼요)
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'accounts' and column_name = 'cid') then
+    alter table if exists public.push_subs drop constraint if exists push_subs_sid_fkey;
+    alter table public.sessions drop constraint if exists sessions_sid_fkey;
+    alter table public.accounts add column cid int not null default 1 references public.cls(id) on delete cascade;
+    alter table public.accounts drop constraint accounts_pkey;
+    alter table public.accounts add primary key (cid, sid);
+    alter table public.accounts alter column cid drop default;
+    alter table public.sessions add column cid int not null default 1;
+    alter table public.sessions add constraint sessions_acc_fkey foreign key (cid, sid) references public.accounts (cid, sid) on delete cascade;
+    alter table public.sessions alter column cid drop default;
+    alter table public.inbox add column cid int not null default 1 references public.cls(id) on delete cascade;
+    alter table public.inbox alter column cid drop default;
+  end if;
+end $$;
+create index if not exists inbox_cid_idx on public.inbox (cid, id);
 
 alter table public.teachers enable row level security;
 alter table public.cls enable row level security;
@@ -60,81 +88,120 @@ begin
   return true;
 end $$;
 
-create or replace function public.t_save(p_doc jsonb, p_ver int) returns int language plpgsql security definer set search_path = public as $$
+-- 학급 목록·만들기·올해 학급 정하기·지우기
+create or replace function public.t_classes() returns table (id int, cur boolean, info jsonb, n int) language sql stable security definer set search_path = public as $$
+  select c.id, c.cur, coalesce(c.doc->'cls', '{}'::jsonb), jsonb_array_length(coalesce(c.doc->'stu', '[]'::jsonb)) from public.cls c where public.is_teacher() order by c.id
+$$;
+
+create or replace function public.t_class_new(p_doc jsonb) returns int language plpgsql security definer set search_path = public as $$
+declare i int;
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  if p_doc is null or jsonb_typeof(p_doc) <> 'object' then raise exception 'bad_doc'; end if;
+  insert into public.cls (id, doc) values (nextval('public.cls_id_seq'), p_doc) returning id into i;
+  return i;
+end $$;
+
+create or replace function public.t_class_cur(p_cid int) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  if not exists (select 1 from public.cls where id = p_cid) then raise exception 'no_class'; end if;
+  update public.cls set cur = false where cur and id <> p_cid;
+  update public.cls set cur = true where id = p_cid;
+  return true;
+end $$;
+
+-- 학급을 지우면 그 학급의 학생 계정·제출·알림 등록도 함께 지워져요. 올해 학급은 지울 수 없어요
+create or replace function public.t_class_delete(p_cid int) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  if exists (select 1 from public.cls where id = p_cid and cur) then raise exception 'is_current'; end if;
+  delete from public.cls where id = p_cid;
+  return found;
+end $$;
+
+drop function if exists public.t_save(jsonb, int);
+create or replace function public.t_save(p_doc jsonb, p_ver int, p_cid int default 1) returns int language plpgsql security definer set search_path = public as $$
 declare v int;
 begin
   if not public.is_teacher() then raise exception 'not_teacher'; end if;
-  update public.cls set doc = p_doc, ver = ver + 1, updated_at = now() where id = 1 and ver = p_ver returning ver into v;
+  update public.cls set doc = p_doc, ver = ver + 1, updated_at = now() where id = p_cid and ver = p_ver returning ver into v;
   if v is null then raise exception 'conflict'; end if;
   return v;
 end $$;
 
 -- p_rows: [{"sid":20301,"pw":"임시비번"}, ...]  비밀번호는 여기서 암호화
-create or replace function public.t_set_passwords(p_rows jsonb) returns int language plpgsql security definer set search_path = public, extensions as $$
+drop function if exists public.t_set_passwords(jsonb);
+create or replace function public.t_set_passwords(p_rows jsonb, p_cid int default 1) returns int language plpgsql security definer set search_path = public, extensions as $$
 declare r jsonb; n int := 0; s int; p text;
 begin
   if not public.is_teacher() then raise exception 'not_teacher'; end if;
   for r in select * from jsonb_array_elements(p_rows) loop
     s := (r->>'sid')::int; p := r->>'pw';
     if s is null or p is null or length(p) < 4 then continue; end if;
-    insert into public.accounts (sid, pw, must_change, fails, locked_until, changed_at)
-      values (s, extensions.crypt(p, extensions.gen_salt('bf')), true, 0, null, null)
-      on conflict (sid) do update set pw = excluded.pw, must_change = true, fails = 0, locked_until = null, changed_at = null;
-    delete from public.sessions where sid = s;
+    insert into public.accounts (cid, sid, pw, must_change, fails, locked_until, changed_at)
+      values (p_cid, s, extensions.crypt(p, extensions.gen_salt('bf')), true, 0, null, null)
+      on conflict (cid, sid) do update set pw = excluded.pw, must_change = true, fails = 0, locked_until = null, changed_at = null;
+    delete from public.sessions where cid = p_cid and sid = s;
     n := n + 1;
   end loop;
   return n;
 end $$;
 
-create or replace function public.t_delete_accounts(p_sids int[]) returns int language plpgsql security definer set search_path = public as $$
+drop function if exists public.t_delete_accounts(int[]);
+create or replace function public.t_delete_accounts(p_sids int[], p_cid int default 1) returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   if not public.is_teacher() then raise exception 'not_teacher'; end if;
-  delete from public.accounts where sid = any(p_sids);
+  delete from public.accounts where cid = p_cid and sid = any(p_sids);
   get diagnostics n = row_count;
   return n;
 end $$;
 
-create or replace function public.t_accounts() returns table (sid int, must_change boolean, last_login timestamptz, locked boolean) language sql security definer set search_path = public as $$
-  select a.sid, a.must_change, a.last_login, coalesce(a.locked_until > now(), false) from public.accounts a where public.is_teacher() order by a.sid
+drop function if exists public.t_accounts();
+create or replace function public.t_accounts(p_cid int default 1) returns table (sid int, must_change boolean, last_login timestamptz, locked boolean) language sql security definer set search_path = public as $$
+  select a.sid, a.must_change, a.last_login, coalesce(a.locked_until > now(), false) from public.accounts a where public.is_teacher() and a.cid = p_cid order by a.sid
 $$;
 
 ------------------------------------------------------------------ 학생
-create or replace function public._sid(p_token uuid) returns int language plpgsql security definer set search_path = public as $$
-declare s int;
+-- 로그인 표 확인. 지난 학급이면 'class_closed' (로그인 표는 지우지 않아서, 다시 올해 학급이 되면 그대로 들어와요)
+drop function if exists public._sid(uuid);
+create or replace function public._who(p_token uuid) returns public.sessions language plpgsql security definer set search_path = public as $$
+declare w public.sessions;
 begin
-  update public.sessions set last_at = now() where token = p_token and last_at > now() - interval '120 days' returning sid into s;
-  if s is null then raise exception 'no_session'; end if;
-  return s;
+  update public.sessions set last_at = now() where token = p_token and last_at > now() - interval '120 days' returning * into w;
+  if w.token is null then raise exception 'no_session'; end if;
+  if not exists (select 1 from public.cls where id = w.cid and cur) then raise exception 'class_closed'; end if;
+  return w;
 end $$;
-revoke all on function public._sid(uuid) from public, anon, authenticated;
+revoke all on function public._who(uuid) from public, anon, authenticated;
 
 create or replace function public.stu_login(p_sid int, p_pw text) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare a public.accounts; t uuid;
 begin
-  select * into a from public.accounts where sid = p_sid;
+  select * into a from public.accounts where sid = p_sid and cid = (select id from public.cls where cur);
   -- 틀렸을 때는 오류 대신 결과로 알려 줘야 틀린 횟수가 저장돼요 (10번 틀리면 10분 잠김)
   if a.sid is null then perform pg_sleep(0.4); return jsonb_build_object('error', 'bad_login'); end if;
   if a.locked_until is not null and a.locked_until > now() then return jsonb_build_object('error', 'locked'); end if;
   if a.pw <> extensions.crypt(coalesce(p_pw, ''), a.pw) then
-    update public.accounts set fails = fails + 1, locked_until = case when fails + 1 >= 10 then now() + interval '10 minutes' else null end where sid = p_sid;
+    update public.accounts set fails = fails + 1, locked_until = case when fails + 1 >= 10 then now() + interval '10 minutes' else null end where cid = a.cid and sid = p_sid;
     return jsonb_build_object('error', 'bad_login');
   end if;
-  update public.accounts set fails = 0, locked_until = null, last_login = now() where sid = p_sid;
-  delete from public.sessions where sid = p_sid and last_at < now() - interval '120 days';
-  insert into public.sessions (sid) values (p_sid) returning token into t;
+  update public.accounts set fails = 0, locked_until = null, last_login = now() where cid = a.cid and sid = p_sid;
+  delete from public.sessions where cid = a.cid and sid = p_sid and last_at < now() - interval '120 days';
+  insert into public.sessions (cid, sid) values (a.cid, p_sid) returning token into t;
   return jsonb_build_object('token', t, 'must_change', a.must_change);
 end $$;
 
 create or replace function public.stu_change_pw(p_token uuid, p_old text, p_new text) returns boolean language plpgsql security definer set search_path = public, extensions as $$
-declare s int; a public.accounts;
+declare w public.sessions; a public.accounts;
 begin
-  s := public._sid(p_token);
-  select * into a from public.accounts where sid = s;
+  w := public._who(p_token);
+  select * into a from public.accounts where cid = w.cid and sid = w.sid;
   if a.pw <> extensions.crypt(coalesce(p_old, ''), a.pw) then raise exception 'bad_old'; end if;
   if length(coalesce(p_new, '')) < 6 then raise exception 'too_short'; end if;
-  update public.accounts set pw = extensions.crypt(p_new, extensions.gen_salt('bf')), must_change = false, changed_at = now() where sid = s;
-  delete from public.sessions where sid = s and token <> p_token;
+  update public.accounts set pw = extensions.crypt(p_new, extensions.gen_salt('bf')), must_change = false, changed_at = now() where cid = w.cid and sid = w.sid;
+  delete from public.sessions where cid = w.cid and sid = w.sid and token <> p_token;
   return true;
 end $$;
 
@@ -144,11 +211,11 @@ $$;
 
 -- 학생에게 보낼 것: 공지·제출함·양식·투표·목록 + 자기 학생 기록 + 자기 제출만
 create or replace function public.stu_view(p_token uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare s int; d jsonb; me jsonb; subs jsonb; v jsonb; ev jsonb; mc boolean;
+declare w public.sessions; s int; d jsonb; me jsonb; subs jsonb; v jsonb; ev jsonb; mc boolean;
 begin
-  s := public._sid(p_token);
-  select must_change into mc from public.accounts where sid = s;
-  select doc into d from public.cls where id = 1;
+  w := public._who(p_token); s := w.sid;
+  select must_change into mc from public.accounts where cid = w.cid and sid = s;
+  select doc into d from public.cls where id = w.cid;
   if d is null then return jsonb_build_object('empty', true, 'sid', s); end if;
   select e - 'memo' into me from jsonb_array_elements(coalesce(d->'stu', '[]'::jsonb)) e where (e->>'id')::int = s limit 1;
   select coalesce(jsonb_object_agg(k, case when val ? s::text then jsonb_build_object(s::text, val->s::text) else '{}'::jsonb end), '{}'::jsonb)
@@ -156,7 +223,7 @@ begin
   v := coalesce(d->'vote', '{}'::jsonb);
   v := (v - 'ballots') || jsonb_build_object('ballots', case when v->'ballots' ? s::text then jsonb_build_object(s::text, v->'ballots'->s::text) else '{}'::jsonb end);
   select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'sid', i.sid, 'kind', i.kind, 'ref', i.ref, 'payload', i.payload, 'at', i.at) order by i.id), '[]'::jsonb)
-    into ev from public.inbox i where i.sid = s and i.id > coalesce((d->>'appliedId')::bigint, 0);
+    into ev from public.inbox i where i.cid = w.cid and i.sid = s and i.id > coalesce((d->>'appliedId')::bigint, 0);
   return jsonb_build_object('sid', s, 'must_change', mc, 'me', me, 'cls', d->'cls', 'notices', d->'notices', 'tasks', d->'tasks', 'forms', d->'forms',
     'lists', d->'lists', 'vote', v, 'subs', subs,
     'reqs', coalesce((select jsonb_agg(r) from jsonb_array_elements(coalesce(d->'reqs', '[]'::jsonb)) r where (r->>'sid')::int = s), '[]'::jsonb),
@@ -165,28 +232,37 @@ begin
 end $$;
 
 create or replace function public.stu_send(p_token uuid, p_kind text, p_ref text, p_payload jsonb) returns bigint language plpgsql security definer set search_path = public as $$
-declare s int; n int; i bigint;
+declare w public.sessions; s int; n int; i bigint;
 begin
-  s := public._sid(p_token);
+  w := public._who(p_token); s := w.sid;
   if p_kind not in ('sub', 'ballot', 'req', 'info', 'gconf', 'down') then raise exception 'bad_kind'; end if;
   if length(coalesce(p_payload, '{}'::jsonb)::text) > 20000 or length(coalesce(p_ref, '')) > 200 then raise exception 'too_big'; end if;
-  select count(*) into n from public.inbox where sid = s and at > now() - interval '1 day';
+  select count(*) into n from public.inbox where cid = w.cid and sid = s and at > now() - interval '1 day';
   if n >= 300 then raise exception 'too_many'; end if;
-  insert into public.inbox (sid, kind, ref, payload) values (s, p_kind, coalesce(p_ref, ''), coalesce(p_payload, '{}'::jsonb)) returning id into i;
+  insert into public.inbox (cid, sid, kind, ref, payload) values (w.cid, s, p_kind, coalesce(p_ref, ''), coalesce(p_payload, '{}'::jsonb)) returning id into i;
   return i;
 end $$;
 
-revoke all on function public.claim_teacher(), public.t_save(jsonb, int), public.t_set_passwords(jsonb), public.t_delete_accounts(int[]), public.t_accounts() from anon, public;
-grant execute on function public.claim_teacher(), public.t_save(jsonb, int), public.t_set_passwords(jsonb), public.t_delete_accounts(int[]), public.t_accounts(), public.is_teacher() to authenticated;
+revoke all on function public.claim_teacher(), public.t_classes(), public.t_class_new(jsonb), public.t_class_cur(int), public.t_class_delete(int),
+  public.t_save(jsonb, int, int), public.t_set_passwords(jsonb, int), public.t_delete_accounts(int[], int), public.t_accounts(int) from anon, public;
+grant execute on function public.claim_teacher(), public.t_classes(), public.t_class_new(jsonb), public.t_class_cur(int), public.t_class_delete(int),
+  public.t_save(jsonb, int, int), public.t_set_passwords(jsonb, int), public.t_delete_accounts(int[], int), public.t_accounts(int), public.is_teacher() to authenticated;
 grant execute on function public.stu_login(int, text), public.stu_change_pw(uuid, text, text), public.stu_logout(uuid), public.stu_view(uuid), public.stu_send(uuid, text, text, jsonb) to anon, authenticated;
 
 ------------------------------------------------------------------ 휴대폰 알림(푸시) — 2026-12-21 추가
 -- 공지를 올리면 알림을 켠 학생 휴대폰에 바로 떠요. 보내기는 Edge Function 'push' 가 해요(무료).
 -- 알림 열쇠(push_keys)는 선생님 화면이 처음 한 번 자동으로 만들어요. 학생은 공개 열쇠만 받아요.
 create table if not exists public.push_keys (id int primary key default 1 check (id = 1), pub text not null, priv text not null, created_at timestamptz default now());
-create table if not exists public.push_subs (endpoint text primary key, sid int not null references public.accounts(sid) on delete cascade,
+create table if not exists public.push_subs (endpoint text primary key, sid int not null,
   sub jsonb not null, created_at timestamptz default now(), last_at timestamptz default now());
 create index if not exists push_subs_sid_idx on public.push_subs (sid);
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'push_subs' and column_name = 'cid') then
+    alter table public.push_subs add column cid int not null default 1;
+    alter table public.push_subs add constraint push_subs_acc_fkey foreign key (cid, sid) references public.accounts (cid, sid) on delete cascade;
+    alter table public.push_subs alter column cid drop default;
+  end if;
+end $$;
 alter table public.push_keys enable row level security;
 alter table public.push_subs enable row level security;
 revoke all on public.push_keys, public.push_subs from anon, authenticated;
@@ -206,13 +282,13 @@ begin
   return v;
 end $$;
 
--- p_sids 를 주면 그 학생들(예: 미제출 학생)의 기기만, 안 주면 모두
+-- 올해 학급 학생에게만 보내요. p_sids 를 주면 그 학생들(예: 미제출 학생)의 기기만, 안 주면 모두
 drop function if exists public.t_push_get();
 create or replace function public.t_push_get(p_sids int[] default null) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_teacher() then raise exception 'not_teacher'; end if;
   return jsonb_build_object('pub', (select pub from public.push_keys where id = 1), 'priv', (select priv from public.push_keys where id = 1),
-    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.push_subs where p_sids is null or sid = any(p_sids)), '[]'::jsonb));
+    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.push_subs where cid = (select id from public.cls where cur) and (p_sids is null or sid = any(p_sids))), '[]'::jsonb));
 end $$;
 
 create or replace function public.t_push_drop(p_endpoints text[]) returns int language plpgsql security definer set search_path = public as $$
@@ -225,28 +301,28 @@ begin
 end $$;
 
 create or replace function public.t_push_count() returns int language sql stable security definer set search_path = public as $$
-  select case when public.is_teacher() then (select count(distinct sid)::int from public.push_subs) else 0 end
+  select case when public.is_teacher() then (select count(distinct sid)::int from public.push_subs where cid = (select id from public.cls where cur)) else 0 end
 $$;
 
 create or replace function public.stu_push_sub(p_token uuid, p_sub jsonb) returns boolean language plpgsql security definer set search_path = public as $$
-declare s int; ep text;
+declare w public.sessions; s int; ep text;
 begin
-  s := public._sid(p_token);
+  w := public._who(p_token); s := w.sid;
   ep := p_sub->>'endpoint';
   if ep is null or ep !~ '^https://' or length(ep) > 1000 or p_sub->'keys'->>'p256dh' is null or p_sub->'keys'->>'auth' is null
      or length(p_sub::text) > 3000 then raise exception 'bad_sub'; end if;
-  insert into public.push_subs (endpoint, sid, sub) values (ep, s, jsonb_build_object('endpoint', ep, 'keys', p_sub->'keys'))
-    on conflict (endpoint) do update set sid = excluded.sid, sub = excluded.sub, last_at = now();
+  insert into public.push_subs (endpoint, cid, sid, sub) values (ep, w.cid, s, jsonb_build_object('endpoint', ep, 'keys', p_sub->'keys'))
+    on conflict (endpoint) do update set cid = excluded.cid, sid = excluded.sid, sub = excluded.sub, last_at = now();
   -- 한 학생당 기기 5대까지
-  delete from public.push_subs where sid = s and endpoint in (select endpoint from public.push_subs where sid = s order by last_at desc offset 5);
+  delete from public.push_subs where cid = w.cid and sid = s and endpoint in (select endpoint from public.push_subs where cid = w.cid and sid = s order by last_at desc offset 5);
   return true;
 end $$;
 
 create or replace function public.stu_push_unsub(p_token uuid, p_endpoint text) returns boolean language plpgsql security definer set search_path = public as $$
-declare s int;
+declare w public.sessions;
 begin
-  s := public._sid(p_token);
-  delete from public.push_subs where sid = s and endpoint = p_endpoint;
+  w := public._who(p_token);
+  delete from public.push_subs where cid = w.cid and sid = w.sid and endpoint = p_endpoint;
   return true;
 end $$;
 
