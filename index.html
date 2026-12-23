@@ -1384,7 +1384,7 @@ document.addEventListener('submit',e=>{
  render();
 });
 /* 체험용: 선생님 화면을 열어 두면 가짜 학생이 가끔 제출해요 */
-setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;const t=S.tasks.find(x=>x.type!=='paper'&&Object.keys(S.subs[x.id]).length<30);if(!t)return;const s=S.stu.find(x=>!S.subs[t.id][x.id]);if(!s)return;S.subs[t.id][s.id]={at:Date.now(),text:t.type==='choice'?t.opts[0]:`${s.dream}이(가) 되고 싶어요.`};notify(`${stuName(s.id)} 학생이 제출했습니다: ${t.title}`);if(view==='home'&&!typing()){const y=scrollY;render();scrollTo(0,y)}else hdr()},30000);
+setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;const t=S.tasks.find(x=>x.type!=='paper'&&Object.keys(S.subs[x.id]).length<30);if(!t)return;const s=S.stu.find(x=>!S.subs[t.id][x.id]);if(!s)return;S.subs[t.id][s.id]={at:Date.now(),text:t.type==='choice'?t.opts[0]:`${s.dream}이(가) 되고 싶어요.`};notify(`${stuName(s.id)} 학생이 제출했습니다: ${t.title}`);if(view==='home'&&!document.activeElement.matches('input,textarea,select')){const y=scrollY;render();scrollTo(0,y)}else hdr()},30000);
 boot();
 }
 </script>
