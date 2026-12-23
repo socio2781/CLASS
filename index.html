@@ -159,18 +159,17 @@ textarea{min-height:96px;resize:vertical}
 .stu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
 .sti{display:flex;flex-direction:column;border-radius:16px;background:var(--soft);overflow:hidden}
 .sti.on{box-shadow:inset 0 0 0 2px var(--brand)}
-.stf{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 10px 10px 14px;margin-top:auto}
+.stf{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 10px 10px 14px;margin-top:auto}
 .card .stf .btn:not(.pri):not(.warn){background:var(--panel);flex:none}
 .fml{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .fml .chip{white-space:normal}
-.stf .fml .chip:not(.hot){background:var(--panel)}
 .adsel{display:block}.adsel .seg button{min-height:40px;padding:0 13px;font-size:14px}
 .adout{margin-top:14px;padding:14px;border-radius:16px;background:var(--bg)}.adout h4{margin:0 0 4px;font-size:16px}
 .adtb a{color:var(--brandD);font-weight:600}
 @media(max-width:600px){.adtb td{white-space:normal}.adtb td::before{flex:none}.adtb td>div{text-align:right}.adtb td[data-l="대학"]{padding-top:10px;font-size:15px}.adtb td[data-l="대학"]::before{content:none}.adtb td[data-l="대학"]>div{text-align:left}.adtb tr.fst{border-top:2px solid var(--bar)}}
 .sted{grid-column:1/-1;scroll-margin-top:80px}
 .sted .grid{margin:0}
-.sti .stb{display:flex;gap:6px;flex:none}
+.sti .stb{display:flex;gap:6px;flex:none;margin-left:auto}.fml small{flex-basis:100%}
 .sask{margin:0 10px 10px;padding:14px;border-radius:14px;background:var(--brickSoft);color:var(--brick)}.sask p{margin:0 0 10px}.card>.sask{margin:12px 0 0}
 .card .sask .btn.warn{border:1.5px solid currentColor}
 .sted>.row,.ced>.row{position:sticky;bottom:calc(var(--tabH) + var(--safeB));background:var(--panel);padding:8px 0;border-top:1px solid var(--line)}
@@ -607,9 +606,9 @@ function adTable(){const s=byId(me.role==='t'?sel:me.id);if(!s)return '';const A
  return `<div class="card"><p style="margin:0">${esc(ADD.note)}</p>${f('t','시기',['수시','정시'])}${f('r','지역',RG)}${T.length>1?f('k','전형',T):''}</div>
  <div class="card"><h2>대학 ${by.length}곳 <span class="mute">전형 ${R.length}개</span></h2>${by.length?`<div class="scroll"><table class="stack adtb"><thead><tr><th>대학</th><th>전형</th><th>해당하는 이유</th><th class="n">모집 인원</th></tr></thead><tbody>${by.map(u=>R.filter(r=>r.u===u).map(({e,h},i,a)=>`<tr class="${i?'':'fst'}">${i?'':`<td data-l="대학" rowspan="${a.length}"><div><b>${esc(u.n)}</b><br><span class="mute">${u.r}${u.m?' · '+esc(u.m):''}</span><br>${a.some(r=>r.e[0]==='수시')?`<a href="${esc(u.s)}" target="_blank" rel="noopener">${u.p==='수시·정시'?'시행계획':'수시 요강'}</a> `:''}${u.j&&a.some(r=>r.e[0]==='정시')&&(u.j!==u.s||!a.some(r=>r.e[0]==='수시'))?`<a href="${esc(u.j)}" target="_blank" rel="noopener">${u.p?'정시 시행계획':'정시 자료'}</a>`:''}</div></td>`}<td data-l="전형"><div><span class="chip ${e[0]==='정시'?'hot':''}">${e[0]}</span> ${esc(e[1])}${mn[e[4]]||e[0]==='수시'?`<br><span class="mute">${mn[e[4]]||'수능 최저는 요강에서 확인'}</span>`:''}${e[5]?`<br><span class="mute">${esc(e[5])}</span>`:''}</div></td><td data-l="해당하는 이유"><div>${h.map(([n,k])=>`${n}${k?` <span class="mute">(${k})</span>`:''}`).join('<br>')}</div></td><td class="n" data-l="모집 인원">${e[2]==null?'요강 확인':e[2]+'명'}</td></tr>`).join('')).join('')}</tbody></table></div>`:`<p class="mute">조건에 맞는 전형을 찾지 못했어요. 이 표에 없는 대학에는 있을 수 있어요.</p>`}</div>
  <div class="card"><h3>꼭 확인해요</h3><p class="mute" style="margin:0">전국 모든 대학이 아니라 주요 대학 ${ADD.u.length}곳의 ${ADD.y}학년도 ${PL?'시행계획':'모집요강·시행계획'}을 읽어 정리한 표예요 (${ADD.at} 기준). 여러 자격을 함께 뽑는 전형은 전체 모집 인원이에요. 정시는 ${ADD.u.filter(u=>u.e.some(e=>e[0]==='정시')).length}곳만 정리했어요.${ADD.miss?.length?` 원문을 읽지 못해 빠진 대학: ${esc(ADD.miss.join(', '))}.`:''} 자격, 인원, 서류는 바뀔 수 있으니 지원하기 전에 대학 요강 원문으로 꼭 확인해요.</p></div>`}
-/* 가정 환경·특별전형: famBox=고르는 칸(학생 카드와 학생 탭이 같이 씀), famLine=학생 이름 아래 한눈에 보기 */
+/* 가정 환경·특별전형: famBox=고르는 칸(학생 카드와 학생 탭이 같이 씀), famLine=학생 목록의 이름 아래에 쓸 수 있는 전형만 보기 */
 function famBox(s,teacher){return `<h3>가정 환경과 특별전형 <span class="lock">${teacher?'학생 본인과 선생님만 보임':'나와 선생님만 봐요'}</span></h3><p class="mute" style="margin:4px 0">해당하는 것을 모두 눌러요. 지원할 수 있는 특별전형이 아래에 바로 나와요.</p>${adPick(s)}${s.elig?inMany(s,'elig','예전에 직접 고른 전형 (다시 누르면 꺼져요)',[]):''}<div id="adOut" class="adout" aria-live="polite">${adOut(s)}</div><p class="mute" style="margin:8px 0 4px">대학마다 조건(근무 기간, 거주 기간, 증빙 서류)이 달라요. 여기 표시는 '해당 가능성'이고, 원서 전에 서류로 꼭 확인해요.</p>${inF(s,'famNote','더 알려 주고 싶은 가정 사정 (선택)')}`}
-function famLine(s){const L=k=>(s[k]||'').split('|').filter(Boolean),T=adTypes(s);const a=L('fam').map(x=>`<span class="chip">${esc(x)}</span>`).concat(T.map(x=>`<span class="chip hot">전형: ${x[1]}</span>`),L('elig').filter(x=>!ADOLD[x]).map(x=>`<span class="chip hot">전형: ${esc(x)}</span>`));return `<div class="fml">${a.join('')||'<span class="mute" style="font-size:13px">가정 환경·특별전형 아직 없음</span>'}</div>`}
+function famLine(s){const a=adTypes(s).map(x=>x[1]).concat((s.elig||'').split('|').filter(x=>x&&!ADOLD[x]));return `<div class="fml">${a.length?`<small>쓸 수 있는 전형</small>${a.map(x=>`<span class="chip hot">${esc(x)}</span>`).join('')}`:`<span class="mute" style="font-size:13px">${s.fam||s.elig?'해당하는 특별전형 없음':'특별전형 정보 아직 없음'}</span>`}</div>`}
 /* 바뀐 항목만 저장해요. 고치는 사이 다른 기기에서 들어온 내용을 옛 값으로 덮지 않으려고요 */
 const infoDirty=()=>{const f=$('#infoF');return !!f&&[...f.querySelectorAll('[data-k]')].some(i=>i.value.trim()!==i.dataset.o.trim())};
 const typing=()=>document.activeElement.matches('input,textarea,select')||infoDirty()||!!$('#taskEF');
