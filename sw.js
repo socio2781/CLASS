@@ -2,7 +2,7 @@
 const CACHE='uriban-v1';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);
+  for(const k of await caches.keys())if(k!==CACHE&&k!=='uriban-auth')await caches.delete(k);
   await self.clients.claim();
 })()));
 const put=(r,res)=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put(r,c))}return res};
@@ -30,4 +30,19 @@ self.addEventListener('notificationclick',e=>{
     for(const c of all){if(c.url.startsWith(self.registration.scope)&&'focus' in c){try{await c.navigate(url)}catch(_){}return c.focus()}}
     return self.clients.openWindow(url);
   })());
+});
+/* 휴대폰이 알림 주소를 새로 바꾸면(가끔 생겨요) 앱을 열지 않아도 새 주소를 서버에 알려서 알림이 끊기지 않게 해요 */
+self.addEventListener('pushsubscriptionchange',e=>{
+  e.waitUntil((async()=>{
+    const r=await (await caches.open('uriban-auth')).match('auth');if(!r)return;
+    const a=await r.json(),H={apikey:a.key,'Content-Type':'application/json'};
+    let sub=e.newSubscription;
+    if(!sub){
+      let key=e.oldSubscription&&e.oldSubscription.options&&e.oldSubscription.options.applicationServerKey;
+      if(!key){const p=await (await fetch(a.url+'/rest/v1/rpc/push_pub',{method:'POST',headers:H,body:'{}'})).json();if(!p)return;
+        const s=p.replace(/-/g,'+').replace(/_/g,'/');key=Uint8Array.from(atob(s+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))}
+      sub=await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    }
+    await fetch(a.url+'/rest/v1/rpc/stu_push_sub',{method:'POST',headers:H,body:JSON.stringify({p_token:a.tok,p_sub:sub.toJSON()})});
+  })().catch(()=>{}));
 });
