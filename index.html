@@ -1465,13 +1465,19 @@ async function pushTest(){try{const {data,error}=await sb.rpc('t_push_test');if(
 function pstBtn(){const on=PST==='on';return `<button type="button" class="pst ${on?'on':''}" data-act="pst" ${PST?'':'style="visibility:hidden"'} aria-label="휴대폰 알림 ${on?'켜짐':'꺼짐'}" title="휴대폰 알림 ${on?'켜짐':'꺼짐'}"><span>알림</span><i aria-hidden="true"></i>${on?'켜짐':'꺼짐'}</button>`}
 function pstClose(){const x=$('#pstSheet');if(x)x.remove()}
 function pstTap(){if(PST==='off')pushOn();else if(PST==='install')doInstall();else pstSheet()}
-function pstSheet(){pstClose();
- const how=isIOS?['휴대폰 설정 앱 → 알림 → 우리반을 열어요','\'알림 허용\'을 켜요']:isAnd?isApp()?['홈 화면의 우리반 아이콘을 길게 눌러 \'앱 정보\'를 열어요','알림을 눌러 켜요']:['주소창 왼쪽의 아이콘을 눌러 \'권한\'을 열어요','알림을 \'허용\'으로 바꿔요. 안 보이면 휴대폰 설정 → 애플리케이션 → 쓰는 브라우저 → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러요','알림을 \'허용\'으로 바꿔요'];
- const [h,p,b]={on:['알림이 켜져 있어요',(isT()?'학생이 쓰거나 고치면 이 기기에 떠요.':'선생님이 공지를 올리면 이 기기에 떠요.')+' 켜져 있는데도 안 오면 방해금지 모드인지 확인해 주세요.',(isT()?'<button type="button" class="btn pri" data-act="pushTest">시험 알림 보내기</button>':'')+'<button type="button" class="btn" data-act="pushOff">알림 끄기</button>'],
-  denied:['알림이 막혀 있어요','전에 \'차단\'을 눌렀거나 기기 설정에서 꺼 둔 상태예요. 홈페이지가 대신 풀 수 없어서 직접 한 번 바꿔야 해요.',`<ol class="steps" style="margin:0 0 10px">${[...how,'여기로 돌아와 아래 버튼을 눌러요'].map(x=>`<li>${x}</li>`).join('')}</ol><button type="button" class="btn pri" data-act="pushOn">알림 켜기</button>`],
+/* k 없으면 지금 상태 설명. 켜는 동안에는 wait 진행 중, ask 허용 창 기다림, nope 허용하지 않음, fail 실패(d.why 이유, d.code 문의용 정보) */
+function pstSheet(k,d={}){pstClose();
+ const how=isIOS?['휴대폰 설정 앱 → 알림 → 우리반을 열어요','\'알림 허용\'을 켜요']:isAnd?isApp()?['홈 화면의 우리반 아이콘을 길게 눌러 \'앱 정보\'(ⓘ)를 열어요','알림을 눌러 \'허용\'으로 켜요. 알림이 안 보이면 휴대폰 설정 → 애플리케이션 → 크롬(또는 설치한 브라우저) → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러 \'권한\'을 열어요','알림을 \'허용\'으로 바꿔요. 안 보이면 휴대폰 설정 → 애플리케이션 → 쓰는 브라우저 → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러요','알림을 \'허용\'으로 바꿔요'];
+ const guide=`<ol class="steps" style="margin:0 0 10px">${[...how,'여기로 돌아와 아래 버튼을 눌러요'].map(x=>`<li>${x}</li>`).join('')}</ol>`,again=l=>`<button type="button" class="btn pri" data-act="pushOn">${l}</button>`;
+ const [h,p,b]={wait:['알림을 켜고 있어요','잠시만 기다려 주세요. 허용할지 묻는 창이 뜨면 \'허용\'을 눌러 주세요.',''],
+  ask:['허용 창이 떴나요?','창이 보이면 \'허용\'을 눌러 주세요. 안 보이면 휴대폰이 창을 막은 것이라 아래처럼 직접 켜야 해요.',guide+again('다시 켜 보기')],
+  nope:['아직 허용되지 않았어요','허용 창에서 \'허용\'을 눌러야 켜져요. 창이 안 떴다면 아래처럼 직접 켜 주세요.',guide+again('다시 켜 보기')],
+  fail:['알림을 켜지 못했어요',esc(d.why||''),again('다시 켜 보기')],
+  on:['알림이 켜져 있어요',(isT()?'학생이 쓰거나 고치면 이 기기에 떠요.':'선생님이 공지를 올리면 이 기기에 떠요.')+' 켜져 있는데도 안 오면 방해금지 모드인지 확인해 주세요.',(isT()?'<button type="button" class="btn pri" data-act="pushTest">시험 알림 보내기</button>':'')+'<button type="button" class="btn" data-act="pushOff">알림 끄기</button>'],
+  denied:['알림이 막혀 있어요','전에 \'차단\'을 눌렀거나 기기 설정에서 꺼 둔 상태예요. 홈페이지가 대신 풀 수 없어서 직접 한 번 바꿔야 해요.',guide+again('알림 켜기')],
   demo:['체험판에서는 알림이 오지 않아요','실제 주소에서 로그인하면 켤 수 있어요.',''],
-  no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 설치한 우리반 앱에서 열어 주세요.','']}[PST||'no'];
- document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="pstSheet" role="dialog" aria-modal="true" aria-labelledby="pstT"><div class="sheet-in"><h2 id="pstT">${h}</h2><p class="mute" style="margin-bottom:16px">${p}</p><div style="display:grid;gap:8px">${b}<button type="button" class="btn" data-act="pstClose">닫기</button></div></div></div>`);
+  no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 설치한 우리반 앱에서 열어 주세요.','']}[k||PST||'no'];
+ document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="pstSheet" role="dialog" aria-modal="true" aria-labelledby="pstT"><div class="sheet-in"><h2 id="pstT">${h}</h2><p class="mute" role="status" style="margin-bottom:16px">${p}</p><div style="display:grid;gap:8px">${b}<button type="button" class="btn" data-act="pstClose">닫기</button></div>${d.code?`<p class="mute" style="margin:14px 0 0;font-size:12px">계속 안 되면 이 화면을 찍어 보여 주세요: ${esc(d.code)}</p>`:''}</div></div>`);
  $('#pstSheet .btn').focus()}
 async function refreshPush(){const p=await pushState();
  if(p==='on'&&!PSYNC&&me){PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}try{const x=await pushSub();if(x)await pushSave(x)}catch(_){}}
@@ -1479,13 +1485,39 @@ async function refreshPush(){const p=await pushState();
 function pushCard(){const P=PST||'off',m={demo:['체험판에서는 휴대폰 알림이 오지 않아요','실제 주소에서 켤 수 있어요'],install:['공지 알림을 받으려면 홈 화면에 추가해 주세요','아이폰·아이패드는 홈 화면에 추가한 우리반 앱에서만 알림을 받을 수 있어요 (iOS 16.4 이상)'],no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 추가한 앱에서 열어 주세요'],denied:['알림이 막혀 있어요','휴대폰 설정 → 알림에서 우리반(또는 쓰는 브라우저)을 허용한 뒤 다시 눌러 주세요'],on:['공지 알림이 켜져 있어요','선생님이 공지를 올리면 휴대폰에 바로 떠요'],off:['공지 알림 받기','선생님이 공지를 올리면 휴대폰에 바로 알려 줘요']}[P];
  const btn=P==='install'?`<button type="button" class="btn pri sm" data-act="install">방법 보기</button>`:P==='on'?`<button type="button" class="btn sm" data-act="pushOff">끄기</button>`:P==='off'||P==='denied'?`<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>`:'';
  return `<div class="card inst" id="pushCard"><span class="inst-i" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICO.bell}</svg></span><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div>${btn}</div>`}
-async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){PST=null;await refreshPush();if(PST==='denied')pstSheet();else toast('알림을 허용해야 받을 수 있어요');return}
-  const {data:pub,error:e1}=await sb.rpc('push_pub');if(e1||!pub){toast(isT()?'알림 설정이 아직이에요. README의 휴대폰 알림 설정을 해 주세요':'선생님이 알림 준비를 아직 마치지 않았어요. 나중에 다시 눌러 주세요');return}
-  const reg=await navigator.serviceWorker.ready;let x=await reg.pushManager.getSubscription();
+/* 켜기: 누르자마자 진행 창을 띄우고, 어느 단계에서든 멈추면 정해 둔 시간 뒤에 이유를 보여 줘요. (끝없이 기다려서 '아무 반응이 없는' 일이 없게) */
+let PON=0;
+const within=(p,ms)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(Object.assign(new Error('timeout'),{name:'Timeout'})),ms)})]).finally(()=>clearTimeout(t))};
+/* 허용 여부: 답이 돌아오지 않는 휴대폰이 있어서, 설정에서 직접 켠 것도 함께 살펴봐요 */
+function askPerm(slow){return new Promise(ok=>{let t,h;const end=v=>{clearInterval(t);clearTimeout(h);ok(v)};
+ t=setInterval(()=>{if(Notification.permission==='granted')end('granted')},500);h=setTimeout(slow,4000);
+ try{const q=Notification.requestPermission(end);if(q&&q.then)q.then(end,()=>end(Notification.permission))}catch(_){end(Notification.permission)}})}
+async function swReady(){const sw=navigator.serviceWorker;let r=await sw.getRegistration();if(!r||!r.active)r=await sw.register('sw.js');return r.active?r:sw.ready}
+async function pushOn(){const my=++PON,live=()=>my===PON;let step='허용',x=null;
+ const fail=(why,e)=>{if(!live())return;pstSheet('fail',{why,code:[isIOS?'아이폰':isAnd?'안드로이드':'PC',isSam?'삼성 인터넷':'',isApp()?'앱':'브라우저',step,Notification.permission,e&&(e.code||e.name),e&&String(e.message||'').slice(0,80)].filter(Boolean).join(' · ')});PST=null;refreshPush()};
+ if(!pushOk()){pstSheet('no');return}
+ pstSheet('wait');
+ try{const perm=await askPerm(()=>{if(live()&&$('#pstSheet'))pstSheet('ask')});if(!live())return;
+  if(perm!=='granted'){PST=null;await refreshPush();pstSheet(PST==='denied'?'denied':'nope');return}
+  if($('#pstSheet'))pstSheet('wait');
+  step='열쇠';const {data:pub,error:e1}=await within(sb.rpc('push_pub'),15000);if(e1)throw e1;
+  if(!pub){fail(isT()?'알림 설정이 아직이에요. README의 휴대폰 알림 설정을 해 주세요.':'선생님이 알림 준비를 아직 마치지 않았어요. 나중에 다시 눌러 주세요.');return}
+  step='준비';const reg=await within(swReady(),15000);
+  step='등록';x=await within(reg.pushManager.getSubscription(),10000);
   if(x&&x.options&&x.options.applicationServerKey&&bytesB64u(x.options.applicationServerKey)!==pub){await x.unsubscribe();x=null}
-  if(!x)x=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(pub)});
-  const {error}=await pushSave(x);if(error){if(isT()&&(error.code==='PGRST202'||/could not find the function/i.test(error.message||''))){await x.unsubscribe();toast('데이터베이스 설정이 한 번 더 필요해요. 새 setup.sql 을 Supabase에서 실행한 뒤 다시 눌러 주세요');PST=null;refreshPush();return}throw error}PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
-  toast(isT()?'알림을 켰어요. 학생이 쓰거나 고치면 이 기기에 떠요':'알림을 켰어요. 공지가 올라오면 휴대폰에 떠요')}catch(e){toast('알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요')}PST=null;refreshPush()}
+  if(!x){const go=()=>within(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(pub)}),20000);
+   /* 구글·애플 알림 서버가 가끔 한 번 거절해요. 한 번만 더 해 봐요 */
+   try{x=await go()}catch(e){if(e.name!=='AbortError')throw e;await new Promise(k=>setTimeout(k,1500));x=await go()}}
+  if(!live())return;
+  step='저장';const {error}=await within(pushSave(x),15000);
+  if(error)throw error
+  if(!live())return;
+  PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
+  pstClose();toast(isT()?'알림을 켰어요. 학생이 쓰거나 고치면 이 기기에 떠요':'알림을 켰어요. 공지가 올라오면 휴대폰에 떠요');PST=null;refreshPush()
+ }catch(e){const m=e&&e.message||'';
+  /* 서버에 저장되지 않았으면 알림이 오지 않으니 '켜짐'으로 보이지 않게 등록도 지워요 */
+  if(step==='저장'&&x)await x.unsubscribe().catch(()=>{});
+  fail(isT()&&(e.code==='PGRST202'||/could not find the function/i.test(m))?'데이터베이스 설정이 한 번 더 필요해요. 새 setup.sql 을 Supabase에서 실행한 뒤 다시 눌러 주세요.':/no_session/.test(m)?'로그인이 끝났어요. 나갔다가 다시 로그인한 뒤 눌러 주세요.':step==='등록'?'휴대폰의 알림 서비스에 연결하지 못했어요. 인터넷 연결을 확인하고, 절전 모드나 광고 차단 앱이 켜져 있으면 잠시 끄고 다시 해 주세요.':step==='준비'?'앱을 준비하지 못했어요. 앱을 완전히 닫았다가 다시 열고 눌러 주세요.':'인터넷 연결을 확인하고 다시 해 주세요.',e)}}
 async function pushOff(quiet){try{if(DEMO||!pushOk())return;const x=await pushSub();if(x){try{await pushDrop(x)}catch(_){}await x.unsubscribe()}}catch(_){}PSYNC=false;if(!quiet){toast('알림을 껐어요');PST=null;refreshPush()}}
 async function pushKeys(){if(DEMO)return;try{const {data,error}=await sb.rpc('push_pub');if(error)return;if(!data){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const pub=bytesB64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv=(await crypto.subtle.exportKey('jwk',kp.privateKey)).d;await sb.rpc('t_push_setkeys',{p_pub:pub,p_priv:priv})}await pushCnt()}catch(_){}}
 async function pushCnt(){const {data,error}=await sb.rpc('t_push_count');if(error)return;const was=PCNT;PCNT=data;if(was!==PCNT&&me&&me.role==='t'&&view==='home'&&!typing()){const y=scrollY;render();scrollTo(0,y)}}
