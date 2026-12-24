@@ -241,8 +241,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .shome .list li>span:first-child{overflow-wrap:anywhere;white-space:pre-line}
 .fig{position:relative;height:220px}
 .gpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.gpair>.card{margin:0}.gpair p{margin:8px 0 0}
-@media(max-width:699px){.gpair{gap:8px}.gpair>.card{padding:16px 12px}.gpair h3 .mute{display:block;font-size:12px}.gpair .fig{height:170px}.gpair p{font-size:13px}}
-.lgd{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;margin-top:4px}.lgd[hidden]{display:none}.lgd i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+@media(max-width:699px){.gpair{grid-template-columns:minmax(0,1fr)}.gpair .fig{height:240px}}
+.lgd{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;margin-top:6px}.lgd[hidden]{display:none}.lgd b{margin-left:4px}.lgd i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 .seats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -859,7 +859,7 @@ function goalCard(s,chip=''){const avg=allAvg(s),lm=lastMock(s),su=tiers(avg,'su
  return `<div class="card"><h3>진학 참고${chip}</h3>${s.univ1?`<p><b>학생 희망:</b> ${[s.univ1,s.univ2,s.univ3].filter(Boolean).map(esc).join(' · ')}</p>`:''}<p class="mute">내신 평균 ${fx(avg,2)}등급 · 모의 백분위 ${fx(lm,0)}. 아래 대학과 입결은 <b>모두 가짜 예시</b>예요. 실제로는 선생님이 대학어디가 등에서 받은 자료를 올려요.${gMax()===5?' 2028학년도는 5등급제 첫해라 이전 입결과 그대로 비교하기 어려워요.':''}</p>
   <h3 style="margin-top:12px">수시(내신 기준)</h3><div class="tier">${Object.entries(su).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div>
   <h3 style="margin-top:12px">정시(모의고사 기준)</h3><div class="tier">${Object.entries(je).map(([k,v])=>`<div><b>${k}</b><br><span class="mute">${v.map(esc).join('<br>')||'없음'}</span></div>`).join('')}</div></div>`}
-/* 학생 '성적' 메뉴와 선생님의 학생별 성적 화면: 추이 그래프 두 개는 휴대폰에서도 한 줄에 나란히 놓아요 */
+/* 학생 '성적' 메뉴와 선생님의 학생별 성적 화면: 추이 그래프 두 개는 넓은 화면에서는 나란히, 휴대폰에서는 한 줄에 하나씩 놓아요 */
 function trendPair(s){const avg=allAvg(s),lm=lastMock(s),hasN=Object.keys(s.naesin).length,hasM=s.mock.length,no=x=>`<p class="mute">아직 올라온 ${x} 성적이 없어요</p>`;
  const ch=(k,l,sub,ok,foot)=>`<div class="card"><h3>${l} <span class="mute">${sub}</span></h3>${ok?`<div class="fig" data-ch="${k}" data-id="${s.id}"></div><div class="lgd" hidden></div><p class="mute">${foot}</p>`:no(l.split(' ')[0])}</div>`;
  return `<div class="gpair">${ch('naesin','내신 추이',`${gMax()}등급제`,hasN,`전체 평균 <b>${fx(avg,2)}등급</b>`)}${ch('mock','모의고사 추이','백분위',hasM,`최근 국수탐 평균 <b>${fx(lm,0)}</b> · 영어 <b>${(s.mock.at(-1)||{}).eng??'-'}등급</b>`)}</div>`}
@@ -1360,22 +1360,24 @@ function sVote(){const v=S.vote,mine=v.ballots[me.id];
 
 /* ---------- 차트 ---------- */
 function line(el,labels,series,lo,hi,invert,ticks){
- const W=el.clientWidth,H=el.clientHeight,lg=el.nextElementSibling,sm=W<260&&!!lg&&lg.classList.contains('lgd'),ml=sm?24:30,mr=sm?8:70,mt=12,mb=26,w=W-ml-mr,h=H-mt-mb;if(w<40)return;
+ const W=el.clientWidth,H=el.clientHeight,lg=el.nextElementSibling,sm=W<400&&!!lg&&lg.classList.contains('lgd'),ml=30,mr=sm?20:70,mt=sm?22:12,mb=26,w=W-ml-mr,h=H-mt-mb;if(w<40)return;
  const X=i=>ml+(labels.length<2?w/2:i*w/(labels.length-1)),Y=v=>mt+(invert?(v-lo)/(hi-lo):(hi-v)/(hi-lo))*h;
- const step=W<520?Math.ceil(labels.length/4):1;
- let s=`<svg>${ticks.map(t=>`<line x1="${ml}" x2="${ml+w}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('')}${labels.map((l,i)=>(sm?i&&i<labels.length-1:i%step)?'':`<text x="${X(i)}" y="${H-6}" text-anchor="${sm&&labels.length>1?i?'end':'start':'middle'}">${esc(W<520?l.replace('학년 ','-'):l)}</text>`).join('')}`;
+ const step=sm?Math.ceil(labels.length*33/w):W<520?Math.ceil(labels.length/4):1;
+ let s=`<svg>${ticks.map(t=>`<line x1="${ml}" x2="${ml+w}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('')}${labels.map((l,i)=>i%step?'':`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${esc(W<520?l.replace('학년 ','-'):l)}</text>`).join('')}`;
  series.forEach(o=>{s+=`<polyline fill="none" stroke="${o.c}" stroke-width="${o.w||2}" points="${o.v.map((v,i)=>`${X(i)},${Y(v)}`).join(' ')}"/>${o.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${o.c}"/>`).join('')}`});
  const ly=series.map((o,i)=>({i,y:Y(o.v.at(-1))+4})).sort((a,b)=>a.y-b.y);ly.forEach((o,k)=>{if(k&&o.y-ly[k-1].y<14)o.y=ly[k-1].y+14});
- /* 좁으면 선 이름을 그래프 옆 대신 아래에 적어요 */
- if(lg&&lg.classList.contains('lgd')){lg.hidden=!sm;lg.innerHTML=series.map(o=>`<span><i style="background:${o.c}"></i>${esc(o.n)}</span>`).join('')}
+ /* 좁으면 선 이름과 최근 값을 그래프 옆 대신 아래에 적어 그래프를 넓게 쓰고, 대표 선(d)에는 점마다 값을 적어요 */
+ if(lg&&lg.classList.contains('lgd')){lg.hidden=!sm;lg.innerHTML='<span class="mute">최근</span>'+series.map(o=>`<span><i style="background:${o.c}"></i>${esc(o.n)}<b>${fx(o.v.at(-1),o.d||o.f||0)}</b></span>`).join('')}
+ if(sm)series.filter(o=>o.d).forEach(o=>o.v.forEach((v,i)=>{s+=`<text x="${X(i)}" y="${Y(v)-9}" text-anchor="middle" style="fill:var(--ink);font-weight:700;stroke:var(--panel);stroke-width:3px;paint-order:stroke">${fx(v,o.d)}</text>`}));
  if(!sm)ly.forEach(({i,y})=>{const o=series[i];s+=`<text x="${X(o.v.length-1)+8}" y="${y}" style="fill:${o.c};font-weight:600">${esc(o.n)}</text>`});
  el.innerHTML=s+'</svg>';
 }
 function draw(){
  document.querySelectorAll('[data-ch]').forEach(el=>{
   const k=el.dataset.ch,s=byId(el.dataset.id);
-  if(k==='naesin'){const sems=Object.keys(s.naesin).sort();line(el,sems,[{n:'내 평균',c:'var(--board)',w:3,v:sems.map(x=>semAvg(s,x))},...S.stu.length<2?[]:[{n:'반 평균',c:'var(--mute)',v:sems.map(x=>{const q=S.stu.map(t=>semAvg(t,x)).filter(y=>y!=null);return q.reduce((a,b)=>a+b,0)/Math.max(1,q.length)})}]],1,gMax(),true,gSeq())}
-  if(k==='mock'){const L=s.mock.map(m=>m.name||MOCK[s.mock.indexOf(m)]||'추가');line(el,L,[{n:'국어',c:'#2f7fd1',v:s.mock.map(m=>m.kor)},{n:'수학',c:'#c8371e',v:s.mock.map(m=>m.math)},{n:'탐구',c:'#d39b00',v:s.mock.map(m=>m.tam)}],0,100,false,[0,25,50,75,100])}
+  if(k==='naesin'){const sems=Object.keys(s.naesin).sort();line(el,sems,[{n:'내 평균',c:'var(--board)',w:3,d:2,v:sems.map(x=>semAvg(s,x))},...S.stu.length<2?[]:[{n:'반 평균',c:'var(--mute)',f:2,v:sems.map(x=>{const q=S.stu.map(t=>semAvg(t,x)).filter(y=>y!=null);return q.reduce((a,b)=>a+b,0)/Math.max(1,q.length)})}]],1,gMax(),true,gSeq())}
+  if(k==='mock'){/* 좁은 화면에서는 점수가 있는 구간만 크게 보여요 */
+   const v=s.mock.flatMap(m=>[m.kor,m.math,m.tam]).filter(Number.isFinite),lo=el.clientWidth<400&&v.length&&el.nextElementSibling?.classList.contains('lgd')?Math.min(75,Math.floor(Math.min(...v)/25)*25):0,gap=lo===75?5:lo===50?10:25,L=s.mock.map(m=>m.name||MOCK[s.mock.indexOf(m)]||'추가');line(el,L,[{n:'국어',c:'#2f7fd1',v:s.mock.map(m=>m.kor)},{n:'수학',c:'#c8371e',v:s.mock.map(m=>m.math)},{n:'탐구',c:'#d39b00',v:s.mock.map(m=>m.tam)}],lo,100,false,Array.from({length:(100-lo)/gap+1},(_,i)=>lo+i*gap))}
   if(k==='ladder'){const L=S.ladder,n=L.names.length,W=el.clientWidth,H=el.clientHeight,X=c=>W*(c+.5)/n,Y=lv=>14+(lv+.5)*(H-28)/12;
    let sv=`<svg>${L.names.map((_,c)=>`<line x1="${X(c)}" x2="${X(c)}" y1="4" y2="${H-4}" stroke="var(--mute)" stroke-width="2"/>`).join('')}${L.rungs.map(([lv,c])=>`<line x1="${X(c)}" x2="${X(c+1)}" y1="${Y(lv)}" y2="${Y(lv)}" stroke="var(--mute)" stroke-width="2"/>`).join('')}`;
    if(L.pick>=0){const p=ladderPath(L.pick).map(([c,lv])=>`${X(c)},${lv<0?4:lv>=12?H-4:Y(lv)}`);sv+=`<polyline id="lp" fill="none" stroke="var(--chalk)" stroke-width="6" stroke-linejoin="round" points="${p.join(' ')}"/>`}
