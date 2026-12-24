@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="우리반">
-<title>우리반 체험판</title>
-<meta name="claude:search" content="고등학교 담임용 학급 운영 홈페이지 체험판입니다. 선생님과 학생 화면이 따로 있고 제출함, 성적, 상담, 시간표, 자리 배치·청소 구역·투표 같은 학급 도구를 씁니다. 연회색 바탕에 흰 둥근 카드와 초록 강조, 휴대폰은 아래 탭바, PC는 왼쪽 메뉴로 된 앱 같은 대시보드입니다.">
+<title>우리반</title>
+<meta name="claude:search" content="고등학교 담임용 학급 운영 홈페이지입니다. 선생님과 학생 화면이 따로 있고 제출함, 성적, 상담, 시간표, 자리 배치·청소 구역·투표 같은 학급 도구를 씁니다. 연회색 바탕에 흰 둥근 카드와 초록 강조, 휴대폰은 아래 탭바, PC는 왼쪽 메뉴로 된 앱 같은 대시보드입니다.">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-64.png" type="image/png">
@@ -407,7 +407,8 @@ button,.btn,a,label,summary,select{touch-action:manipulation}
 <body>
 <header class="top">
  <div class="toprow">
-  <div class="brand"><span class="logo" aria-hidden="true">3반</span><div><h1 id="cls">2학년 3반</h1><div class="sub">2026학년도 · <span class="demo">체험판</span></div></div></div>
+  <!-- 자료를 불러오기 전에 잠깐 보이는 글. 반 이름과 '체험판' 표시는 brandBar()가 넣어요 -->
+  <div class="brand"><span class="logo" aria-hidden="true">반</span><div><h1 id="cls">우리 반</h1><div class="sub">학급 홈페이지</div></div></div>
   <div class="who" id="who"></div>
  </div>
  <nav class="tabs" id="tabs"></nav>
@@ -1440,7 +1441,7 @@ function emit(kind,ref,payload,msg){if(DEMO)return Promise.resolve(true);return 
 const tmpPw=()=>{const A='abcdefghjkmnpqrstuvwxyz',D='23456789',r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;let s='';for(let i=0;i<3;i++)s+=A[r(A.length)];for(let i=0;i<3;i++)s+=D[r(D.length)];return s};
 async function issuePw(ids){const rows=ids.map(id=>({sid:+id,pw:tmpPw()}));const {error}=await sb.rpc('t_set_passwords',{p_rows:rows,...pc()});if(error){toast('계정을 만들지 못했어요: '+error.message);return}SLIPS=rows.map(r=>({...r,name:(byId(r.sid)||{}).name||''}));ACC=null;view='slips';render();scrollTo(0,0)}
 async function loadAcc(){if(DEMO)return;const c=CID,{data,error}=await sb.rpc('t_accounts',pc());if(error||c!==CID)return;ACC={};data.forEach(a=>ACC[a.sid]=a);if(view==='students'||view==='card')render()}
-async function boot(){if(DEMO){render();return}
+async function boot(){if(DEMO){document.title='우리반 체험판';render();return}
  $('#main').innerHTML='<div class="card login"><p class="mute">불러오는 중이에요…</p></div>';
  try{await loadSB();sb=supabase.createClient(CFG.url,CFG.key);
   const {data:{session}}=await sb.auth.getSession();
