@@ -178,16 +178,16 @@ textarea{min-height:96px;resize:vertical}
 .fli{justify-content:space-between}.fli>div:first-child{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.fbt{display:flex;gap:8px}
 @media(max-width:699px){.fbt{flex:1 1 100%}.fbt .btn{flex:1}}
 @media(max-width:359px){.tabs button{font-size:10.5px;letter-spacing:-.04em}}
-.feed li{display:block}
-.feed b{font-weight:600}
-.fi{display:flex!important;gap:12px;align-items:flex-start}
-.fi.nw{position:relative;background:var(--hi);border-radius:16px;padding:12px!important;margin:6px 0;border:0!important}
-.fi .ntgo{flex:1;text-align:left;background:none;border:0;padding:0;cursor:pointer;min-height:44px}
-.fi .ntgo:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:8px}
-.fi .ntgo>span{display:block}.fi .ntw{font-size:14px;margin-top:2px}.fi .btn{flex:none;align-self:center}
-.alh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}.alh h2{margin:0}
+/* 알림 줄: 왼쪽 글은 모두 같은 선에서 시작하고, 오른쪽 '확인' 버튼은 같은 너비로 한 줄로 서요 */
+.alh{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:44px}.alh h2{margin:0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.alh .btn{flex:none}
+.feed .fi{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:center;padding:12px 0}
+.feed .fi.nw{grid-template-columns:minmax(0,1fr) 64px}
+.fi .btn{width:64px;padding-left:0;padding-right:0;text-align:center;justify-content:center}
+.fi .ntgo{display:block;width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer;min-height:44px;line-height:1.45}
+.fi .ntgo:focus-visible{outline:3px solid var(--brand);outline-offset:4px;border-radius:8px}
+.nt1{display:flex;align-items:baseline;gap:6px}.nt1 b{font-size:16px;font-weight:700}.nt1 span{font-size:13px;color:var(--mute);white-space:nowrap}.nt1 span:last-child{margin-left:auto}
+.nt2{display:block;font-size:15px;margin-top:2px}.nt3{display:block;font-size:14px;color:var(--mute);margin-top:2px}
 .tpush{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:14px;margin-top:12px}.tpush>div:first-child{flex:1 1 200px}.tpush b,.tpush .mute{display:block}.tpush .mute{font-size:14px}.card .tpush .btn:not(.pri){background:var(--panel)}
-.fi div{flex:1}.fi b{display:block;font-weight:600;font-size:15px;line-height:1.45}.fi span.mute{font-size:13px}
 .stu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
 .sti{display:flex;flex-direction:column;border-radius:16px;background:var(--soft);overflow:hidden}
 .sti.on{box-shadow:inset 0 0 0 2px var(--brand)}
@@ -527,7 +527,7 @@ function tiers(val,key,lowerBetter){const out={상향:[],적정:[],안정:[]};UN
 /* ---------- 알림 ---------- */
 /* 알림 한 건: id, at, text, k=종류, sid=학생, ref=제출함·상담 번호, what=바뀐 내용, nw=선생님이 아직 확인 안 함
    양식 내려받기와 투표는 목록에만 남기고 '확인 안 함'으로 세지 않아요(한꺼번에 많이 와서 정작 볼 것이 묻혀요) */
-const NTQ=['down','ballot'],NTL={sub:'제출',edit:'고침',info:'내 정보',req:'상담 신청',gconf:'성적',down:'양식',ballot:'투표'};
+const NTQ=['down','ballot'];
 const unread=()=>S.notifs.filter(n=>n.nw).length;
 const ntKind=x=>/내 정보를/.test(x)?'info':/상담을 신청/.test(x)?'req':/답을 고쳤/.test(x)?'edit':/제출했/.test(x)?'sub':/양식을 내려/.test(x)?'down':/투표했/.test(x)?'ballot':/성적/.test(x)?'gconf':'';
 /* 확인 안 한 것은 300건까지, 확인한 것은 최근 60건까지 남겨요 */
@@ -547,9 +547,12 @@ function evNote(e){const p=e.payload||{},sid=+e.sid,nm=stuName(sid)+' 학생이 
  if(e.kind==='req')return {...o,ref:String(p.id||''),text:`${nm}상담을 신청했습니다: ${wh(String(p.when||''))}`,what:String(p.type||'')};
  return p.msg?{...o,text:String(p.msg).slice(0,200)}:null}
 function notify(text,o){if(!DEMO&&me&&me.role==='s')return;ntAdd({at:Date.now(),text,...o});save();if(me&&me.role==='t')toast(text)}
-/* 알림 칸. all=알림 화면(전부), 아니면 첫 화면(확인 안 한 것 먼저) */
-function alertBox(all){refreshPush();const U=S.notifs.filter(n=>n.nw),R=S.notifs.filter(n=>!n.nw),L=all?U.concat(R):U.slice(0,6).concat(R.slice(0,Math.max(0,4-U.length)));
- return `<div class="card" id="alBox" data-all="${all?1:''}"><div class="alh"><h2>학생이 쓰고 고친 것 ${U.length?`<span class="chip no">확인 안 함 ${U.length}건</span>`:''}</h2>${U.length?'<button type="button" class="btn sm" data-act="ntAll">모두 확인했어요</button>':''}</div>${U.length?'':`<p class="mute" style="margin:0 0 4px">${S.notifs.length?'새로 들어온 것을 모두 확인했어요':'학생이 제출하거나 내용을 고치면 여기에 떠요'}</p>`}<ul class="list feed">${L.map(n=>`<li class="fi ${n.nw?'nw':''}"><button type="button" class="ntgo" data-act="ntGo" data-id="${esc(n.id)}"><b>${esc(n.text)}</b>${n.what?`<span class="ntw">${esc(n.what)}</span>`:''}<span class="mute">${NTL[n.k]?NTL[n.k]+' · ':''}${dt(n.at)}</span></button>${n.nw?`<button type="button" class="btn sm" data-act="ntOk" data-id="${esc(n.id)}" aria-label="확인: ${esc(n.text)}">확인</button>`:''}</li>`).join('')}</ul>${!all&&S.notifs.length>L.length?`<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="go" data-v="alerts">${U.length>6?`확인 안 한 ${U.length}건 모두 보기`:'지난 알림까지 모두 보기'}</button>`:''}${tPushCard(all)}</div>`}
+/* 알림 한 줄: 첫 줄은 이름·학번·때, 둘째 줄은 한 일, 셋째 줄은 바뀐 내용. 오늘 온 것은 시각만 적어요 */
+function ntLi(n){const m=/^(\d+) (\S+) 학생이 (.+)$/.exec(n.text),d=new Date(n.at),w=d.toDateString()===new Date().toDateString()?tm(n.at):dt(n.at);
+ return `<li class="fi ${n.nw?'nw':''}"><button type="button" class="ntgo" data-act="ntGo" data-id="${esc(n.id)}"><span class="nt1"><b>${esc(m?m[2]:'알림')}</b>${m?`<span>${m[1]}</span>`:''}<span>${w}</span></span><span class="nt2">${esc(m?m[3]:n.text)}</span>${n.what?`<span class="nt3">${esc(n.what)}</span>`:''}</button>${n.nw?`<button type="button" class="btn sm" data-act="ntOk" data-id="${esc(n.id)}" aria-label="확인: ${esc(n.text)}">확인</button>`:''}</li>`}
+/* 알림 칸. 누르거나 '확인'한 것은 칸에서 사라지고, 종을 눌러 여는 알림 화면(all)의 '확인한 알림'에 남아요 */
+function alertBox(all){refreshPush();const U=S.notifs.filter(n=>n.nw),R=S.notifs.filter(n=>!n.nw),L=all?U:U.slice(0,6),op=$('#alOld')?.open;
+ return `<div class="card" id="alBox" data-all="${all?1:''}"><div class="alh"><h2>학생이 쓰고 고친 것${U.length?`<span class="chip no">${U.length}건</span>`:''}</h2>${U.length?'<button type="button" class="btn sm" data-act="ntAll">모두 확인</button>':''}</div>${L.length?`<ul class="list feed">${L.map(ntLi).join('')}</ul>`:`<p class="mute" style="margin:0">${S.notifs.length?'모두 확인했어요. 새로 들어오면 여기에 떠요':'학생이 제출하거나 내용을 고치면 여기에 떠요'}</p>`}${all?R.length?`<details id="alOld" style="margin-top:12px" ${op?'open':''}><summary>확인한 알림 ${R.length}건</summary><ul class="list feed">${R.map(ntLi).join('')}</ul></details>`:'':U.length>L.length||R.length?`<button type="button" class="btn" style="width:100%;margin-top:12px" data-act="go" data-v="alerts">${U.length>L.length?`${U.length}건 모두 보기`:'확인한 알림 보기'}</button>`:''}${tPushCard(all)}</div>`}
 /* 글을 쓰는 중이라 화면을 새로 그릴 수 없을 때는 종 숫자와 알림 칸만 바꿔요 */
 function ntPaint(){hdr();const b=$('#alBox');if(b)b.outerHTML=alertBox(!!b.dataset.all)}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hide'),4200)}
