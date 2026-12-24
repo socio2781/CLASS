@@ -227,10 +227,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tt th.today{background:var(--brand);color:#fff}
 .tt td.now{border-inline:2px solid var(--brand);font-weight:700}
 .tt tr:last-child td.now{border-bottom:2px solid var(--brand)}
-/* 학생 첫 화면: 휴대폰은 시간표→공지→낼 것→상담 순서, 넓은 화면은 왼쪽 시간표·상담, 오른쪽 공지·낼 것 */
-.shome .stk{display:grid;gap:inherit;align-content:start;min-width:0}
-.shome .stk>.card{margin:0}
+/* 학생 첫 화면: 휴대폰은 공지→낼 것→시간표→상담→알림·설치 안내 순서, 넓은 화면은 왼쪽 공지·낼 것, 오른쪽 시간표·상담, 맨 아래 안내 */
+.shome .stk,.shome .foot{display:grid;gap:inherit;align-content:start;min-width:0}
+.shome .stk>.card,.shome .foot>.card{margin:0}
 .shome .tt{margin-top:8px}
+.tt th{white-space:nowrap}
 .shome .list li>span:first-child{overflow-wrap:anywhere;white-space:pre-line}
 .fig{position:relative;height:220px}
 .gpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.gpair>.card{margin:0}.gpair p{margin:8px 0 0}
@@ -292,8 +293,8 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 @media(min-width:700px){
  main{max-width:960px;padding-inline:24px}
  .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
- .shome{grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto 1fr}
- .shome .stk{grid-column:2;grid-row:1/span 2}
+ .shome{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+ .shome .foot{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
  .kpi:last-child:nth-child(odd){grid-column:auto}
  .tier{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1293,11 +1294,12 @@ function svCopy(t){const {A,B,hasAp}=svTable(t),tsv=(hasAp?B:A).map(r=>r.map(c=>
 
 /* ---------- 학생 화면 ---------- */
 function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id]),nl=a=>a.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('');
- refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요',1)}<div class="grid shome"><div class="card">${ttView(s,true)}</div>
- <div class="stk">${S.gNew&&S.gNew[s.id]?`<div class="card"><h2>새 성적이 올라왔어요</h2><p style="margin:0 0 10px">${esc(S.gNew[s.id])}</p><button class="btn pri" data-act="go" data-v="grades">성적 확인하기</button></div>`:''}<div class="card"><h2>공지</h2><ul class="list">${nl(S.notices.slice(0,3))||'<li class="mute">아직 공지가 없어요</li>'}</ul>${S.notices.length>3?`<details style="margin-top:8px"><summary>지난 공지 ${S.notices.length-3}개 더 보기</summary><ul class="list">${nl(S.notices.slice(3))}</ul></details>`:''}</div>
- <div class="card"><h2>내야 할 것 ${todo.length}개</h2><ul class="list">${todo.map(t=>`<li><b>${esc(t.title)}</b><span class="mute">마감 ${md(t.due)}</span><button class="btn sm pri" data-act="go" data-v="submit">제출하러 가기</button></li>`).join('')||'<li class="mute">모두 냈어요</li>'}</ul></div>${pushCard()}${instCard()}</div>
+ refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요',1)}<div class="grid shome"><div class="stk"><div class="card"><h2>공지</h2><ul class="list">${nl(S.notices.slice(0,3))||'<li class="mute">아직 공지가 없어요</li>'}</ul>${S.notices.length>3?`<details style="margin-top:8px"><summary>지난 공지 ${S.notices.length-3}개 더 보기</summary><ul class="list">${nl(S.notices.slice(3))}</ul></details>`:''}</div>
+ <div class="card"><h2>내야 할 것 ${todo.length}개</h2><ul class="list">${todo.map(t=>`<li><b>${esc(t.title)}</b><span class="mute">마감 ${md(t.due)}</span><button class="btn sm pri" data-act="go" data-v="submit">제출하러 가기</button></li>`).join('')||'<li class="mute">모두 냈어요</li>'}</ul></div></div>
+ <div class="stk"><div class="card">${ttView(s,true)}</div>${S.gNew&&S.gNew[s.id]?`<div class="card"><h2>새 성적이 올라왔어요</h2><p style="margin:0 0 10px">${esc(S.gNew[s.id])}</p><button class="btn pri" data-act="go" data-v="grades">성적 확인하기</button></div>`:''}
  <div class="card"><h2>상담 신청</h2><p class="mute">신청 내용은 선생님만 봐요.</p><form id="reqF"><label>무엇에 대한 상담인가요</label>${seg('rqt',LS('rqt'),LS('rqt')[0])}<label for="rqd_b">날짜 <span class="mute">(주말은 빼고)</span></label>${datePick('rqd','',{min:1,wk:1,t:'상담 날짜'})}<label>시간</label>${seg('rqtm',LS('rqw'),'')}<label for="rqn">미리 말하고 싶은 것 (선택)</label>${quick('rqn',['진로 고민','공부 방법','친구 관계','개인적인 일'])}<textarea id="rqn" placeholder="적지 않아도 괜찮아요"></textarea><button class="btn pri" style="margin-top:8px">상담 신청하기</button></form>
- <ul class="list" style="margin-top:12px">${S.reqs.filter(r=>r.sid===me.id).sort((a,b)=>b.at-a.at).map(r=>`<li><span class="chip ${r.status==='확정'?'hot':r.status==='어려움'?'no':''}">${r.status==='대기'?'선생님 확인 중':r.status==='확정'?'확정':'다른 날로 다시 신청해 주세요'}</span><b>${wh(r.when)}</b><span class="mute">${esc(r.type)}</span>${r.reply?`<span style="flex-basis:100%">선생님: ${esc(r.reply)}</span>`:''}</li>`).join('')}</ul></div></div>`}
+ <ul class="list" style="margin-top:12px">${S.reqs.filter(r=>r.sid===me.id).sort((a,b)=>b.at-a.at).map(r=>`<li><span class="chip ${r.status==='확정'?'hot':r.status==='어려움'?'no':''}">${r.status==='대기'?'선생님 확인 중':r.status==='확정'?'확정':'다른 날로 다시 신청해 주세요'}</span><b>${wh(r.when)}</b><span class="mute">${esc(r.type)}</span>${r.reply?`<span style="flex-basis:100%">선생님: ${esc(r.reply)}</span>`:''}</li>`).join('')}</ul></div></div>
+ <div class="foot">${pushCard()}${instCard()}</div></div>`}
 function sSubmit(){const s=byId(me.id);
  return `<div class="grid"><div class="card"><h2>제출함</h2>${S.tasks.map(t=>{const d=S.subs[t.id][s.id];return `<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><b>${esc(t.title)}</b>${d?`<span class="chip">제출함 · ${dt(d.at)}</span>`:`<span class="chip no">마감 ${md(t.due)}</span>`}</div>
  ${t.type==='survey'?svStudent(t,d):t.type==='paper'?`<p class="mute">양식을 내려받아 작성한 뒤 종이로 선생님께 내요. 선생님이 받으면 '제출함'으로 바뀌어요.</p>${d?'':'<button class="btn sm" data-act="go" data-v="forms">서류양식 보러 가기</button>'}`:d?`<p>${esc(d.text)}</p>`:`<form data-task="${t.id}" class="subF">${t.type==='choice'?`${seg('o_'+t.id,t.opts,t.opts[0],{cls:'big'})}`:`<label for="a_${t.id}">${esc(t.q)}</label><textarea id="a_${t.id}" required></textarea>`}<button class="btn pri" style="margin-top:8px">제출하기</button></form>`}</div>`}).join('')}</div></div>`}
