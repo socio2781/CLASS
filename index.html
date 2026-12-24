@@ -109,6 +109,7 @@ main{max-width:720px;margin:0 auto;padding:4px 16px calc(var(--tabH) + var(--saf
 .ntc textarea{min-height:140px;font-size:18px}
 .ntc .btn.pri{width:100%;min-height:54px;font-size:17px}
 .ntc .ntl{margin-top:20px}
+.nth .btn{display:none}
 .ntc .ntl li{font-size:17px}
 .ntc .ntl li>span:first-child{flex:1 0 100%}
 .ntb{display:flex;align-items:center;gap:8px;width:100%}.ntb .mute{margin-right:auto}
@@ -321,6 +322,15 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
  main>.grid>:is(.ntc,.ntc~*){margin-bottom:12px}
  main:has(>.grid>.ntc)>:is(.oldbar,.hello,.card:has(#clsF)){order:-2}
  main>.grid>.ntc{order:-1}
+}
+/* 공지 칸 안에서는 올린 공지가 먼저, 공지 쓰기가 그 아래 */
+@media screen and (max-width:699px),screen and (orientation:landscape) and (max-width:759px) and (max-height:480px){
+ .ntc{display:flex;flex-direction:column}
+ .ntc .ntl{order:-1;margin:0 0 20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+ .ntc .ntl h3{font-size:22px;margin:0}
+ .nth{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+ .nth .btn{display:block}
+ #noticeF{scroll-margin-top:calc(var(--safeT) + 72px)}
 }
 
 /* ---- PC: 왼쪽 흰 메뉴 ---- */
@@ -710,7 +720,7 @@ function noticeLi(n){const k=String(n.at);
  if(NED===k)return `<li><form id="ntEF" data-id="${k}"><label for="ntE">공지 고치기</label><textarea id="ntE" required>${esc(n.text)}</textarea><p class="mute">학생 화면의 내용이 바뀌어요. 휴대폰 알림은 다시 가지 않아요.${n.ck?' 이미 확인한 학생은 확인한 것으로 남아요.':''}</p><div class="row"><button class="btn sm save">저장</button><button type="button" class="btn sm" data-act="nX">취소</button></div></form></li>`;
  return `<li><span>${esc(n.text)}</span><div class="ntb"><span class="mute">${dt(n.at)}</span><button type="button" class="btn sm" data-act="nEdit" data-id="${k}" aria-label="공지 수정: ${esc(n.text.slice(0,20))}">수정</button><button type="button" class="btn sm warn" data-act="nAsk" data-id="${k}" aria-label="공지 삭제: ${esc(n.text.slice(0,20))}">삭제</button></div>${NDEL===k?`<div class="sask" role="alert"><p><b>이 공지를 삭제할까요?</b><br>학생 화면에서도 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="nDel" data-id="${k}">삭제하기</button><button type="button" class="btn" data-act="nX">그만두기</button></div></div>`:readBox(n)}</li>`}
 function tHome(){const li=noticeLi,old=S.notices.slice(4),oldOpen=$('.ntl details')?.open||old.some(n=>[NED,NDEL].includes(String(n.at)));
- return `${hello('안녕하세요, 선생님')}${setupCard()}${kpis()}<div class="grid"><div class="card ntc"><form id="noticeF"><h2>공지 쓰기</h2><label for="nt">학생 화면 '오늘'에 올라가요</label><textarea id="nt" required placeholder="공지할 내용을 적어요">${esc($('#nt')?.value)}</textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],$('#npush')?.value||'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><div class="ntl"><h3>올린 공지 <span class="mute">${S.notices.length}개</span></h3>${S.notices.length?`<ul class="list">${S.notices.slice(0,4).map(li).join('')}</ul>`:'<p class="mute">아직 올린 공지가 없어요</p>'}${old.length?`<details ${oldOpen?'open':''}><summary>지난 공지 ${old.length}개 더 보기</summary><ul class="list">${old.map(li).join('')}</ul></details>`:''}</div></div>
+ return `${hello('안녕하세요, 선생님')}${setupCard()}${kpis()}<div class="grid"><div class="card ntc"><form id="noticeF"><h2>공지 쓰기</h2><label for="nt">학생 화면 '오늘'에 올라가요</label><textarea id="nt" required placeholder="공지할 내용을 적어요">${esc($('#nt')?.value)}</textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],$('#npush')?.value||'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><div class="ntl"><div class="nth"><h3>올린 공지 <span class="mute">${S.notices.length}개</span></h3><button type="button" class="btn sm" data-act="nGo">공지 쓰기</button></div>${S.notices.length?`<ul class="list">${S.notices.slice(0,4).map(li).join('')}</ul>`:'<p class="mute">아직 올린 공지가 없어요</p>'}${old.length?`<details ${oldOpen?'open':''}><summary>지난 공지 ${old.length}개 더 보기</summary><ul class="list">${old.map(li).join('')}</ul></details>`:''}</div></div>
  ${alertBox()}
  <div class="card"><h2>제출 현황</h2>${S.tasks.map(t=>`<div style="margin:12px 0"><button class="btn sm" style="width:100%;display:block;text-align:left;border:0;background:none;padding:0" data-act="task" data-id="${t.id}">${progress(t)}</button></div>`).join('')}${S.tasks.length?'':'<p class="mute">아직 만든 제출함이 없어요. \'제출\' 메뉴에서 만들어요.</p>'}<p class="mute">이 화면을 열어 두면 학생이 제출하거나 고칠 때마다 알림이 바로 올라와요.${DEMO?' 체험판에서는 가짜 학생이 가끔 제출해요.':''}</p></div>
  <div class="card"><h2>상담 신청 <span class="mute">${S.reqs.filter(r=>r.status==='대기').length}건 대기</span></h2>${S.reqs.filter(r=>r.status==='대기').map(r=>`<form class="reqF card" data-id="${r.id}" style="margin:10px 0;background:var(--bg)"><div class="row" style="justify-content:space-between"><button type="button" class="btn sm" data-act="card" data-id="${r.sid}">${esc(stuName(r.sid))}</button><span class="chip">${esc(r.type)}</span></div><p style="margin:8px 0">희망: <b>${wh(r.when)}</b></p>${r.note?`<p class="mute" style="margin:0">${esc(r.note)}</p>`:''}<details><summary>날짜·시간 바꾸기</summary><label for="rd_${r.id}_b">상담 날짜</label>${datePick('rd_'+r.id,r.when.slice(0,10),{min:1,wk:1,t:'상담 날짜'})}<label for="rt_${r.id}">시간</label>${quick('rt_'+r.id,LS('rqw'))}<input id="rt_${r.id}" value="${esc(r.when.slice(11))}" placeholder="예: 4시 40분"></details><label for="rm_${r.id}">학생에게 보낼 말 (선택)</label>${quick('rm_'+r.id,['진로상담실에서 봐요','교실에서 봐요','교무실로 오세요'])}<input id="rm_${r.id}" placeholder="위 버튼을 누르거나 직접 적어요"><div class="row" style="margin-top:8px"><button class="btn pri" name="d" value="확정">이 시간으로 확정</button><button class="btn warn" name="d" value="어려움">어려워요</button></div></form>`).join('')||'<p class="mute">새 신청이 없어요</p>'}</div>
@@ -1641,6 +1651,7 @@ document.addEventListener('click',e=>{
  if(a==='clsCur'){if(twice('한 번 더 누르면 바꿔요 (학생은 이 학급으로만 로그인해요)'))clsDo(()=>clsCur(+d.id));return}
  if(a==='clsAsk')CDEL=+d.id;
  else if(a==='clsAskX')CDEL=null;
+ else if(a==='nGo'){$('#nt').focus({preventScroll:true});$('#noticeF').scrollIntoView();return}
  else if(a==='nEdit'){NED=d.id;NDEL=null;setTimeout(()=>{const t=$('#ntE');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})}
  else if(a==='nAsk'){NDEL=d.id;NED=null}
  else if(a==='nX')NED=NDEL=null;
