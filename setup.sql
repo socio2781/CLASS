@@ -331,3 +331,109 @@ end $$;
 revoke all on function public.t_push_setkeys(text, text), public.t_push_get(int[]), public.t_push_drop(text[]), public.t_push_count() from anon, public;
 grant execute on function public.t_push_setkeys(text, text), public.t_push_get(int[]), public.t_push_drop(text[]), public.t_push_count() to authenticated;
 grant execute on function public.push_pub(), public.stu_push_sub(uuid, jsonb), public.stu_push_unsub(uuid, text) to anon, authenticated;
+
+------------------------------------------------------------------ 선생님 휴대폰 알림 — 2026-12-24 추가
+-- 학생이 내거나 고치면 알림을 켠 선생님 기기에 떠요. 홈페이지를 닫아 두어도 와요.
+-- inbox 에 새 줄이 생기면 데이터베이스가 Edge Function 'push' 를 부르고(pg_net, 무료), 그 함수가 휴대폰으로 보내요.
+do $$ begin
+  create extension if not exists pg_net with schema extensions;
+exception when others then raise warning '선생님 휴대폰 알림에 필요한 pg_net 을 켜지 못했어요: %', sqlerrm;
+end $$;
+
+create table if not exists public.t_push_subs (endpoint text primary key, uid uuid not null references public.teachers(uid) on delete cascade,
+  sub jsonb not null, created_at timestamptz default now(), last_at timestamptz default now());
+-- 데이터베이스와 push 함수만 아는 암호(저절로 만들어져요)와 함수 주소
+create table if not exists public.push_hook (id int primary key default 1 check (id = 1), url text not null,
+  secret text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''));
+insert into public.push_hook (id, url) values (1, 'https://xdfijhhpiwwjpsvshtcz.supabase.co/functions/v1/push') on conflict (id) do update set url = excluded.url;
+alter table public.t_push_subs enable row level security;
+alter table public.push_hook enable row level security;
+revoke all on public.t_push_subs, public.push_hook from anon, authenticated;
+
+-- 이미 들어와 있던 것은 '보냄'으로 두고, 새로 들어오는 것부터 보내요
+alter table public.inbox add column if not exists pushed boolean not null default true;
+alter table public.inbox alter column pushed set default false;
+
+create or replace function public.t_push_sub(p_sub jsonb) returns boolean language plpgsql security definer set search_path = public as $$
+declare ep text := p_sub->>'endpoint';
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  if ep is null or ep !~ '^https://' or length(ep) > 1000 or p_sub->'keys'->>'p256dh' is null or p_sub->'keys'->>'auth' is null
+     or length(p_sub::text) > 3000 then raise exception 'bad_sub'; end if;
+  insert into public.t_push_subs (endpoint, uid, sub) values (ep, auth.uid(), jsonb_build_object('endpoint', ep, 'keys', p_sub->'keys'))
+    on conflict (endpoint) do update set uid = excluded.uid, sub = excluded.sub, last_at = now();
+  delete from public.t_push_subs where endpoint in (select endpoint from public.t_push_subs where uid = auth.uid() order by last_at desc offset 10);
+  return true;
+end $$;
+
+create or replace function public.t_push_unsub(p_endpoint text) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  delete from public.t_push_subs where endpoint = p_endpoint;
+  return true;
+end $$;
+
+-- push 함수 부르기. 알림이 안 되더라도 학생의 제출은 꼭 저장되도록 오류는 넘겨요
+create or replace function public._push_call(p_test boolean) returns boolean language plpgsql security definer set search_path = public as $$
+declare h public.push_hook;
+begin
+  if not exists (select 1 from public.t_push_subs) then return false; end if;
+  select * into h from public.push_hook where id = 1;
+  perform net.http_post(url := h.url, body := jsonb_build_object('hook', h.secret, 'test', p_test), timeout_milliseconds := 10000);
+  return true;
+exception when others then
+  raise warning 'push: %', sqlerrm;
+  return false;
+end $$;
+
+create or replace function public._inbox_push() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  perform public._push_call(false);
+  return null;
+end $$;
+drop trigger if exists inbox_push on public.inbox;
+-- 양식 내려받기와 투표는 한꺼번에 많이 와서 보내지 않아요
+create trigger inbox_push after insert on public.inbox for each row when (new.kind not in ('down', 'ballot')) execute function public._inbox_push();
+
+create or replace function public.t_push_test() returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  return public._push_call(true);
+end $$;
+
+-- 아래 둘은 push 함수가 암호를 대고 불러요. 아직 안 보낸 것을 한 번만 꺼내 글로 만들어 줘요(이름·제목은 학급 자료에서 가져와요)
+create or replace function public.hook_push_get(p_secret text, p_test boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
+declare ids bigint[]; lines jsonb := '[]'::jsonb;
+begin
+  if not exists (select 1 from public.push_hook where secret = p_secret) then raise exception 'bad_secret'; end if;
+  if not p_test then
+    with q as (select id from public.inbox where not pushed and kind not in ('down', 'ballot') and at > now() - interval '1 day' order by id limit 200 for update skip locked),
+      u as (update public.inbox i set pushed = true from q where i.id = q.id returning i.id)
+      select array_agg(id) into ids from u;
+    if ids is null then return jsonb_build_object('lines', lines, 'subs', '[]'::jsonb); end if;
+    select coalesce(jsonb_agg(left(x.line, 120) order by x.id desc), '[]'::jsonb) into lines from (
+      select i.id, coalesce((select e->>'name' from jsonb_array_elements(c.doc->'stu') e where (e->>'id')::int = i.sid limit 1), i.sid::text) || ' 학생이 ' ||
+        case i.kind
+          when 'sub' then case when exists (select 1 from public.inbox b where b.cid = i.cid and b.sid = i.sid and b.kind = 'sub' and b.ref = i.ref and b.id < i.id) then '답을 고쳤어요' else '제출했어요' end
+            || coalesce(': ' || (select t->>'title' from jsonb_array_elements(c.doc->'tasks') t where t->>'id' = i.ref limit 1), '')
+          when 'info' then '내 정보를 고쳤어요'
+          when 'req' then '상담을 신청했어요'
+          when 'gconf' then case when i.payload->>'ok' = 'true' then '성적을 확인했어요' else '성적에 틀린 곳이 있다고 했어요' end
+          else '새로 보낸 것이 있어요' end as line
+      from public.inbox i join public.cls c on c.id = i.cid where i.id = any(ids)) x;
+  end if;
+  return jsonb_build_object('lines', lines, 'pub', (select pub from public.push_keys where id = 1), 'priv', (select priv from public.push_keys where id = 1),
+    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.t_push_subs), '[]'::jsonb));
+end $$;
+
+create or replace function public.hook_push_drop(p_secret text, p_endpoints text[]) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.push_hook where secret = p_secret) then raise exception 'bad_secret'; end if;
+  delete from public.t_push_subs where endpoint = any(p_endpoints);
+end $$;
+
+revoke all on function public._push_call(boolean), public._inbox_push() from public, anon, authenticated;
+revoke all on function public.t_push_sub(jsonb), public.t_push_unsub(text), public.t_push_test() from anon, public;
+grant execute on function public.t_push_sub(jsonb), public.t_push_unsub(text), public.t_push_test() to authenticated;
+revoke all on function public.hook_push_get(text, boolean), public.hook_push_drop(text, text[]) from public;
+grant execute on function public.hook_push_get(text, boolean), public.hook_push_drop(text, text[]) to anon, authenticated;

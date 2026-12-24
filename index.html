@@ -180,6 +180,7 @@ textarea{min-height:96px;resize:vertical}
 .fi .ntgo:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:8px}
 .fi .ntgo>span{display:block}.fi .ntw{font-size:14px;margin-top:2px}.fi .btn{flex:none;align-self:center}
 .alh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}.alh h2{margin:0}
+.tpush{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:14px;margin-top:12px}.tpush>div:first-child{flex:1 1 200px}.tpush b,.tpush .mute{display:block}.tpush .mute{font-size:14px}.card .tpush .btn:not(.pri){background:var(--panel)}
 .fi div{flex:1}.fi b{display:block;font-weight:600;font-size:15px;line-height:1.45}.fi span.mute{font-size:13px}
 .stu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
 .sti{display:flex;flex-direction:column;border-radius:16px;background:var(--soft);overflow:hidden}
@@ -535,8 +536,8 @@ function evNote(e){const p=e.payload||{},sid=+e.sid,nm=stuName(sid)+' 학생이 
  return p.msg?{...o,text:String(p.msg).slice(0,200)}:null}
 function notify(text,o){if(!DEMO&&me&&me.role==='s')return;ntAdd({at:Date.now(),text,...o});save();if(me&&me.role==='t')toast(text)}
 /* 알림 칸. all=알림 화면(전부), 아니면 첫 화면(확인 안 한 것 먼저) */
-function alertBox(all){const U=S.notifs.filter(n=>n.nw),R=S.notifs.filter(n=>!n.nw),L=all?U.concat(R):U.slice(0,6).concat(R.slice(0,Math.max(0,4-U.length)));
- return `<div class="card" id="alBox" data-all="${all?1:''}"><div class="alh"><h2>학생이 쓰고 고친 것 ${U.length?`<span class="chip no">확인 안 함 ${U.length}건</span>`:''}</h2>${U.length?'<button type="button" class="btn sm" data-act="ntAll">모두 확인했어요</button>':''}</div>${U.length?'':`<p class="mute" style="margin:0 0 4px">${S.notifs.length?'새로 들어온 것을 모두 확인했어요':'학생이 제출하거나 내용을 고치면 여기에 떠요'}</p>`}<ul class="list feed">${L.map(n=>`<li class="fi ${n.nw?'nw':''}"><button type="button" class="ntgo" data-act="ntGo" data-id="${esc(n.id)}"><b>${esc(n.text)}</b>${n.what?`<span class="ntw">${esc(n.what)}</span>`:''}<span class="mute">${NTL[n.k]?NTL[n.k]+' · ':''}${dt(n.at)}</span></button>${n.nw?`<button type="button" class="btn sm" data-act="ntOk" data-id="${esc(n.id)}" aria-label="확인: ${esc(n.text)}">확인</button>`:''}</li>`).join('')}</ul>${!all&&S.notifs.length>L.length?`<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="go" data-v="alerts">${U.length>6?`확인 안 한 ${U.length}건 모두 보기`:'지난 알림까지 모두 보기'}</button>`:''}</div>`}
+function alertBox(all){refreshPush();const U=S.notifs.filter(n=>n.nw),R=S.notifs.filter(n=>!n.nw),L=all?U.concat(R):U.slice(0,6).concat(R.slice(0,Math.max(0,4-U.length)));
+ return `<div class="card" id="alBox" data-all="${all?1:''}"><div class="alh"><h2>학생이 쓰고 고친 것 ${U.length?`<span class="chip no">확인 안 함 ${U.length}건</span>`:''}</h2>${U.length?'<button type="button" class="btn sm" data-act="ntAll">모두 확인했어요</button>':''}</div>${U.length?'':`<p class="mute" style="margin:0 0 4px">${S.notifs.length?'새로 들어온 것을 모두 확인했어요':'학생이 제출하거나 내용을 고치면 여기에 떠요'}</p>`}<ul class="list feed">${L.map(n=>`<li class="fi ${n.nw?'nw':''}"><button type="button" class="ntgo" data-act="ntGo" data-id="${esc(n.id)}"><b>${esc(n.text)}</b>${n.what?`<span class="ntw">${esc(n.what)}</span>`:''}<span class="mute">${NTL[n.k]?NTL[n.k]+' · ':''}${dt(n.at)}</span></button>${n.nw?`<button type="button" class="btn sm" data-act="ntOk" data-id="${esc(n.id)}" aria-label="확인: ${esc(n.text)}">확인</button>`:''}</li>`).join('')}</ul>${!all&&S.notifs.length>L.length?`<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="go" data-v="alerts">${U.length>6?`확인 안 한 ${U.length}건 모두 보기`:'지난 알림까지 모두 보기'}</button>`:''}${tPushCard(all)}</div>`}
 /* 글을 쓰는 중이라 화면을 새로 그릴 수 없을 때는 종 숫자와 알림 칸만 바꿔요 */
 function ntPaint(){hdr();const b=$('#alBox');if(b)b.outerHTML=alertBox(!!b.dataset.all)}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hide'),4200)}
@@ -1405,20 +1406,29 @@ async function pushSub(){const r=await navigator.serviceWorker.getRegistration()
 async function pushState(){if(DEMO)return 'demo';if(isIOS&&!isApp())return 'install';if(!pushOk()||!onReal)return 'no';if(Notification.permission==='denied')return 'denied';try{const x=await pushSub();return x&&Notification.permission==='granted'?'on':'off'}catch(_){return 'off'}}
 /* 휴대폰이 알림 주소를 바꾸면 앱을 열지 않아도 sw.js 가 새 주소를 서버에 알려 줄 수 있게 로그인 표를 넘겨 둬요 */
 function swAuth(){try{if(DEMO||!('caches' in window))return;caches.open('uriban-auth').then(c=>me&&me.role==='s'&&TOK?c.put('auth',new Response(JSON.stringify({tok:TOK,url:CFG.url,key:CFG.key}))):c.delete('auth')).catch(()=>{})}catch(_){}}
+/* 선생님 쪽 저장·지우기는 로그인한 선생님 이름으로, 학생은 로그인 표로 */
+const isT=()=>!!me&&me.role==='t';
+const pushSave=x=>isT()?sb.rpc('t_push_sub',{p_sub:x.toJSON()}):sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()});
+const pushDrop=x=>isT()?sb.rpc('t_push_unsub',{p_endpoint:x.endpoint}):sb.rpc('stu_push_unsub',{p_token:TOK,p_endpoint:x.endpoint});
+/* 선생님 기기에서 학생 알림 받기. 첫 화면에서는 켤 수 있을 때만, 알림 화면에서는 늘 보여요 */
+function tPushCard(all){const P=PST||'no',m={demo:['체험판에서는 휴대폰 알림이 오지 않아요','실제 주소에서 켤 수 있어요'],install:['휴대폰 알림을 받으려면 홈 화면에 추가해 주세요','아이폰·아이패드는 홈 화면에 추가한 앱에서만 받을 수 있어요 (iOS 16.4 이상)'],no:['이 기기에서는 휴대폰 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 추가한 앱에서 열어 주세요'],denied:['알림이 막혀 있어요','기기 설정 → 알림에서 우리반(또는 쓰는 브라우저)을 허용한 뒤 다시 눌러 주세요'],on:['이 기기로 학생 알림을 받고 있어요','홈페이지를 닫아 두어도 학생이 쓰거나 고치면 떠요'],off:['홈페이지를 닫아 두어도 알림 받기','학생이 쓰거나 고치면 이 기기에 바로 떠요']}[P];
+ if(!all&&['on','no','demo'].includes(P))return '<div id="pushCard" data-t="" hidden></div>';
+ return `<div class="tpush" id="pushCard" data-t="${all?1:''}"><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div><div class="row">${P==='install'?'<button type="button" class="btn pri sm" data-act="install">방법 보기</button>':P==='on'?'<button type="button" class="btn sm" data-act="pushTest">시험 알림 보내기</button><button type="button" class="btn sm" data-act="pushOff">끄기</button>':P==='off'||P==='denied'?'<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>':''}</div></div>`}
+async function pushTest(){try{const {data,error}=await sb.rpc('t_push_test');if(error)throw error;toast(data?'시험 알림을 보냈어요. 1분 안에 안 오면 push 함수를 새 코드로 다시 올렸는지 확인해 주세요':'보내지 못했어요. 알림을 껐다가 다시 켜고, 그래도 안 되면 setup.sql 을 다시 실행해 주세요')}catch(_){toast('시험 알림을 보내지 못했어요. setup.sql 을 다시 실행했는지 확인해 주세요')}}
 async function refreshPush(){const p=await pushState();
- if(p==='on'&&!PSYNC&&me&&me.role==='s'){PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}try{const x=await pushSub();if(x)await sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()})}catch(_){}}
- if(p!==PST){PST=p;const el=document.getElementById('pushCard');if(el)el.outerHTML=pushCard()}}
+ if(p==='on'&&!PSYNC&&me){PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}try{const x=await pushSub();if(x)await pushSave(x)}catch(_){}}
+ if(p!==PST){PST=p;const el=document.getElementById('pushCard');if(el)el.outerHTML=isT()?tPushCard(!!el.dataset.t):pushCard()}}
 function pushCard(){const P=PST||'off',m={demo:['체험판에서는 휴대폰 알림이 오지 않아요','실제 주소에서 켤 수 있어요'],install:['공지 알림을 받으려면 홈 화면에 추가해 주세요','아이폰·아이패드는 홈 화면에 추가한 우리반 앱에서만 알림을 받을 수 있어요 (iOS 16.4 이상)'],no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 추가한 앱에서 열어 주세요'],denied:['알림이 막혀 있어요','휴대폰 설정 → 알림에서 우리반(또는 쓰는 브라우저)을 허용한 뒤 다시 눌러 주세요'],on:['공지 알림이 켜져 있어요','선생님이 공지를 올리면 휴대폰에 바로 떠요'],off:['공지 알림 받기','선생님이 공지를 올리면 휴대폰에 바로 알려 줘요']}[P];
  const btn=P==='install'?`<button type="button" class="btn pri sm" data-act="install">방법 보기</button>`:P==='on'?`<button type="button" class="btn sm" data-act="pushOff">끄기</button>`:P==='off'||P==='denied'?`<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>`:'';
  return `<div class="card inst" id="pushCard"><span class="inst-i" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICO.bell}</svg></span><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div>${btn}</div>`}
 async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요');PST=null;refreshPush();return}
-  const {data:pub,error:e1}=await sb.rpc('push_pub');if(e1||!pub){toast('선생님이 알림 준비를 아직 마치지 않았어요. 나중에 다시 눌러 주세요');return}
+  const {data:pub,error:e1}=await sb.rpc('push_pub');if(e1||!pub){toast(isT()?'알림 설정이 아직이에요. README의 휴대폰 알림 설정을 해 주세요':'선생님이 알림 준비를 아직 마치지 않았어요. 나중에 다시 눌러 주세요');return}
   const reg=await navigator.serviceWorker.ready;let x=await reg.pushManager.getSubscription();
   if(x&&x.options&&x.options.applicationServerKey&&bytesB64u(x.options.applicationServerKey)!==pub){await x.unsubscribe();x=null}
   if(!x)x=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(pub)});
-  const {error}=await sb.rpc('stu_push_sub',{p_token:TOK,p_sub:x.toJSON()});if(error)throw error;PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
-  toast('알림을 켰어요. 공지가 올라오면 휴대폰에 떠요')}catch(e){toast('알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요')}PST=null;refreshPush()}
-async function pushOff(quiet){try{if(DEMO||!pushOk())return;const x=await pushSub();if(x){try{await sb.rpc('stu_push_unsub',{p_token:TOK,p_endpoint:x.endpoint})}catch(_){}await x.unsubscribe()}}catch(_){}PSYNC=false;if(!quiet){toast('알림을 껐어요');PST=null;refreshPush()}}
+  const {error}=await pushSave(x);if(error){if(isT()&&(error.code==='PGRST202'||/could not find the function/i.test(error.message||''))){await x.unsubscribe();toast('데이터베이스 설정이 한 번 더 필요해요. 새 setup.sql 을 Supabase에서 실행한 뒤 다시 눌러 주세요');PST=null;refreshPush();return}throw error}PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
+  toast(isT()?'알림을 켰어요. 학생이 쓰거나 고치면 이 기기에 떠요':'알림을 켰어요. 공지가 올라오면 휴대폰에 떠요')}catch(e){toast('알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요')}PST=null;refreshPush()}
+async function pushOff(quiet){try{if(DEMO||!pushOk())return;const x=await pushSub();if(x){try{await pushDrop(x)}catch(_){}await x.unsubscribe()}}catch(_){}PSYNC=false;if(!quiet){toast('알림을 껐어요');PST=null;refreshPush()}}
 async function pushKeys(){if(DEMO)return;try{const {data,error}=await sb.rpc('push_pub');if(error)return;if(!data){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const pub=bytesB64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv=(await crypto.subtle.exportKey('jwk',kp.privateKey)).d;await sb.rpc('t_push_setkeys',{p_pub:pub,p_priv:priv})}await pushCnt()}catch(_){}}
 async function pushCnt(){const {data,error}=await sb.rpc('t_push_count');if(error)return;const was=PCNT;PCNT=data;if(was!==PCNT&&me&&me.role==='t'&&view==='home'&&!typing()){const y=scrollY;render();scrollTo(0,y)}}
 async function sendPush(text,o={}){if(CID!==CUR){toast(o.sids?'휴대폰 알림은 올해 학급에서만 보낼 수 있어요':'공지를 올렸어요. 올해 학급이 아니라서 휴대폰 알림은 보내지 않았어요');return}if(DEMO){toast('공지를 올렸어요. 휴대폰 알림은 실제 버전에서 가요');return}
@@ -1434,7 +1444,7 @@ async function boot(){if(DEMO){render();return}
  $('#main').innerHTML='<div class="card login"><p class="mute">불러오는 중이에요…</p></div>';
  try{await loadSB();sb=supabase.createClient(CFG.url,CFG.key);
   const {data:{session}}=await sb.auth.getSession();
-  if(session){const {data:ok}=await sb.rpc('claim_teacher');if(ok){await tStart();me={role:'t'};view='home';startLive()}else await sb.auth.signOut()}
+  if(session){const {data:ok}=await sb.rpc('claim_teacher');if(ok){await tStart();me={role:'t'};view='home';if(new URLSearchParams(location.search).has('alerts')){view='alerts';history.replaceState(null,'',location.pathname)}startLive()}else await sb.auth.signOut()}
   else{TOK=localStorage.getItem('class-tok');if(TOK){try{await sLoad();view='home'}catch(e){if(!CLOSED){if(!/no_session/.test(e&&e.message||''))throw e;TOK=null;localStorage.removeItem('class-tok');swAuth()}}}}
  }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 다시 시도해 주세요. 로그인은 그대로 남아 있어요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p><button class="btn pri" style="margin-top:8px" onclick="location.reload()">다시 시도</button></div>';return}
  BOOTING=false;render()}
@@ -1475,9 +1485,10 @@ document.addEventListener('click',e=>{
  if(a==='install'){doInstall();return}
  if(a==='pushOn'){pushOn();return}
  if(a==='pushOff'){pushOff();return}
+ if(a==='pushTest'){pushTest();return}
  if(a==='clsOpen'){clsDo(()=>openCls(+d.id),'학급을 열지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return}
  if(a==='clsDel'){clsDo(()=>clsDel(+d.id));return}
- if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
+ if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await pushOff(1);await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
  const twice=msg=>{if(b.dataset.ok==='1')return true;b.dataset.ok='1';b.textContent=msg;return false};
  if(a==='clsCur'){if(twice('한 번 더 누르면 바꿔요 (학생은 이 학급으로만 로그인해요)'))clsDo(()=>clsCur(+d.id));return}
  if(a==='clsAsk')CDEL=+d.id;
