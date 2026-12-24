@@ -642,37 +642,43 @@ let IP=null,INST=false,instT=0;
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const UA=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isSam=/SamsungBrowser/.test(UA),isAnd=/Android/.test(UA),onReal=/github\.io$/.test(location.hostname);
 const isKakao=/KAKAOTALK/i.test(UA),inApp=isKakao||/; wv\)|NAVER\(|Instagram|FBAN|FBAV|\bLine\//i.test(UA),canPrompt='onbeforeinstallprompt' in window;
+/* 안드로이드에서는 알림까지 잘 되게 꼭 크롬으로 설치해요. 삼성 인터넷·카카오톡·네이버 등에서 누르면 크롬을 열어 넘겨요 */
+const notChrome=isAnd&&(inApp||!/Chrome\//.test(UA)||/SamsungBrowser|EdgA|OPR\/|Whale|Firefox|DuckDuckGo|Vivaldi|YaBrowser|UCBrowser|MiuiBrowser/i.test(UA));
 const INST_URL='https://socio2781.github.io/CLASS/?install';
-const toChrome=()=>{location.href=isKakao?'kakaotalk://web/openExternal?url='+encodeURIComponent(INST_URL):'intent://'+INST_URL.slice(8)+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(INST_URL)+';end'};
+/* 크롬이 없으면 브라우저가 fallback 주소(…&nochrome)를 열어 줘요. 그것도 안 되는 앱이면 화면이 그대로 남으니 3초 뒤에 직접 안내해요 */
+const toChrome=()=>{location.href='intent://'+INST_URL.slice(8)+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(INST_URL+'&nochrome')+';end';
+ clearTimeout(instT);instT=setTimeout(()=>{if(document.hidden)return;instSheet('nochrome');if(isKakao)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(INST_URL)},3000)};
+addEventListener('visibilitychange',()=>{if(document.hidden&&notChrome)instClose()});
 /* 쓰던 내용이 지워지지 않게 화면 전체가 아니라 설치 칸만 다시 그려요 */
 function instRedraw(){const el=document.getElementById('instLogin');if(el)el.outerHTML=instCard(!me);if(me)hdr()}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;INST=false;instRedraw();
- if($('#instSheet')){if($('#instSheet').dataset.s==='wait'&&navigator.userActivation&&navigator.userActivation.isActive)doInstall();else instSheet('ready')}});
+ if($('#instSheet')){if($('#instSheet').dataset.s==='wait'&&navigator.userActivation&&navigator.userActivation.isActive)doInstall(true);else if(!notChrome||$('#instSheet').dataset.s==='wait')instSheet('ready',true)}});
 addEventListener('appinstalled',()=>{IP=null;INST=true;instClose();toast('앱으로 설치했어요. 홈 화면의 초록 칠판 아이콘으로 열어요');instRedraw()});
-if(onReal&&!isApp()&&navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a.length&&!IP){INST=true;instClose();instRedraw()}}).catch(()=>{});
-function instCard(force){if(isApp()||INST||(!force&&S.instHide))return '';return `<div class="card inst" id="instLogin"><span class="inst-i" aria-hidden="true"><img src="icon-192.png" alt="" width="44" height="44" onerror="this.remove()"></span><div><b>우리반을 앱으로 설치하기</b><span class="mute">${isIOS?'홈 화면에 아이콘을 만들면 앱처럼 바로 열려요':'버튼 한 번이면 홈 화면에 아이콘이 생겨요'}</span></div><button type="button" class="btn pri sm" data-act="install">${isIOS?'방법 보기':'설치'}</button>${force?'':`<button type="button" class="ib sm" data-act="instHide" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>`}
+if(onReal&&!isApp()&&!notChrome&&navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a.length&&!IP){INST=true;instClose();instRedraw()}}).catch(()=>{});
+function instCard(force){if(isApp()||INST||(!force&&S.instHide))return '';return `<div class="card inst" id="instLogin"><span class="inst-i" aria-hidden="true"><img src="icon-192.png" alt="" width="44" height="44" onerror="this.remove()"></span><div><b>우리반을 앱으로 설치하기</b><span class="mute">${isIOS?'홈 화면에 아이콘을 만들면 앱처럼 바로 열려요':notChrome?'누르면 크롬이 열리고, 거기서 설치해요':'버튼 한 번이면 홈 화면에 아이콘이 생겨요'}</span></div><button type="button" class="btn pri sm" data-act="install">${isIOS?'방법 보기':'설치'}</button>${force?'':`<button type="button" class="ib sm" data-act="instHide" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</div>`}
 function instClose(){clearTimeout(instT);const x=$('#instSheet');if(x)x.remove()}
-/* ready 설치 단추, wait 준비 중, fail 설치 창이 안 올 때, guide 단추로 설치할 수 없는 기기(아이폰, 설치를 지원하지 않는 PC 브라우저) */
-function instSheet(s){instClose();
+/* ready 설치 단추(here: 크롬이 없어 지금 브라우저로 설치), wait 준비 중, nochrome 크롬이 안 열릴 때, fail 설치 창이 안 올 때, guide 단추로 설치할 수 없는 기기(아이폰, 설치를 지원하지 않는 PC 브라우저) */
+function instSheet(s,here){instClose();
  const steps=isIOS?[['사파리로 열어요','카카오톡 같은 앱 안에서 열었다면 먼저 사파리로 열어 주세요.'],['공유 버튼(네모에 위 화살표)을 눌러요','안 보이면 점 세 개(⋯)를 먼저 눌러요.'],['\'홈 화면에 추가\'를 누르고, 오른쪽 위 \'추가\'를 눌러요','']]:[['크롬이나 엣지로 이 주소를 열어요','socio2781.github.io/CLASS'],['\'설치\' 버튼을 눌러요','']];
  const go=l=>`<button type="button" class="btn pri" style="width:100%" data-act="install">${l}</button>`,no=l=>`<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="instClose">${l}</button>`;
- const [h,p,b]={ready:['우리반을 앱으로 설치하기','버튼을 누르고, 이어서 뜨는 창에서 \'설치\'를 눌러 주세요.',go('설치하기')+no('나중에')],
+ const [h,p,b]={ready:['우리반을 앱으로 설치하기',notChrome&&!here?'버튼을 누르면 크롬이 열려요. 크롬에서 \'설치하기\'를 한 번 더 눌러 주세요.':'버튼을 누르고, 이어서 뜨는 창에서 \'설치\'를 눌러 주세요.',(here?go('설치하기').replace('"install"','"instHere"'):go(notChrome?'크롬으로 설치하기':'설치하기'))+no('나중에')],
+  nochrome:['크롬이 열리지 않았나요?','크롬이 없는 휴대폰이면 크롬을 먼저 받아 주세요. 받은 뒤 여기로 돌아와 설치를 다시 누르면 돼요.','<a class="btn pri" style="width:100%;text-align:center;text-decoration:none;box-sizing:border-box" href="https://play.google.com/store/apps/details?id=com.android.chrome" target="_blank" rel="noopener">크롬 받기</a>'+(canPrompt&&!inApp?'<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="instHere">크롬 없이 설치하기</button>':'')+no('닫기')],
   wait:['설치를 준비하고 있어요','길어야 30초쯤 걸려요. 이 화면을 그대로 두면 설치 버튼이 켜져요.','<button type="button" class="btn pri" style="width:100%;opacity:.5" disabled>준비 중…</button>'+no('그만두기')],
-  fail:['설치 창이 열리지 않았어요','이미 설치했다면 홈 화면의 초록 칠판 아이콘으로 열면 돼요. 아직이라면 아래 버튼을 눌러 주세요.',`<button type="button" class="btn pri" style="width:100%" data-act="instRetry">${isSam?'크롬으로 열어 설치하기':'다시 해 보기'}</button>`+no('닫기')],
+  fail:['설치 창이 열리지 않았어요','이미 설치했다면 홈 화면의 초록 칠판 아이콘으로 열면 돼요. 아직이라면 아래 버튼을 눌러 주세요.',`<button type="button" class="btn pri" style="width:100%" data-act="instRetry">다시 해 보기</button>`+no('닫기')],
   guide:['앱으로 설치하는 방법',isIOS?'아이폰·아이패드는 버튼 하나로 설치할 수 없게 되어 있어요. 한 번만 하면 돼요.':'지금 쓰는 브라우저에서는 설치할 수 없어요.',`<ol class="steps">${steps.map(([a,c])=>`<li><b>${a}</b>${c?`<span class="mute">${c}</span>`:''}</li>`).join('')}</ol><button type="button" class="btn pri" style="width:100%" data-act="instClose">알겠어요</button>`]}[s];
  document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="instSheet" data-s="${s}" role="dialog" aria-modal="true" aria-labelledby="instT"><div class="sheet-in"><h2 id="instT">${h}</h2><p class="mute" role="status" style="margin-bottom:16px">${p}</p>${b}</div></div>`);
  $('#instSheet .btn:not([disabled])').focus();
  if(s==='wait')instT=setTimeout(()=>instSheet('fail'),40000)}
-async function doInstall(){
+async function doInstall(here){
+ if(notChrome&&!here){instClose();toChrome();return}
  if(IP){const p=IP;IP=null;instClose();try{p.prompt();const r=await p.userChoice;if(r.outcome==='accepted')toast('설치하고 있어요. 잠시 뒤 홈 화면에 아이콘이 생겨요')}catch(_){instSheet('fail')}return}
  if(isIOS){instSheet('guide');return}
- if(isAnd&&(inApp||!canPrompt)){toChrome();return}
  if(!onReal){window.open(INST_URL,'_blank','noopener');return}
  /* 새 크롬·엣지(지금은 PC)는 기다리지 않고 바로 설치 창을 열 수 있어요 */
  if('install' in navigator){try{await navigator.install();instClose();return}catch(e){if(e&&e.name==='AbortError'){instClose();return}if(IP){instSheet('ready');return}}}
  instSheet(canPrompt?'wait':'guide')}
-/* 설치용 주소(…/CLASS/?install)로 들어오면 설치 단추를 바로 띄워요 */
-if(new URLSearchParams(location.search).has('install')){history.replaceState(null,'',location.pathname);if(!isApp())setTimeout(()=>{if(!INST&&!$('#instSheet'))instSheet(isIOS?'guide':'ready')},300)}
+/* 설치용 주소(…/CLASS/?install, 크롬이 없으면 &nochrome)로 들어오면 설치 단추를 바로 띄워요 */
+if(new URLSearchParams(location.search).has('install')){const nc=notChrome&&new URLSearchParams(location.search).has('nochrome');history.replaceState(null,'',location.pathname);if(!isApp()||nc)setTimeout(()=>{if(!INST&&!$('#instSheet'))instSheet(isIOS?'guide':nc?'nochrome':'ready')},300)}
 function hello(t,noInst){const d=new Date();return `<div class="hello"><div><p class="mute" style="margin:0">${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</p><h2>${t}</h2></div></div>${noInst?'':instCard()}`}
 function kpis(){const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),tot=S.tasks.length*S.stu.length,got=S.tasks.reduce((a,t)=>a+Object.keys(S.subs[t.id]).length,0),miss=S.stu.filter(s=>S.tasks.some(t=>!S.subs[t.id][s.id])).length,pend=S.reqs.filter(r=>r.status==='대기').length,un=unread(),tn=S.notifs.filter(n=>n.at>=t0).length,L=S.lastImp;
  const K=[['제출률',`${tot?Math.round(got/tot*100):0}%`,`제출함 ${S.tasks.length}개 합계`,'submit','','submit'],['미제출 학생',`${miss}명`,'하나라도 안 낸 학생','students',miss?'alert':'','students'],['상담 신청 대기',`${pend}건`,pend?'확정해 주세요':'모두 처리했어요','home',pend?'alert':'','cal'],['확인 안 한 알림',`${un}건`,`오늘 들어온 것 ${tn}건`,'alerts',un?'alert':'','bell'],['성적 확인',L?`${L.ok.length}/${L.ids.length}`:'-',L?L.label:'올린 성적 없음','grades','good','check']];
@@ -1615,7 +1621,8 @@ document.addEventListener('click',e=>{
  else if(a==='rosSave'){const add=[];ROS.forEach(r=>{const x=byId(r.id);if(x){x.name=r.name;if(r.sex)x.sex=r.sex}else{S.stu.push(newStu(r.id,r.name,r.sex));add.push(r.id)}});S.stu.sort((x,y)=>x.id-y.id);S.seats=null;S.clean=null;ROS=null;save();if(add.length){issuePw(add);return}toast('명단을 고쳤어요')}
 
  if(a==='instClose'){instClose();return}
- if(a==='instRetry'){if(isSam)toChrome();else location.href=location.pathname+'?install';return}
+ if(a==='instHere'){doInstall(true);return}
+ if(a==='instRetry'){location.href=location.pathname+'?install'+(notChrome?'&nochrome':'');return}
  if(a==='instHide'){S.instHide=1;save();toast('위쪽 다운로드 아이콘으로 언제든 설치할 수 있어요')}
  if(a==='svOpen'){view='survey';sel=null;if(!S.svd)S.svd=svNew('apply');save();render();scrollTo(0,0);return}
  if(a==='svTpl'){S.svd=svNew(d.k);save();toast('서식을 불러왔어요. 질문을 고쳐서 쓰면 돼요')}
