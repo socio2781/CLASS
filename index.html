@@ -1468,16 +1468,20 @@ async function pushTest(){try{const {data,error}=await sb.rpc('t_push_test');if(
 function pstBtn(){const on=PST==='on';return `<button type="button" class="pst ${on?'on':''}" data-act="pst" ${PST?'':'style="visibility:hidden"'} aria-label="휴대폰 알림 ${on?'켜짐':'꺼짐'}" title="휴대폰 알림 ${on?'켜짐':'꺼짐'}"><span>알림</span><i aria-hidden="true"></i>${on?'켜짐':'꺼짐'}</button>`}
 function pstClose(){const x=$('#pstSheet');if(x)x.remove()}
 function pstTap(){if(PST==='off')pushOn();else if(PST==='install')doInstall();else pstSheet()}
+/* 이 화면을 연 브라우저와 상태. 막힌 창 아래에 보여서 캡처만으로 원인을 알 수 있게 해요 */
+const pstEnv=()=>{const v=(isSam?/SamsungBrowser\/([\d.]+)/:/Chrome\/(\d+)/).exec(UA);return [isIOS?'아이폰':isAnd?'안드로이드':'PC',(isSam?'삼성 인터넷':/EdgA?\//.test(UA)?'엣지':/Firefox/.test(UA)?'파이어폭스':v?'크롬':'')+(v?' '+v[1]:''),isApp()?'앱':'브라우저',pushOk()?Notification.permission:'지원 안 함'].filter(Boolean).join(' · ')};
 /* k 없으면 지금 상태 설명. 켜는 동안에는 wait 진행 중, ask 허용 창 기다림, nope 허용하지 않음, fail 실패(d.why 이유, d.code 문의용 정보) */
 function pstSheet(k,d={}){pstClose();
- const how=isIOS?['휴대폰 설정 앱 → 알림 → 우리반을 열어요','\'알림 허용\'을 켜요']:isAnd?isApp()?['홈 화면의 우리반 아이콘을 길게 눌러 \'앱 정보\'(ⓘ)를 열어요','알림을 눌러 \'허용\'으로 켜요. 알림이 안 보이면 휴대폰 설정 → 애플리케이션 → 크롬(또는 설치한 브라우저) → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러 \'권한\'을 열어요','알림을 \'허용\'으로 바꿔요. 안 보이면 휴대폰 설정 → 애플리케이션 → 쓰는 브라우저 → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러요','알림을 \'허용\'으로 바꿔요'];
- const guide=`<ol class="steps" style="margin:0 0 10px">${[...how,'여기로 돌아와 아래 버튼을 눌러요'].map(x=>`<li>${x}</li>`).join('')}</ol>`,again=l=>`<button type="button" class="btn pri" data-act="pushOn">${l}</button>`;
+ const how=isIOS?['휴대폰 설정 앱 → 알림 → 우리반을 열어요','\'알림 허용\'을 켜요']:isSam?['화면 맨 위를 아래로 쓸어내려, 삼성 인터넷이 보낸 알림 허용 요청이 있으면 눌러서 허용해요','삼성 인터넷 앱 → 메뉴(≡) → 설정 → 사이트 및 다운로드 → 사이트 알림을 켜요. 오른쪽 위 점 세 개 → \'허용 또는 차단된 사이트\'에서 socio2781.github.io 도 켜요','휴대폰 설정 → 애플리케이션 → 삼성 인터넷 → 알림을 켜요']:isAnd?isApp()?['홈 화면의 우리반 아이콘을 길게 눌러 \'앱 정보\'(ⓘ)를 열어요','알림을 눌러 \'허용\'으로 켜요. 알림이 안 보이면 휴대폰 설정 → 애플리케이션 → 크롬(또는 설치한 브라우저) → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러 \'권한\'을 열어요','알림을 \'허용\'으로 바꿔요. 안 보이면 휴대폰 설정 → 애플리케이션 → 쓰는 브라우저 → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러요','알림을 \'허용\'으로 바꿔요'];
+ const guide=`<ol class="steps" style="margin:0 0 10px">${[...how,'여기로 돌아와 아래 버튼을 눌러요'].map(x=>`<li>${x}</li>`).join('')}</ol>`,again=l=>`<button type="button" class="btn pri" data-act="pushOn">${l}</button>${isSam?'<button type="button" class="btn" data-act="pstChrome">크롬으로 다시 설치하기</button>':''}`,
+  sam=isSam?` 크롬이 아니라 '삼성 인터넷'으로 열린 화면이라 크롬의 알림 설정은 소용이 없어요.`:'';
+ if(['ask','nope','denied','fail'].includes(k||PST)&&!d.code)d={...d,code:pstEnv()};
  const [h,p,b]={wait:['알림을 켜고 있어요','잠시만 기다려 주세요. 허용할지 묻는 창이 뜨면 \'허용\'을 눌러 주세요.',''],
-  ask:['허용 창이 떴나요?','창이 보이면 \'허용\'을 눌러 주세요. 안 보이면 휴대폰이 창을 막은 것이라 아래처럼 직접 켜야 해요.',guide+again('다시 켜 보기')],
-  nope:['아직 허용되지 않았어요','허용 창에서 \'허용\'을 눌러야 켜져요. 창이 안 떴다면 아래처럼 직접 켜 주세요.',guide+again('다시 켜 보기')],
+  ask:['허용 창이 떴나요?','창이 보이면 \'허용\'을 눌러 주세요. 안 보이면 휴대폰이 창을 막은 것이라 아래처럼 직접 켜야 해요.'+sam,guide+again('다시 켜 보기')],
+  nope:['아직 허용되지 않았어요','허용 창에서 \'허용\'을 눌러야 켜져요. 창이 안 떴다면 아래처럼 직접 켜 주세요.'+sam,guide+again('다시 켜 보기')],
   fail:['알림을 켜지 못했어요',esc(d.why||''),again('다시 켜 보기')],
   on:['알림이 켜져 있어요',(isT()?'학생이 쓰거나 고치면 이 기기에 떠요.':'선생님이 공지를 올리면 이 기기에 떠요.')+' 켜져 있는데도 안 오면 방해금지 모드인지 확인해 주세요.',(isT()?'<button type="button" class="btn pri" data-act="pushTest">시험 알림 보내기</button>':'')+'<button type="button" class="btn" data-act="pushOff">알림 끄기</button>'],
-  denied:['알림이 막혀 있어요','전에 \'차단\'을 눌렀거나 기기 설정에서 꺼 둔 상태예요. 홈페이지가 대신 풀 수 없어서 직접 한 번 바꿔야 해요.',guide+again('알림 켜기')],
+  denied:['알림이 막혀 있어요','전에 \'차단\'을 눌렀거나 기기 설정에서 꺼 둔 상태예요. 홈페이지가 대신 풀 수 없어서 직접 한 번 바꿔야 해요.'+sam,guide+again('알림 켜기')],
   demo:['체험판에서는 알림이 오지 않아요','실제 주소에서 로그인하면 켤 수 있어요.',''],
   no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 설치한 우리반 앱에서 열어 주세요.','']}[k||PST||'no'];
  document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="pstSheet" role="dialog" aria-modal="true" aria-labelledby="pstT"><div class="sheet-in"><h2 id="pstT">${h}</h2><p class="mute" role="status" style="margin-bottom:16px">${p}</p><div style="display:grid;gap:8px">${b}<button type="button" class="btn" data-act="pstClose">닫기</button></div>${d.code?`<p class="mute" style="margin:14px 0 0;font-size:12px">계속 안 되면 이 화면을 찍어 보여 주세요: ${esc(d.code)}</p>`:''}</div></div>`);
@@ -1497,7 +1501,7 @@ function askPerm(slow){return new Promise(ok=>{let t,h;const end=v=>{clearInterv
  try{const q=Notification.requestPermission(end);if(q&&q.then)q.then(end,()=>end(Notification.permission))}catch(_){end(Notification.permission)}})}
 async function swReady(){const sw=navigator.serviceWorker;let r=await sw.getRegistration();if(!r||!r.active)r=await sw.register('sw.js');return r.active?r:sw.ready}
 async function pushOn(){const my=++PON,live=()=>my===PON;let step='허용',x=null;
- const fail=(why,e)=>{if(!live())return;pstSheet('fail',{why,code:[isIOS?'아이폰':isAnd?'안드로이드':'PC',isSam?'삼성 인터넷':'',isApp()?'앱':'브라우저',step,Notification.permission,e&&(e.code||e.name),e&&String(e.message||'').slice(0,80)].filter(Boolean).join(' · ')});PST=null;refreshPush()};
+ const fail=(why,e)=>{if(!live())return;pstSheet('fail',{why,code:[pstEnv(),step,e&&(e.code||e.name),e&&String(e.message||'').slice(0,80)].filter(Boolean).join(' · ')});PST=null;refreshPush()};
  if(!pushOk()){pstSheet('no');return}
  pstSheet('wait');
  try{const perm=await askPerm(()=>{if(live()&&$('#pstSheet'))pstSheet('ask')});if(!live())return;
@@ -1581,6 +1585,7 @@ document.addEventListener('click',e=>{
  if(me&&view==='survey')svSync();if(me&&me.role==='s')Object.keys(AD).forEach(adSync);
  if(a==='install'){doInstall();return}
  if(a==='pst'){pstTap();return}
+ if(a==='pstChrome'){pstClose();toChrome();return}
  if(a==='pstClose'||a.startsWith('push'))pstClose();if(a==='pstClose')return;
  if(a==='pushOn'){pushOn();return}
  if(a==='pushOff'){pushOff();return}
