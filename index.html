@@ -71,6 +71,12 @@ svg{display:block}
 .ib:active{background:var(--soft)}
 .ib svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bell{position:relative}
+/* 오른쪽 위 알림 켜짐·꺼짐 표시. PC에서는 본문 오른쪽 위(.pstw)에 보여요 */
+.pst{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:4px 4px 4px 0;padding:0 12px;border:0;border-radius:99px;background:var(--panel);color:var(--mute2);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;position:relative}
+.pst::after{content:'';position:absolute;inset:-4px 0}
+.pst i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--mute);flex:none}
+.pst.on{background:var(--hi);color:var(--hiink)}.pst.on i{background:var(--brand);box-shadow:none}
+.pstw{display:none}
 .badge{position:absolute;top:4px;right:2px;background:var(--brick);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:0 6px;line-height:18px}
 .av{width:56px;height:56px;border-radius:50%;background:var(--hi);color:var(--hiink);display:grid;place-items:center;font-size:22px;font-weight:800;flex:none}
 .av.sm{width:34px;height:34px;font-size:14px}
@@ -320,6 +326,7 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
  .me div{display:block}
  main{max-width:1320px;padding:28px 40px 56px}
  .pagehead h2,.hello h2{font-size:28px}
+ .acts .pst{display:none}main{position:relative}.pstw{display:block;position:absolute;top:calc(28px + var(--safeT));right:40px;z-index:2}.pstw .pst{margin:0;min-height:40px;font-size:14px;padding:0 16px}main:has(>.oldbar) .pstw{position:static;text-align:right;margin-bottom:10px}
  .card{margin-bottom:16px}
  .grid{gap:16px;margin-bottom:16px}
  .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:16px}
@@ -366,6 +373,9 @@ button,.btn,a,label,summary,select{touch-action:manipulation}
  .me{display:none}
  .top{padding-left:16px;padding-right:8px}
  .toprow{gap:8px}.toprow .acts{gap:0}.brand h1,.clsb{white-space:nowrap}
+ .toprow:has(.demo):has(.acts>:nth-child(5)) .logo{display:none}
+ .acts .pst{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;gap:0 3px;padding:0 7px;margin:4px 2px 4px 0;font-size:11.5px;line-height:1.25;border-radius:12px}
+ .pst span{grid-column:1/-1;text-align:center}.pst i{width:7px;height:7px;align-self:center}
 }
 @media(max-width:350px){.brand .logo{display:none}.kpi{padding:14px}.card{padding:18px 16px}}
 /* 태블릿: 숫자 카드 5개를 한 줄에 */
@@ -400,7 +410,7 @@ button,.btn,a,label,summary,select{touch-action:manipulation}
  .toast{bottom:calc(16px + var(--safeB))}
  .sted>.row,.ced>.row{bottom:0}.sted,.ced,.vsec{scroll-margin-top:8px}
 }
-@media print{body{padding:0!important;background:#fff;color:#000}.top,.tabs,.toast,.pagehead,.hello,.oldbar,.btn{display:none!important}main{padding:0;max-width:none}.card{padding:0;border-radius:0}body.printing main>*:not(:has(.printme)):not(.printme){display:none!important}body.printing .printme~*,body.printing .printme:not(.prall) .card:not(.printme),.prall details:not(.grd){display:none}.prall .card{margin-bottom:16px}.prall .grid,.prall .gpair{display:block}.prall .fig,.prall tr{break-inside:avoid}.tt td.el,.tt th.today{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{body{padding:0!important;background:#fff;color:#000}.pstw,.top,.tabs,.toast,.pagehead,.hello,.oldbar,.btn{display:none!important}main{padding:0;max-width:none}.card{padding:0;border-radius:0}body.printing main>*:not(:has(.printme)):not(.printme){display:none!important}body.printing .printme~*,body.printing .printme:not(.prall) .card:not(.printme),.prall details:not(.grd){display:none}.prall .card{margin-bottom:16px}.prall .grid,.prall .gpair{display:block}.prall .fig,.prall tr{break-inside:avoid}.tt td.el,.tt th.today{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .fhid{position:absolute;width:1px;height:1px;opacity:0}
 .grs,.grd{border-top:1px solid var(--line);padding:2px 0}.grs>summary,.grd>summary{padding:10px 0;cursor:pointer}.grs>.grd{margin-left:14px}.grt td{vertical-align:top}.grt td:first-child{min-width:84px;word-break:keep-all}.grt th{white-space:nowrap}@media(max-width:600px){.grs>.grd{margin-left:0}.grt th,.grt td{padding-left:4px;padding-right:4px}}.grt .mute{font-size:12px}
 </style>
@@ -546,7 +556,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hid
 
 /* ---------- 화면 틀 ---------- */
 const TT=[['월','국어','수학','A','영어','B','체육','C'],['화','영어','A','국어','B','수학','C','창체'],['수','수학','국어','영어','C','A','B','동아리'],['목','B','영어','수학','국어','C','A','진로'],['금','A','C','국어','수학','영어','B','자율']];
-function hdr(){const t=me.role==='t',nm=t?'담임 선생님':byId(me.id).name;$('#who').innerHTML=`<div class="me"><span class="av sm" aria-hidden="true">${esc(t?'담':nm[0])}</span><div><b>${esc(nm)}</b><small>${t?esc(clsName())+' 담임':me.id+' · 학생'}</small></div></div><div class="acts">${t?`<button class="ib bell" data-act="go" data-v="alerts" aria-label="알림${unread()?` 확인 안 함 ${unread()}건`:''}" title="알림"><svg viewBox="0 0 24 24">${ICO.bell}</svg>${unread()?`<span class="badge">${unread()>99?'99+':unread()}</span>`:''}</button><button class="ib" data-act="go" data-v="settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24">${ICO.gear}</svg></button>`:''}${isApp()||INST?'':`<button class="ib" data-act="install" aria-label="앱으로 설치" title="앱으로 설치"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>`}<button class="ib" data-act="logout" aria-label="나가기" title="나가기"><svg viewBox="0 0 24 24">${ICO.out}</svg></button></div>`}
+function hdr(){const t=me.role==='t',nm=t?'담임 선생님':byId(me.id).name;$('#who').innerHTML=`<div class="me"><span class="av sm" aria-hidden="true">${esc(t?'담':nm[0])}</span><div><b>${esc(nm)}</b><small>${t?esc(clsName())+' 담임':me.id+' · 학생'}</small></div></div><div class="acts">${MUST?'':pstBtn()}${t?`<button class="ib bell" data-act="go" data-v="alerts" aria-label="알림${unread()?` 확인 안 함 ${unread()}건`:''}" title="알림"><svg viewBox="0 0 24 24">${ICO.bell}</svg>${unread()?`<span class="badge">${unread()>99?'99+':unread()}</span>`:''}</button><button class="ib" data-act="go" data-v="settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24">${ICO.gear}</svg></button>`:''}${isApp()||INST?'':`<button class="ib" data-act="install" aria-label="앱으로 설치" title="앱으로 설치"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>`}<button class="ib" data-act="logout" aria-label="나가기" title="나가기"><svg viewBox="0 0 24 24">${ICO.out}</svg></button></div>`}
 function render(){
  const who=$('#who'),tabs=$('#tabs');
  brandBar();if(BOOTING)return;
@@ -556,7 +566,7 @@ function render(){
  const T=me.role==='t'?[['home','오늘'],['students','학생'],['grades','성적'],['submit','제출'],['tools','학급 도구']]:[['home','오늘'],['me','내 정보'],['grades','성적'],['time','시간표'],['submit','제출'],['forms','서류양식'],['vote','투표']];
  tabs.innerHTML=T.map(([k,l])=>`<button class="${view===k||((view==='card'||view==='special')&&k==='students')||(view==='slips'&&k==='students')||(view==='survey'&&k==='submit')||(view==='grade'&&k==='grades')||((view==='pw'||view==='special')&&k==='me')?'on':''}" data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg><span>${l}</span></button>`).join('');
  const V=me.role==='t'?{home:tHome,alerts:()=>alertBox(true),students:tStudents,card:()=>cardView(sel,true),grades:tGrades,grade:tGrade,submit:tSubmit,tools:tTools,settings:tSettings,classes:tClasses,survey:tSurvey,slips:slipsView,special:adView}:{home:sHome,me:()=>cardView(me.id,false),grades:sGrades,time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,forms:sForms,vote:sVote,pw:()=>pwView(false),special:adView};
- const PT={alerts:'알림',special:'특별전형 대학 찾기',classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',grade:'학생별 성적',submit:'제출',forms:'서류양식',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
+ const PT={alerts:'알림',special:'특별전형 대학 찾기',classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',grade:'학생별 성적',submit:'제출',forms:'서류양식',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=`<div class="pstw">${pstBtn()}</div>`+oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
  requestAnimationFrame(draw);
 }
 /* 맨 위 이름과 브라우저 탭 제목("2026학년도 3-1"). 이 기기에서 마지막으로 연 올해 학급을 기억해 두고, 불러오는 동안과 로그인 화면에도 보여 줘요 */
@@ -1451,13 +1461,25 @@ function tPushCard(all){const P=PST||'no',m={demo:['체험판에서는 휴대폰
  if(!all&&['on','no','demo'].includes(P))return '<div id="pushCard" data-t="" hidden></div>';
  return `<div class="tpush" id="pushCard" data-t="${all?1:''}"><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div><div class="row">${P==='install'?'<button type="button" class="btn pri sm" data-act="install">방법 보기</button>':P==='on'?'<button type="button" class="btn sm" data-act="pushTest">시험 알림 보내기</button><button type="button" class="btn sm" data-act="pushOff">끄기</button>':P==='off'||P==='denied'?'<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>':''}</div></div>`}
 async function pushTest(){try{const {data,error}=await sb.rpc('t_push_test');if(error)throw error;toast(data?'시험 알림을 보냈어요. 1분 안에 안 오면 push 함수를 새 코드로 다시 올렸는지 확인해 주세요':'보내지 못했어요. 알림을 껐다가 다시 켜고, 그래도 안 되면 setup.sql 을 다시 실행해 주세요')}catch(_){toast('시험 알림을 보내지 못했어요. setup.sql 을 다시 실행했는지 확인해 주세요')}}
+/* 오른쪽 위 표시: 이 기기의 실제 상태(허용 여부와 등록)를 그대로 보여 줘요. 꺼짐을 누르면 바로 켜고, 켜짐이나 막힘을 누르면 설명 창이 떠요 */
+function pstBtn(){const on=PST==='on';return `<button type="button" class="pst ${on?'on':''}" data-act="pst" ${PST?'':'style="visibility:hidden"'} aria-label="휴대폰 알림 ${on?'켜짐':'꺼짐'}" title="휴대폰 알림 ${on?'켜짐':'꺼짐'}"><span>알림</span><i aria-hidden="true"></i>${on?'켜짐':'꺼짐'}</button>`}
+function pstClose(){const x=$('#pstSheet');if(x)x.remove()}
+function pstTap(){if(PST==='off')pushOn();else if(PST==='install')doInstall();else pstSheet()}
+function pstSheet(){pstClose();
+ const how=isIOS?['휴대폰 설정 앱 → 알림 → 우리반을 열어요','\'알림 허용\'을 켜요']:isAnd?isApp()?['홈 화면의 우리반 아이콘을 길게 눌러 \'앱 정보\'를 열어요','알림을 눌러 켜요']:['주소창 왼쪽의 아이콘을 눌러 \'권한\'을 열어요','알림을 \'허용\'으로 바꿔요. 안 보이면 휴대폰 설정 → 애플리케이션 → 쓰는 브라우저 → 알림을 켜요']:['주소창 왼쪽의 아이콘을 눌러요','알림을 \'허용\'으로 바꿔요'];
+ const [h,p,b]={on:['알림이 켜져 있어요',(isT()?'학생이 쓰거나 고치면 이 기기에 떠요.':'선생님이 공지를 올리면 이 기기에 떠요.')+' 켜져 있는데도 안 오면 방해금지 모드인지 확인해 주세요.',(isT()?'<button type="button" class="btn pri" data-act="pushTest">시험 알림 보내기</button>':'')+'<button type="button" class="btn" data-act="pushOff">알림 끄기</button>'],
+  denied:['알림이 막혀 있어요','전에 \'차단\'을 눌렀거나 기기 설정에서 꺼 둔 상태예요. 홈페이지가 대신 풀 수 없어서 직접 한 번 바꿔야 해요.',`<ol class="steps" style="margin:0 0 10px">${[...how,'여기로 돌아와 아래 버튼을 눌러요'].map(x=>`<li>${x}</li>`).join('')}</ol><button type="button" class="btn pri" data-act="pushOn">알림 켜기</button>`],
+  demo:['체험판에서는 알림이 오지 않아요','실제 주소에서 로그인하면 켤 수 있어요.',''],
+  no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 설치한 우리반 앱에서 열어 주세요.','']}[PST||'no'];
+ document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="pstSheet" role="dialog" aria-modal="true" aria-labelledby="pstT"><div class="sheet-in"><h2 id="pstT">${h}</h2><p class="mute" style="margin-bottom:16px">${p}</p><div style="display:grid;gap:8px">${b}<button type="button" class="btn" data-act="pstClose">닫기</button></div></div></div>`);
+ $('#pstSheet .btn').focus()}
 async function refreshPush(){const p=await pushState();
  if(p==='on'&&!PSYNC&&me){PSYNC=true;swAuth();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}try{const x=await pushSub();if(x)await pushSave(x)}catch(_){}}
- if(p!==PST){PST=p;const el=document.getElementById('pushCard');if(el)el.outerHTML=isT()?tPushCard(!!el.dataset.t):pushCard()}}
+ if(p!==PST){PST=p;document.querySelectorAll('.pst').forEach(x=>x.outerHTML=pstBtn());const el=document.getElementById('pushCard');if(el)el.outerHTML=isT()?tPushCard(!!el.dataset.t):pushCard()}}
 function pushCard(){const P=PST||'off',m={demo:['체험판에서는 휴대폰 알림이 오지 않아요','실제 주소에서 켤 수 있어요'],install:['공지 알림을 받으려면 홈 화면에 추가해 주세요','아이폰·아이패드는 홈 화면에 추가한 우리반 앱에서만 알림을 받을 수 있어요 (iOS 16.4 이상)'],no:['이 화면에서는 알림을 받을 수 없어요','휴대폰의 크롬·삼성 인터넷이나 홈 화면에 추가한 앱에서 열어 주세요'],denied:['알림이 막혀 있어요','휴대폰 설정 → 알림에서 우리반(또는 쓰는 브라우저)을 허용한 뒤 다시 눌러 주세요'],on:['공지 알림이 켜져 있어요','선생님이 공지를 올리면 휴대폰에 바로 떠요'],off:['공지 알림 받기','선생님이 공지를 올리면 휴대폰에 바로 알려 줘요']}[P];
  const btn=P==='install'?`<button type="button" class="btn pri sm" data-act="install">방법 보기</button>`:P==='on'?`<button type="button" class="btn sm" data-act="pushOff">끄기</button>`:P==='off'||P==='denied'?`<button type="button" class="btn pri sm" data-act="pushOn">알림 켜기</button>`:'';
  return `<div class="card inst" id="pushCard"><span class="inst-i" aria-hidden="true"><svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${ICO.bell}</svg></span><div><b>${m[0]}</b><span class="mute">${m[1]}</span></div>${btn}</div>`}
-async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('알림을 허용해야 받을 수 있어요');PST=null;refreshPush();return}
+async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){PST=null;await refreshPush();if(PST==='denied')pstSheet();else toast('알림을 허용해야 받을 수 있어요');return}
   const {data:pub,error:e1}=await sb.rpc('push_pub');if(e1||!pub){toast(isT()?'알림 설정이 아직이에요. README의 휴대폰 알림 설정을 해 주세요':'선생님이 알림 준비를 아직 마치지 않았어요. 나중에 다시 눌러 주세요');return}
   const reg=await navigator.serviceWorker.ready;let x=await reg.pushManager.getSubscription();
   if(x&&x.options&&x.options.applicationServerKey&&bytesB64u(x.options.applicationServerKey)!==pub){await x.unsubscribe();x=null}
@@ -1486,6 +1508,8 @@ async function boot(){if(DEMO){render();return}
  }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 다시 시도해 주세요. 로그인은 그대로 남아 있어요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p><button class="btn pri" style="margin-top:8px" onclick="location.reload()">다시 시도</button></div>';return}
  BOOTING=false;render()}
 document.addEventListener('visibilitychange',()=>{if(DEMO||!me)return;if(document.hidden){if(me.role==='t'&&dirty){clearTimeout(saveT);flush()}return}
+ /* 휴대폰 설정에서 알림을 바꾸고 돌아오면 표시도 바로 바뀌게 */
+ refreshPush();
  if(me.role==='t')pullNew();
  if(me.role==='s'&&!typing())sLoad().then(()=>render()).catch(()=>{if(CLOSED)render()})});
 function realLoginView(){return `<div class="login card"><h2>로그인</h2>${CLOSED?'<p class="lock">전에 로그인한 학급은 지난 학급이라 닫혔어요. 올해 학번으로 로그인해 주세요.</p>':''}${seg('lrole',[['s','학생'],['t','선생님']],'s',{cls:'big'})}
@@ -1517,15 +1541,18 @@ document.addEventListener('click',e=>{
  if(DP){const x=e.target.closest('[data-dpx]'),n=e.target.closest('[data-dpn]');if(x)dpClose(x.dataset.dpx);else if(n)dpSet(dayAfter(+n.dataset.dpn));else if(e.target.id==='dpSheet')dpClose('close');return}
  const sb=e.target.closest('.seg [data-sv]');if(sb){const g=sb.closest('[data-for]'),h=document.getElementById(g.dataset.for),o1=sb.closest('[data-one]');if(o1)o1.querySelectorAll('.on').forEach(b=>{if(b!==sb){b.classList.remove('on');b.setAttribute('aria-pressed',false)}});if(g.dataset.multi)sb.classList.toggle('on');else g.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b===sb);b.setAttribute('aria-pressed',b===sb)});sb.setAttribute('aria-pressed',sb.classList.contains('on'));h.value=g.dataset.multi?[...g.querySelectorAll('.on')].map(b=>b.dataset.sv).join('|'):sb.dataset.sv;applyWhen();if(h.dataset.k==='fam'||h.dataset.k==='elig')adLive();return}
  const fb=e.target.closest('[data-fill]');if(fb){const t=document.getElementById(fb.dataset.fill);t.value=(t.tagName==='TEXTAREA'&&t.value?t.value.trimEnd()+' ':'')+fb.dataset.txt;t.dispatchEvent(new Event('input',{bubbles:true}));return}
+ if(e.target.id==='pstSheet'){pstClose();return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
  if(me&&view==='survey')svSync();if(me&&me.role==='s')Object.keys(AD).forEach(adSync);
  if(a==='install'){doInstall();return}
+ if(a==='pst'){pstTap();return}
+ if(a==='pstClose'||a.startsWith('push'))pstClose();if(a==='pstClose')return;
  if(a==='pushOn'){pushOn();return}
  if(a==='pushOff'){pushOff();return}
  if(a==='pushTest'){pushTest();return}
  if(a==='clsOpen'){clsDo(()=>openCls(+d.id),'학급을 열지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return}
  if(a==='clsDel'){clsDo(()=>clsDel(+d.id));return}
- if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await pushOff(1);await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
+ if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await pushOff(1);await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;PST=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
  const twice=msg=>{if(b.dataset.ok==='1')return true;b.dataset.ok='1';b.textContent=msg;return false};
  if(a==='clsCur'){if(twice('한 번 더 누르면 바꿔요 (학생은 이 학급으로만 로그인해요)'))clsDo(()=>clsCur(+d.id));return}
  if(a==='clsAsk')CDEL=+d.id;
