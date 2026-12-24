@@ -113,6 +113,10 @@ main{max-width:720px;margin:0 auto;padding:4px 16px calc(var(--tabH) + var(--saf
 .ntc .ntl li>span:first-child{flex:1 0 100%}
 .ntb{display:flex;align-items:center;gap:8px;width:100%}.ntb .mute{margin-right:auto}
 .ntc .ntl .sask{width:100%;margin:0;font-size:15px}
+/* 공지마다 확인하지 않은 학생 */
+.nrd{width:100%;font-size:15px}.nrd .nrb{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:var(--soft);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nrd .nrb.no{background:var(--brickSoft);color:var(--brick)}.nrd .nrb .mute{color:inherit}
+.nrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:8px}.nrs .btn{min-width:0;padding:0 6px;white-space:nowrap}
 #ntEF{width:100%}#ntEF label{margin-top:0}#ntEF .save{background:var(--brand);color:var(--onb)}
 .ntc .ntl li>span:first-child{overflow-wrap:anywhere;white-space:pre-line}
 @media(min-width:760px){.ntc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;padding:26px}.ntc .ntl{margin:0;padding-left:32px;border-left:1px solid var(--line)}}
@@ -466,6 +470,7 @@ function makeState(){
  const st=makeStudents(),now=Date.now(),H=36e5;
  const subs={s1:{},s2:{},s3:{}};
  st.forEach((s,i)=>{if(i%10<7)subs.s1[s.id]={at:now-(i+1)*H*1.7,text:`${s.dream}이(가) 되고 싶어요. 관련 활동을 더 해 보고 싶습니다.`};if(i%2===0)subs.s2[s.id]={at:now-(i+2)*H,text:i%4?'참여':'불참'};if(i%3===0)subs.s3[s.id]={at:now-(i+3)*H*2,text:'종이 서류 받음'}});
+ subs['n:'+(now-2*H)]={};st.forEach((s,i)=>{if(i%5&&i%7!==1)subs['n:'+(now-2*H)][s.id]={at:now-(i+1)*2e5}});
  const ballots={};st.forEach((s,i)=>{if(i<22)ballots[s.id]=[0,1,2,0,1,0,2][i%7]});
  return {
   stu:st,
@@ -478,7 +483,7 @@ function makeState(){
   forms:[{id:'f1',title:'현장체험학습 신청서',kind:'한글',due:'2026-12-11',link:'https://drive.google.com/',down:[20301,20303,20304,20306,20309,20310,20312,20313,20315,20316,20319,20321]},
    {id:'f2',title:'개인정보 수집·이용 동의서',kind:'PDF',due:'2026-12-18',link:'https://drive.google.com/',down:[20302,20307]},
    {id:'f3',title:'방과후학교 신청서',kind:'한글',due:'',link:'https://drive.google.com/',down:[]}],
-  notices:[{at:now-2*H,text:'다음 주 월요일 2교시 모의고사 성적표 배부. 확인 후 서명해서 수요일까지 제출.'},{at:now-26*H,text:'12월 11일(금) 기말 청소. 청소 도구 각자 확인.'}],
+  notices:[{at:now-2*H,ck:1,text:'다음 주 월요일 2교시 모의고사 성적표 배부. 확인 후 서명해서 수요일까지 제출.'},{at:now-26*H,text:'12월 11일(금) 기말 청소. 청소 도구 각자 확인.'}],
   vote:{title:'2학기 반장 선거',cands:[st[6].name,st[13].name,st[21].name],anon:true,open:true,ballots},
   notifs:[{at:now-9*60e3,text:`${st[20].id} ${st[20].name} 학생이 제출했습니다: 진로 희망 조사`},{at:now-34*60e3,text:`${st[8].id} ${st[8].name} 학생이 모의고사 성적을 입력했습니다`},{at:now-80*60e3,text:`${st[2].id} ${st[2].name} 학생이 현장체험학습 신청서 양식을 내려받았습니다`}],
   unread:2,
@@ -683,9 +688,18 @@ function hello(t,noInst){const d=new Date();return `<div class="hello"><div><p c
 function kpis(){const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),tot=S.tasks.length*S.stu.length,got=S.tasks.reduce((a,t)=>a+Object.keys(S.subs[t.id]).length,0),miss=S.stu.filter(s=>S.tasks.some(t=>!S.subs[t.id][s.id])).length,pend=S.reqs.filter(r=>r.status==='대기').length,un=unread(),tn=S.notifs.filter(n=>n.at>=t0).length,L=S.lastImp;
  const K=[['제출률',`${tot?Math.round(got/tot*100):0}%`,`제출함 ${S.tasks.length}개 합계`,'submit','','submit'],['미제출 학생',`${miss}명`,'하나라도 안 낸 학생','students',miss?'alert':'','students'],['상담 신청 대기',`${pend}건`,pend?'확정해 주세요':'모두 처리했어요','home',pend?'alert':'','cal'],['확인 안 한 알림',`${un}건`,`오늘 들어온 것 ${tn}건`,'alerts',un?'alert':'','bell'],['성적 확인',L?`${L.ok.length}/${L.ids.length}`:'-',L?L.label:'올린 성적 없음','grades','good','check']];
  return `<div class="kpis">${K.map(([l,v,sub,go,c,ic])=>`<button class="kpi ${c}" data-act="go" data-v="${go}"><span class="ki" aria-hidden="true"><svg viewBox="0 0 24 24">${ICO[ic]}</svg></span><small>${l}</small><b>${esc(v)}</b><span>${esc(sub)}</span></button>`).join('')}</div>`}
+/* 공지 확인: 학생이 '확인했어요'를 누른 기록은 S.subs['n:'+공지 시각] 에 둬요. subs 는 서버가 학생마다 자기 것만 내려 줘서
+   다른 학생이 확인했는지는 학생에게 가지 않아요. ck 가 있는 공지(이 기능이 생긴 뒤 올린 것)만 확인을 받아요 */
+const nKey=n=>'n:'+n.at,nRead=(n,sid)=>(S.subs[nKey(n)]||{})[sid];
+/* 가장 새 공지는 이름을 펼쳐 두고, 나머지는 눌러서 펼쳐요. NOP=선생님이 직접 펴거나 접은 공지 */
+let NOP={};
+function readBox(n){if(!n.ck||!S.stu.length)return '';const k=String(n.at),miss=S.stu.filter(s=>!nRead(n,s.id)).sort((a,b)=>a.id-b.id),got=S.stu.length-miss.length;
+ if(!miss.length)return `<div class="nrd"><span class="chip hot">${got}명 모두 확인했어요</span></div>`;
+ const op=NOP[k]??n===S.notices[0];
+ return `<div class="nrd"><button type="button" class="nrb no" data-act="nWho" data-id="${k}" data-op="${op?1:''}" aria-expanded="${op}"><b>확인하지 않은 학생 ${miss.length}명</b><span class="mute">${got}/${S.stu.length}명 확인 · ${op?'접기':'이름 보기'}</span></button>${op?`<div class="nrs">${miss.map(s=>`<button type="button" class="btn sm" data-act="card" data-id="${s.id}" aria-label="${esc(stuName(s.id))} 학생 카드 열기">${s.id%100} ${esc(s.name)}</button>`).join('')}</div>`:''}</div>`}
 function noticeLi(n){const k=String(n.at);
- if(NED===k)return `<li><form id="ntEF" data-id="${k}"><label for="ntE">공지 고치기</label><textarea id="ntE" required>${esc(n.text)}</textarea><p class="mute">학생 화면의 내용이 바뀌어요. 휴대폰 알림은 다시 가지 않아요.</p><div class="row"><button class="btn sm save">저장</button><button type="button" class="btn sm" data-act="nX">취소</button></div></form></li>`;
- return `<li><span>${esc(n.text)}</span><div class="ntb"><span class="mute">${dt(n.at)}</span><button type="button" class="btn sm" data-act="nEdit" data-id="${k}" aria-label="공지 수정: ${esc(n.text.slice(0,20))}">수정</button><button type="button" class="btn sm warn" data-act="nAsk" data-id="${k}" aria-label="공지 삭제: ${esc(n.text.slice(0,20))}">삭제</button></div>${NDEL===k?`<div class="sask" role="alert"><p><b>이 공지를 삭제할까요?</b><br>학생 화면에서도 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="nDel" data-id="${k}">삭제하기</button><button type="button" class="btn" data-act="nX">그만두기</button></div></div>`:''}</li>`}
+ if(NED===k)return `<li><form id="ntEF" data-id="${k}"><label for="ntE">공지 고치기</label><textarea id="ntE" required>${esc(n.text)}</textarea><p class="mute">학생 화면의 내용이 바뀌어요. 휴대폰 알림은 다시 가지 않아요.${n.ck?' 이미 확인한 학생은 확인한 것으로 남아요.':''}</p><div class="row"><button class="btn sm save">저장</button><button type="button" class="btn sm" data-act="nX">취소</button></div></form></li>`;
+ return `<li><span>${esc(n.text)}</span><div class="ntb"><span class="mute">${dt(n.at)}</span><button type="button" class="btn sm" data-act="nEdit" data-id="${k}" aria-label="공지 수정: ${esc(n.text.slice(0,20))}">수정</button><button type="button" class="btn sm warn" data-act="nAsk" data-id="${k}" aria-label="공지 삭제: ${esc(n.text.slice(0,20))}">삭제</button></div>${NDEL===k?`<div class="sask" role="alert"><p><b>이 공지를 삭제할까요?</b><br>학생 화면에서도 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="nDel" data-id="${k}">삭제하기</button><button type="button" class="btn" data-act="nX">그만두기</button></div></div>`:readBox(n)}</li>`}
 function tHome(){const li=noticeLi,old=S.notices.slice(4),oldOpen=$('.ntl details')?.open||old.some(n=>[NED,NDEL].includes(String(n.at)));
  return `${hello('안녕하세요, 선생님')}${setupCard()}${kpis()}<div class="grid"><div class="card ntc"><form id="noticeF"><h2>공지 쓰기</h2><label for="nt">학생 화면 '오늘'에 올라가요</label><textarea id="nt" required placeholder="공지할 내용을 적어요">${esc($('#nt')?.value)}</textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],$('#npush')?.value||'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><div class="ntl"><h3>올린 공지 <span class="mute">${S.notices.length}개</span></h3>${S.notices.length?`<ul class="list">${S.notices.slice(0,4).map(li).join('')}</ul>`:'<p class="mute">아직 올린 공지가 없어요</p>'}${old.length?`<details ${oldOpen?'open':''}><summary>지난 공지 ${old.length}개 더 보기</summary><ul class="list">${old.map(li).join('')}</ul></details>`:''}</div></div>
  ${alertBox()}
@@ -1337,8 +1351,10 @@ function svCopy(t){const {A,B,hasAp}=svTable(t),tsv=(hasAp?B:A).map(r=>r.map(c=>
  try{navigator.clipboard.writeText(tsv).then(()=>toast(`${hasAp?'지원 내역':'학생별 답'} 표를 복사했어요. 엑셀이나 다른 프로그램에 붙여 넣으세요`),()=>toast('복사가 막혀 있어요. 실제 주소에서는 돼요'))}catch(_){toast('복사가 막혀 있어요. 실제 주소에서는 돼요')}}
 
 /* ---------- 학생 화면 ---------- */
-function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id]),nl=a=>a.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span></li>`).join('');
- refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요',1)}<div class="grid shome"><div class="stk"><div class="card"><h2>공지</h2><ul class="list">${nl(S.notices.slice(0,3))||'<li class="mute">아직 공지가 없어요</li>'}</ul>${S.notices.length>3?`<details style="margin-top:8px"><summary>지난 공지 ${S.notices.length-3}개 더 보기</summary><ul class="list">${nl(S.notices.slice(3))}</ul></details>`:''}</div>
+function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id]),need=n=>n.ck&&!nRead(n,s.id),nl=a=>a.map(n=>`<li><span>${esc(n.text)}</span><span class="mute">${dt(n.at)}</span>${!n.ck?'':need(n)?`<button type="button" class="btn pri" style="width:100%" data-act="nSeen" data-id="${n.at}" aria-label="공지 확인했어요: ${esc(n.text.slice(0,20))}">확인했어요</button>`:'<span class="chip hot">확인함</span>'}</li>`).join(''),
+  /* 최근 3개와, 오래됐어도 아직 확인하지 않은 공지는 접지 않고 보여 줘요 */
+  top=S.notices.filter((n,i)=>i<3||need(n)),rest=S.notices.filter(n=>!top.includes(n));
+ refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요',1)}<div class="grid shome"><div class="stk"><div class="card"><h2>공지</h2><ul class="list">${nl(top)||'<li class="mute">아직 공지가 없어요</li>'}</ul>${rest.length?`<details style="margin-top:8px"><summary>지난 공지 ${rest.length}개 더 보기</summary><ul class="list">${nl(rest)}</ul></details>`:''}</div>
  <div class="card"><h2>내야 할 것 ${todo.length}개</h2><ul class="list">${todo.map(t=>`<li><b>${esc(t.title)}</b><span class="mute">마감 ${md(t.due)}</span><button class="btn sm pri" data-act="go" data-v="submit">제출하러 가기</button></li>`).join('')||'<li class="mute">모두 냈어요</li>'}</ul></div></div>
  <div class="stk"><div class="card">${ttView(s,true)}</div>${S.gNew&&S.gNew[s.id]?`<div class="card"><h2>새 성적이 올라왔어요</h2><p style="margin:0 0 10px">${esc(S.gNew[s.id])}</p><button class="btn pri" data-act="go" data-v="grades">성적 확인하기</button></div>`:''}
  <div class="card"><h2>상담 신청</h2><p class="mute">신청 내용은 선생님만 봐요.</p><form id="reqF"><label>무엇에 대한 상담인가요</label>${seg('rqt',LS('rqt'),LS('rqt')[0])}<label for="rqd_b">날짜 <span class="mute">(주말은 빼고)</span></label>${datePick('rqd','',{min:1,wk:1,t:'상담 날짜'})}<label>시간</label>${seg('rqtm',LS('rqw'),'')}<label for="rqn">미리 말하고 싶은 것 (선택)</label>${quick('rqn',['진로 고민','공부 방법','친구 관계','개인적인 일'])}<textarea id="rqn" placeholder="적지 않아도 괜찮아요"></textarea><button class="btn pri" style="margin-top:8px">상담 신청하기</button></form>
@@ -1399,6 +1415,7 @@ function applyEv(e,tt){if(tt&&e.id<=(S.appliedId||0))return false;const p=e.payl
  else if(e.kind==='req'){if(!S.reqs.some(r=>r.id===p.id))S.reqs.push({id:String(p.id),sid,type:String(p.type||''),when:String(p.when||''),note:String(p.note||''),status:'대기',at,reply:''})}
  else if(e.kind==='info'){const s=S.stu.find(x=>x.id===sid);if(s)INFO_KEYS.forEach(k=>{if(k in p)s[k]=String(p[k]??'').slice(0,k==='fam'?800:300)})}
  else if(e.kind==='gconf'){const L=S.lastImp;if(L&&L.label===e.ref){const a=p.ok?L.ok:L.bad;if(!a.includes(sid))a.push(sid)}if(S.gNew)delete S.gNew[sid]}
+ else if(e.kind==='down'&&e.ref.startsWith('n:')){const n=S.notices.find(x=>x.ck&&nKey(x)===e.ref);if(n){const o=S.subs[e.ref]=S.subs[e.ref]||{};if(!o[sid])o[sid]={at}}}
  else if(e.kind==='down'){const f=S.forms.find(x=>x.id===e.ref);if(f&&!f.down.includes(sid))f.down.push(sid)}
  if(tt){S.appliedId=e.id;if(nt)ntAdd({...nt,id:'e'+e.id,at})}
  return true}
@@ -1618,7 +1635,8 @@ document.addEventListener('click',e=>{
  else if(a==='nEdit'){NED=d.id;NDEL=null;setTimeout(()=>{const t=$('#ntE');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})}
  else if(a==='nAsk'){NDEL=d.id;NED=null}
  else if(a==='nX')NED=NDEL=null;
- else if(a==='nDel'){S.notices=S.notices.filter(n=>String(n.at)!==d.id);NDEL=null;save();toast('공지를 삭제했어요')}
+ else if(a==='nWho')NOP[d.id]=!d.op;
+ else if(a==='nDel'){delete S.subs['n:'+d.id];S.notices=S.notices.filter(n=>String(n.at)!==d.id);NDEL=null;save();toast('공지를 삭제했어요')}
  else if(a==='tEdit'){TED=TED===d.id?null:d.id;TDEL=null}
  else if(a==='tEditX')TED=null;
  else if(a==='tAsk'){TDEL=d.id;TED=null}
@@ -1696,6 +1714,8 @@ document.addEventListener('click',e=>{
  else if(a==='voteReset'){S.vote.ballots={};S.vote.open=true;save()}
  else if(a==='draw'){let k=0;const out=$('#drawOut'),ids=S.stu.map(s=>s.id);const go=()=>{const id=ids[Math.floor(Math.random()*ids.length)];out.textContent=byId(id).name;if(++k<14)setTimeout(go,60+k*12);else{S.drawn=id;save()}};go();return}
  else if(a==='fview'){const f=S.forms.find(x=>x.id===d.id),u=f&&formUrl(f.link).view;if(DEMO)toast('실제 버전에서는 양식 내용이 새 창으로 열려요');else if(u)window.open(u,'_blank','noopener');return}
+ /* 서버가 이미 받는 종류 중 선생님 휴대폰으로 알림이 가지 않는 'down' 으로 보내요(setup.sql 을 다시 실행하지 않아도 돼요) */
+ else if(a==='nSeen'){const n=S.notices.find(x=>String(x.at)===d.id);if(!n||nRead(n,me.id))return;(S.subs[nKey(n)]=S.subs[nKey(n)]||{})[me.id]={at:Date.now()};save();emit('down',nKey(n),{}).then(ok=>{if(ok)toast('공지를 확인했다고 선생님께 전했어요')})}
  else if(a==='down'){const f=S.forms.find(x=>x.id===d.id);if(!f)return;const u=formUrl(f.link);if(!DEMO){if(!(u.down||u.view)){toast('양식 링크가 잘못됐어요. 선생님께 말해 주세요');return}window.open(u.down||u.view,'_blank','noopener')}if(!f.down.includes(me.id)){f.down.push(me.id);emit('down',f.id,{},`${stuName(me.id)} 학생이 ${f.title} 양식을 내려받았습니다`);notify(`${stuName(me.id)} 학생이 ${f.title} 양식을 내려받았습니다`)}save();if(DEMO)toast('실제 버전에서는 구글 드라이브의 양식 파일이 열려요')}
  render();
 });
@@ -1731,7 +1751,7 @@ document.addEventListener('submit',e=>{
  else if(f.id==='svF'){svSync();const dd=S.svd;if(!dd.qs.length){toast('질문을 하나 이상 넣어 주세요');return}if(!dd.due||dd.due<todayK()){toast('이미 지난 날짜예요. 마감일을 다시 골라 주세요');$('#svdue_b').focus();return}const bad=dd.qs.findIndex(q=>!q.label.trim()||((q.kind==='one'||q.kind==='many')&&(q.opts||[]).length<1));if(bad>=0){toast(`질문 ${bad+1}을 채워 주세요`);return}const id='v'+Date.now();S.tasks.push({id,title:dd.title.trim(),type:'survey',qs:dd.qs,due:dd.due,created:Date.now()});S.subs[id]={};S.notices.unshift({at:Date.now(),text:svNotice({title:dd.title.trim(),due:dd.due})});delete S.svd;save();view='submit';sel=id;toast('학생에게 조사지를 보냈어요')}
  else if(f.classList.contains('svAnsF')){const tid=f.dataset.task,t=S.tasks.find(x=>x.id===tid);adSync(tid);const D=AD[tid],ans={};let miss='';t.qs.forEach(q=>{if(q.kind==='apply'){const rows=(D.rows||[]).filter(r=>r.univ||r.major);if(rows.some(r=>!r.univ||!r.major)){miss=miss||'대학 이름과 학과를 모두 적어 주세요'}ans[q.id]=rows;if(q.req&&!rows.length)miss=miss||'지원한 곳을 하나 이상 적어 주세요'}else{ans[q.id]=(D.ans[q.id]||'').trim();if(q.req&&!ans[q.id])miss=miss||`'${q.label}'에 답해 주세요`}});if(miss){toast(miss);return}
   const ap=t.qs.find(q=>q.kind==='apply'),was=S.subs[tid][me.id];S.subs[tid][me.id]={at:Date.now(),ans,text:ap?apSum(ans[ap.id]):t.qs.map(q=>ansText(q,ans[q.id])).filter(Boolean).join(' · ')};delete AD[tid];save();emit('sub',tid,{ans,text:S.subs[tid][me.id].text},`${stuName(me.id)} 학생이 ${was?'답을 고쳤습니다':'제출했습니다'}: ${t.title}`);notify(`${stuName(me.id)} 학생이 ${was?'답을 고쳤습니다':'제출했습니다'}: ${t.title}`,{ref:tid,what:was?svWhat(t,was.ans,ans):''});toast(was?'고친 내용을 냈어요':'제출했어요. 선생님께 바로 알림이 가요')}
- else if(f.id==='noticeF'){const t=v('nt').trim(),p=v('npush')!=='0';if(!t){toast('공지할 내용을 적어 주세요');return}S.notices.unshift({at:Date.now(),text:t});$('#nt').value='';$('#npush').value='1';save();if(p)sendPush(t);else toast('공지를 올렸어요')}
+ else if(f.id==='noticeF'){const t=v('nt').trim(),p=v('npush')!=='0';if(!t){toast('공지할 내용을 적어 주세요');return}S.notices.unshift({at:Date.now(),ck:1,text:t});$('#nt').value='';$('#npush').value='1';save();if(p)sendPush(t);else toast('공지를 올렸어요')}
  else if(f.id==='ntEF'){const t=v('ntE').trim(),n=S.notices.find(x=>String(x.at)===f.dataset.id);if(!t){toast('공지할 내용을 적어 주세요');return}if(n){n.text=t;save();toast('공지를 고쳤어요')}NED=null}
  else if(f.id==='taskF'){const due=v('tdue');if(!due||due<todayK()){toast(due?'이미 지난 날짜예요. 마감일을 확인해 주세요':'마감일을 골라 주세요');$('#tdue_b').focus();return}if(!v('tt').trim()){toast('제목을 적어 주세요');return}const id='s'+Date.now();S.tasks.push({id,title:v('tt').trim(),type:v('ttype'),q:'내용을 적어 주세요.',opts:(v('topts')||'예, 아니오').split(',').map(x=>x.trim()).filter(Boolean),due,created:Date.now()});S.subs[id]={};save();toast('제출함을 만들었어요')}
  else if(f.id==='taskEF'){const t=S.tasks.find(x=>x.id===f.dataset.id),due=v('edue'),title=v('et').trim();if(!due||!title){toast(title?'마감일을 골라 주세요':'제목을 적어 주세요');return}
