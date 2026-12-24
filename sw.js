@@ -1,15 +1,32 @@
-/* 우리반: 화면 파일은 항상 최신을 먼저 받고, 인터넷이 없을 때만 저장해 둔 것을 씀 */
+/* 우리반: 화면(index.html)은 저장해 둔 것으로 바로 열고 새 버전은 뒤에서 확인해요. 나머지 파일(일정·대학 자료 등)은 최신을 먼저 받고, 인터넷이 없을 때만 저장해 둔 것을 써요 */
 const CACHE='uriban-v1';
-self.addEventListener('install',()=>self.skipWaiting());
+/* 켤 때 꼭 필요한 것. 설치하면서 미리 받아 둬요 (주소는 index.html 과 같게) */
+const LIBS=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js','https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css'];
+const HOME=new URL('./',self.location).href;
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all([
+  c.add(new Request(HOME,{cache:'no-cache'})).catch(()=>{}),
+  ...LIBS.map(u=>c.match(u).then(m=>m||c.add(u)).catch(()=>{}))])))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k!==CACHE&&k!=='uriban-auth')await caches.delete(k);
   await self.clients.claim();
 })()));
 const put=(r,res)=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put(r,c))}return res};
+/* 새 화면을 받아 저장하고, 보여 준 것과 다르면 열린 화면에 'new'를 알려요 */
+async function freshHome(old,id){
+  const res=await fetch(HOME,{cache:'no-cache'});if(!res.ok)return res;
+  const c=await caches.open(CACHE),neu=res.clone(),diff=old&&await old.text()!==await res.clone().text();
+  if(!old||diff)await c.put(HOME,neu);
+  if(diff&&id){const w=await self.clients.get(id);if(w)w.postMessage('new')}
+  return res;
+}
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
-  if(u.origin===location.origin){
+  if(r.mode==='navigate'&&(u.origin+u.pathname===HOME||u.origin+u.pathname===HOME+'index.html')){
+    const hit=caches.open(CACHE).then(c=>c.match(HOME)),net=hit.then(m=>freshHome(m&&m.clone(),e.resultingClientId));
+    e.waitUntil(net.catch(()=>{}));
+    e.respondWith(hit.then(m=>m||net));
+  }else if(u.origin===location.origin){
     e.respondWith(fetch(r).then(res=>put(r,res))
       .catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?caches.match('./'):undefined)).then(m=>m||Response.error())));
   }else if((u.hostname==='cdn.jsdelivr.net'||u.hostname==='cdnjs.cloudflare.com')&&/\d+\.\d+/.test(u.pathname)){
