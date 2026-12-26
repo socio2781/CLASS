@@ -39,6 +39,9 @@ self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data?e.data.text():''}}
   e.waitUntil((async()=>{
     let body=d.body||'새 공지가 올라왔어요',n=d.n||0;
+    /* 우리반을 보고 있으면 새 채팅은 화면 안의 창으로 바로 보여 줘요. 애플 기기는 알림을 안 띄우면 등록이 끊길 수 있어서 늘 띄워요 */
+    if(/[?&](chat|alerts)/.test(d.url||'')){const w=await self.clients.matchAll({type:'window'});w.forEach(c=>c.postMessage('chat'));
+      if(/[?&]chat/.test(d.url)&&w.some(c=>c.visibilityState==='visible'&&c.focused)&&!/iPhone|iPad|Macintosh/.test(self.navigator.userAgent))return}
     /* 선생님에게 오는 학생 알림(tag stu)은 한 칸에 모아요. 아직 안 연 것이 있으면 몇 건인지 덧붙여요 */
     if(d.tag==='stu')try{const old=(await self.registration.getNotifications({tag:'stu'})).reduce((a,x)=>a+(x.data&&x.data.n||0),0);if(old){body+='\n앞서 온 알림 '+old+'건 더';n+=old}}catch(_){}
     await self.registration.showNotification(d.title||'우리반 공지',{body,icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'notice',renotify:true,data:{url:d.url||'./',n},lang:'ko'});

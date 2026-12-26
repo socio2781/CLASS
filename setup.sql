@@ -7,6 +7,7 @@
 --  · 학생: 학번 + 비밀번호. 비밀번호는 암호화(bcrypt)해서 저장, 선생님도 볼 수 없어요.
 --  · 학급 자료(cls): 선생님만 읽고 쓰기. 학생은 아래 함수로 '자기 것'만 받아요.
 --  · 학생이 낸 것(inbox): 학생은 함수로 넣기만, 선생님은 실시간으로 받아요.
+--  · 1:1 채팅(chat): 선생님과 그 학생만 봐요. 학생은 함수로 자기 대화만 받아요.
 --  · 학급은 여러 개(학년도별) 만들 수 있어요. cls 한 줄이 학급 하나이고, 그중 하나만 '올해 학급'(cur)이에요.
 --    학생 로그인·제출·휴대폰 알림은 올해 학급에서만 돼요. 지난 학급은 선생님만 열어 볼 수 있어요.
 
@@ -403,14 +404,21 @@ end $$;
 
 -- 아래 둘은 push 함수가 암호를 대고 불러요. 아직 안 보낸 것을 한 번만 꺼내 글로 만들어 줘요(이름·제목은 학급 자료에서 가져와요)
 create or replace function public.hook_push_get(p_secret text, p_test boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
-declare ids bigint[]; lines jsonb := '[]'::jsonb;
+declare ids bigint[]; cids bigint[]; lines jsonb := '[]'::jsonb; talk jsonb := '[]'::jsonb;
 begin
   if not exists (select 1 from public.push_hook where secret = p_secret) then raise exception 'bad_secret'; end if;
   if not p_test then
     with q as (select id from public.inbox where not pushed and kind not in ('down', 'ballot') and at > now() - interval '1 day' order by id limit 200 for update skip locked),
       u as (update public.inbox i set pushed = true from q where i.id = q.id returning i.id)
       select array_agg(id) into ids from u;
-    if ids is null then return jsonb_build_object('lines', lines, 'subs', '[]'::jsonb); end if;
+    -- 학생이 보낸 채팅. 선생님이 이미 읽었으면 보내지 않아요
+    with q as (select id from public.chat where frm = 's' and not pushed and not seen and at > now() - interval '1 day' order by id limit 200 for update skip locked),
+      u as (update public.chat c set pushed = true from q where c.id = q.id returning c.id)
+      select array_agg(id) into cids from u;
+    if ids is null and cids is null then return jsonb_build_object('lines', lines, 'subs', '[]'::jsonb); end if;
+    select coalesce(jsonb_agg(coalesce((select e->>'name' from jsonb_array_elements(k.doc->'stu') e where (e->>'id')::int = c.sid limit 1), c.sid::text)
+        || ' 학생 채팅: ' || left(c.body, 100) order by c.id desc), '[]'::jsonb)
+      into talk from public.chat c join public.cls k on k.id = c.cid where c.id = any(cids);
     select coalesce(jsonb_agg(left(x.line, 120) order by x.id desc), '[]'::jsonb) into lines from (
       select i.id, coalesce((select e->>'name' from jsonb_array_elements(c.doc->'stu') e where (e->>'id')::int = i.sid limit 1), i.sid::text) || ' 학생이 ' ||
         case i.kind
@@ -421,6 +429,7 @@ begin
           when 'gconf' then case when i.payload->>'ok' = 'true' then '성적을 확인했어요' else '성적에 틀린 곳이 있다고 했어요' end
           else '새로 보낸 것이 있어요' end as line
       from public.inbox i join public.cls c on c.id = i.cid where i.id = any(ids)) x;
+    lines := talk || lines;
   end if;
   return jsonb_build_object('lines', lines, 'pub', (select pub from public.push_keys where id = 1), 'priv', (select priv from public.push_keys where id = 1),
     'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'sub', sub)) from public.t_push_subs), '[]'::jsonb));
@@ -437,3 +446,101 @@ revoke all on function public.t_push_sub(jsonb), public.t_push_unsub(text), publ
 grant execute on function public.t_push_sub(jsonb), public.t_push_unsub(text), public.t_push_test() to authenticated;
 revoke all on function public.hook_push_get(text, boolean), public.hook_push_drop(text, text[]) from public;
 grant execute on function public.hook_push_get(text, boolean), public.hook_push_drop(text, text[]) to anon, authenticated;
+
+------------------------------------------------------------------ 선생님과 학생 1:1 채팅 — 2026-12-26 추가
+-- 선생님은 모든 대화를, 학생은 자기 대화만 봐요. 학생 계정이나 학급을 지우면 대화도 함께 지워져요.
+create table if not exists public.chat (id bigserial primary key, cid int not null, sid int not null, frm text not null check (frm in ('t', 's')),
+  body text not null, at timestamptz not null default now(), seen boolean not null default false, pushed boolean not null default false,
+  foreign key (cid, sid) references public.accounts (cid, sid) on delete cascade);
+create index if not exists chat_who_idx on public.chat (cid, sid, id);
+create index if not exists chat_new_idx on public.chat (cid, sid) where not seen;
+-- 학생마다 다른 신호 주소. 신호에는 '새 것이 있어요'만 담고 내용은 담지 않아요
+alter table public.accounts add column if not exists chat_key uuid not null default gen_random_uuid();
+alter table public.chat enable row level security;
+revoke all on public.chat from anon, authenticated;
+grant select on public.chat to authenticated;
+drop policy if exists chat_t on public.chat;
+create policy chat_t on public.chat for select to authenticated using (public.is_teacher());
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'chat') then
+    execute 'alter publication supabase_realtime add table public.chat';
+  end if;
+end $$;
+
+-- 열려 있는 학생 화면에 '새로 읽어 가세요' 신호. 신호가 안 가도 학생 화면이 가끔 스스로 확인해요
+create or replace function public._chat_ping(p_cid int, p_sid int) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform realtime.send('{}'::jsonb, 'new', 'chat-' || (select chat_key from public.accounts where cid = p_cid and sid = p_sid), false);
+exception when others then
+  raise warning 'chat: %', sqlerrm;
+end $$;
+
+-- 선생님: 학생별 마지막 말과 안 읽은 수
+create or replace function public.t_chat_list(p_cid int) returns table (sid int, id bigint, frm text, body text, at timestamptz, n int) language sql stable security definer set search_path = public as $$
+  select m.sid, m.id, m.frm, left(m.body, 200), m.at,
+    (select count(*)::int from public.chat u where u.cid = p_cid and u.sid = m.sid and u.frm = 's' and not u.seen)
+  from (select distinct on (c.sid) c.* from public.chat c where c.cid = p_cid and public.is_teacher() order by c.sid, c.id desc) m
+$$;
+
+create or replace function public.t_chat_send(p_cid int, p_sid int, p_body text) returns bigint language plpgsql security definer set search_path = public as $$
+declare i bigint; b text := btrim(coalesce(p_body, ''), E' \n\r\t');
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  if not exists (select 1 from public.cls where id = p_cid and cur) then raise exception 'class_closed'; end if;
+  if not exists (select 1 from public.accounts where cid = p_cid and sid = p_sid) then raise exception 'no_account'; end if;
+  if b = '' or length(b) > 1000 then raise exception 'bad_body'; end if;
+  insert into public.chat (cid, sid, frm, body, pushed) values (p_cid, p_sid, 't', b, true) returning id into i;
+  perform public._chat_ping(p_cid, p_sid);
+  return i;
+end $$;
+
+-- 선생님이 p_id 까지 읽었어요
+create or replace function public.t_chat_seen(p_cid int, p_sid int, p_id bigint) returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_teacher() then raise exception 'not_teacher'; end if;
+  update public.chat set seen = true where cid = p_cid and sid = p_sid and frm = 's' and not seen and id <= p_id;
+  get diagnostics n = row_count;
+  if n > 0 then perform public._chat_ping(p_cid, p_sid); end if;
+  return n;
+end $$;
+
+-- 학생: 자기 대화 60개씩. p_before 를 주면 그보다 앞의 것
+create or replace function public.stu_chat(p_token uuid, p_before bigint default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare w public.sessions;
+begin
+  w := public._who(p_token);
+  return jsonb_build_object(
+    'msgs', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'frm', m.frm, 'body', m.body, 'at', m.at, 'seen', m.seen) order by m.id) from
+      (select * from public.chat where cid = w.cid and sid = w.sid and (p_before is null or id < p_before) order by id desc limit 60) m), '[]'::jsonb),
+    'n', (select count(*) from public.chat where cid = w.cid and sid = w.sid and frm = 't' and not seen),
+    'key', (select chat_key from public.accounts where cid = w.cid and sid = w.sid));
+end $$;
+
+create or replace function public.stu_chat_seen(p_token uuid, p_id bigint) returns int language plpgsql security definer set search_path = public as $$
+declare w public.sessions; n int;
+begin
+  w := public._who(p_token);
+  update public.chat set seen = true where cid = w.cid and sid = w.sid and frm = 't' and not seen and id <= p_id;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function public.stu_chat_send(p_token uuid, p_body text) returns bigint language plpgsql security definer set search_path = public as $$
+declare w public.sessions; i bigint; b text := btrim(coalesce(p_body, ''), E' \n\r\t');
+begin
+  w := public._who(p_token);
+  if b = '' or length(b) > 1000 then raise exception 'bad_body'; end if;
+  -- 장난으로 쏟아 내지 못하게: 1분에 30개, 하루 500개까지
+  if (select count(*) from public.chat where cid = w.cid and sid = w.sid and frm = 's' and at > now() - interval '1 minute') >= 30
+     or (select count(*) from public.chat where cid = w.cid and sid = w.sid and frm = 's' and at > now() - interval '1 day') >= 500 then raise exception 'too_many'; end if;
+  insert into public.chat (cid, sid, frm, body) values (w.cid, w.sid, 's', b) returning id into i;
+  perform public._push_call(false);
+  return i;
+end $$;
+
+revoke all on function public._chat_ping(int, int) from public, anon, authenticated;
+revoke all on function public.t_chat_list(int), public.t_chat_send(int, int, text), public.t_chat_seen(int, int, bigint) from anon, public;
+grant execute on function public.t_chat_list(int), public.t_chat_send(int, int, text), public.t_chat_seen(int, int, bigint) to authenticated;
+grant execute on function public.stu_chat(uuid, bigint), public.stu_chat_seen(uuid, bigint), public.stu_chat_send(uuid, text) to anon, authenticated;
