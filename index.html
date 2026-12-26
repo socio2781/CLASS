@@ -461,6 +461,40 @@ button,.btn,a,label,summary,select{touch-action:manipulation}
 @media(min-width:700px){.day i.s{font-size:12px;line-height:18px;padding:0 5px;border-radius:6px;letter-spacing:-.02em;text-overflow:ellipsis}.calt .day{min-height:92px;padding:6px}.calt .mst{grid-template-columns:repeat(12,minmax(0,1fr))}.calt .evd{width:auto;min-width:5em}.mall{display:none}}
 .evdrop{display:grid;justify-items:center;gap:6px;margin:14px 0 10px;padding:28px 16px;border:2px dashed var(--bar);border-radius:18px;color:var(--ink);cursor:pointer;text-align:center}.evdrop svg{width:34px;height:34px;stroke:var(--brand);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.evdrop b{font-size:17px}.evdrop:active{background:var(--soft)}
 #evFile:focus-visible{outline:none}.evdrop:has(+#evFile:focus-visible){outline:3px solid var(--brand);outline-offset:2px}#evErr{white-space:pre-line}#evSheet .seg button{padding:0 14px}
+/* ---- 1:1 채팅 ---- */
+.chat{--ch:calc(var(--vvh,100dvh) - var(--safeT) - 64px - var(--tabH) - var(--safeB) - 16px);height:var(--ch);min-height:240px}
+main:has(>.chat){padding-bottom:calc(var(--tabH) + var(--safeB) + 8px)}
+.chat>.card{height:100%;margin:0;padding:0;overflow:hidden}
+.chat .ctl{overflow-y:auto;overscroll-behavior:contain;padding:8px}
+.cts{display:flex;flex-direction:column}
+.chat.two:not(.open) .cts,.chat.two.open .ctl{display:none}
+.ctr{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 10px;border:0;border-radius:14px;background:none;text-align:left;cursor:pointer}
+.ctr:active,.ctr.on{background:var(--soft)}
+.cpt{flex:1;display:block}.cpt b,.cpt>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cpt b{font-size:15px}.cpt b .mute{font-weight:500;font-size:13px}.cpt>span{font-size:14px;color:var(--mute2)}
+.ctx{flex:none;display:grid;justify-items:end;gap:4px}.ctx small{font-size:12px;color:var(--mute)}
+.ctx i,.cpt b i{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--brick);border-radius:99px;padding:0 7px;line-height:20px;display:inline-block}
+.cth{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 14px 6px 18px;border-bottom:1px solid var(--line)}.cth b{flex:1;font-size:17px}.cth b .mute{font-weight:500;font-size:14px}.cth .ctbk{margin-left:-12px}
+.ctg{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;outline-offset:-3px}
+.ctno{margin:auto;padding:28px 16px;text-align:center}
+.ctd{text-align:center;margin:14px 0 10px}.ctd span{font-size:12px;color:var(--mute2);background:var(--soft);border-radius:99px;padding:4px 12px}
+.ctm{display:flex;align-items:flex-end;gap:6px;margin:6px 0}.ctm.my{flex-direction:row-reverse}
+.ctb{max-width:76%;padding:10px 14px;border-radius:18px 18px 18px 5px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}.ctb a{color:inherit;text-decoration:underline}
+.my .ctb{background:var(--hi);color:light-dark(#063d2c,#d8f7ea);border-radius:18px 18px 5px 18px}
+.ctm small{flex:none;font-size:11.5px;color:var(--mute);white-space:nowrap}.ctm small b{display:block;color:var(--brandD);font-weight:700}.ctm.my small{text-align:right}
+.ctre{border:0;background:var(--brickSoft);color:var(--brick);font-size:13px;font-weight:700;border-radius:10px;min-height:44px;padding:4px 10px;max-width:92px;white-space:normal;cursor:pointer}
+.ctmo{display:flex!important;margin:0 auto 6px}
+.ctq{flex:none;overflow-x:auto;scrollbar-width:none;padding:8px 12px 0;border-top:1px solid var(--line)}.ctq::-webkit-scrollbar{display:none}.ctq .seg{flex-wrap:nowrap;width:max-content;margin:0}.ctq .seg button{flex:none;white-space:nowrap}
+#ctF{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 12px 12px}#ctF textarea{flex:1;width:auto;min-height:48px;max-height:132px;height:48px;margin:0;padding:12px 14px;resize:none;line-height:24px}#ctF .btn{flex:none}
+#cpop{position:fixed;z-index:45;top:calc(var(--safeT) + 10px);left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 20px));display:flex;align-items:center;background:var(--panel);color:var(--ink);border-radius:20px;box-shadow:0 10px 34px rgb(0 0 0/.24),0 0 0 1px var(--line);padding:6px}
+.cpb{flex:1;display:flex;align-items:center;gap:12px;min-height:56px;border:0;background:none;text-align:left;cursor:pointer;padding:4px 8px}
+@media (prefers-reduced-motion:no-preference){#cpop{animation:cpin .25s ease-out}@keyframes cpin{from{transform:translate(-50%,-120%)}}}
+[data-ctn]{display:contents}.tabs button{position:relative}.tabs .badge{top:5px;right:auto;left:calc(50% + 6px)}.cthide{display:none!important}
+@media(max-width:1023px){.tabs .pco{display:none}main:has(>.chat.open)>.pagehead,main:has(>.chat:not(.two))>.pagehead{display:none}.chat.two:not(.open){height:auto}.chat.two:not(.open) .ctl{height:auto}}
+@media(pointer:coarse) and (max-width:1023px){body:has(#ctT:focus) .chat{height:calc(var(--vvh,100dvh) - var(--safeT) - 72px)}main:has(#ctT:focus){padding-bottom:0}}
+@media(orientation:landscape) and (min-width:560px) and (max-width:1023px) and (max-height:480px){.chat{height:calc(var(--vvh,100dvh) - 64px);min-height:200px}main:has(>.chat){padding-bottom:8px}.cth{min-height:44px;padding-top:0;padding-bottom:0}.tabs .badge{top:1px}body:has(#ctT:focus) .top,body:has(#ctT:focus) .cth{display:none}body:has(#ctT:focus) .chat{height:calc(var(--vvh,100dvh) - 12px);min-height:0}}
+@media(min-width:1024px){.ibc{display:none}.tabs .badge{position:static;margin-left:auto}main:has(>.chat){padding-bottom:28px}.chat{height:calc(100dvh - 150px);min-height:380px}.chat.two{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px}.chat.two>.card{display:block!important}.chat.two>.cts{display:flex!important}.ctbk{display:none}main:has(>.oldbar) .chat{height:calc(100dvh - 270px)}.ctb{max-width:62%}}
+@media(hover:hover){.ctr:hover{background:var(--soft)}}
+@media print{#cpop{display:none}}
 </style>
 </head>
 <body>
@@ -610,17 +644,17 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hid
 
 /* ---------- 화면 틀 ---------- */
 const TT=[['월','국어','수학','A','영어','B','체육','C'],['화','영어','A','국어','B','수학','C','창체'],['수','수학','국어','영어','C','A','B','동아리'],['목','B','영어','수학','국어','C','A','진로'],['금','A','C','국어','수학','영어','B','자율']];
-function hdr(){const t=me.role==='t',nm=t?'담임 선생님':byId(me.id).name;$('#who').innerHTML=`<div class="me"><span class="av sm" aria-hidden="true">${esc(t?'담':nm[0])}</span><div><b>${esc(nm)}</b><small>${t?esc(clsName())+' 담임':me.id+' · 학생'}</small></div></div><div class="acts">${MUST?'':pstBtn()}${t?`<button class="ib bell" data-act="go" data-v="alerts" aria-label="알림${unread()?` 확인 안 함 ${unread()}건`:''}" title="알림"><svg viewBox="0 0 24 24">${ICO.bell}</svg>${unread()?`<span class="badge">${unread()>99?'99+':unread()}</span>`:''}</button><button class="ib" data-act="go" data-v="settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24">${ICO.gear}</svg></button>`:''}${isApp()||INST?'':`<button class="ib" data-act="install" aria-label="앱으로 설치" title="앱으로 설치"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>`}<button class="ib" data-act="logout" aria-label="나가기" title="나가기"><svg viewBox="0 0 24 24">${ICO.out}</svg></button></div>`}
+function hdr(){const t=me.role==='t',nm=t?'담임 선생님':byId(me.id).name;$('#who').innerHTML=`<div class="me"><span class="av sm" aria-hidden="true">${esc(t?'담':nm[0])}</span><div><b>${esc(nm)}</b><small>${t?esc(clsName())+' 담임':me.id+' · 학생'}</small></div></div><div class="acts">${MUST?'':pstBtn()}${t||MUST?'':`<button class="ib ibc ${CT.on?'':'cthide'}" data-act="go" data-v="chat" aria-label="선생님과 채팅" title="선생님과 채팅"><svg viewBox="0 0 24 24">${ICO.chat}</svg><span data-ctn>${ctBadge()}</span></button>`}${t?`<button class="ib bell" data-act="go" data-v="alerts" aria-label="알림${unread()?` 확인 안 함 ${unread()}건`:''}" title="알림"><svg viewBox="0 0 24 24">${ICO.bell}</svg>${unread()?`<span class="badge">${unread()>99?'99+':unread()}</span>`:''}</button><button class="ib" data-act="go" data-v="settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24">${ICO.gear}</svg></button>`:''}${isApp()||INST?'':`<button class="ib" data-act="install" aria-label="앱으로 설치" title="앱으로 설치"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>`}<button class="ib" data-act="logout" aria-label="나가기" title="나가기"><svg viewBox="0 0 24 24">${ICO.out}</svg></button></div>`}
 function render(){
- const who=$('#who'),tabs=$('#tabs');
+ const who=$('#who'),tabs=$('#tabs');ctWho();
  brandBar();if(BOOTING)return;
  if(!me){who.innerHTML='';tabs.innerHTML='';$('#main').innerHTML=loginView();applyWhen();return}
  if(me.role==='s'&&MUST){hdr();tabs.innerHTML='';$('#main').innerHTML=pwView(true);return}
  hdr();
- const T=me.role==='t'?[['home','오늘'],['students','학생'],['grades','성적'],['submit','제출'],['tools','학급 도구']]:[['home','오늘'],['me','내 정보'],['grades','성적'],['time','시간표'],['submit','제출'],['forms','서류양식'],['vote','투표']];
- tabs.innerHTML=T.map(([k,l])=>`<button class="${view===k||((view==='card'||view==='special')&&k==='students')||(view==='slips'&&k==='students')||(view==='survey'&&k==='submit')||(view==='grade'&&k==='grades')||((view==='pw'||view==='special')&&k==='me')?'on':''}" data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg><span>${l}</span></button>`).join('');
- const V=me.role==='t'?{home:tHome,alerts:()=>alertBox(true),students:tStudents,card:()=>cardView(sel,true),grades:tGrades,grade:tGrade,submit:tSubmit,tools:tTools,settings:tSettings,classes:tClasses,survey:tSurvey,slips:slipsView,special:adView}:{home:sHome,me:()=>cardView(me.id,false),grades:sGrades,time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,forms:sForms,vote:sVote,pw:()=>pwView(false),special:adView};
- const PT={alerts:'알림',special:'특별전형 대학 찾기',classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',grade:'학생별 성적',submit:'제출',forms:'서류양식',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};$('#main').innerHTML=`<div class="pstw">${pstBtn()}</div>`+oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();
+ const T=me.role==='t'?[['home','오늘'],['students','학생'],['grades','성적'],['submit','제출'],['tools','학급 도구'],['chat','채팅']]:[['home','오늘'],['me','내 정보'],['grades','성적'],['time','시간표'],['submit','제출'],['forms','서류양식'],['vote','투표'],['chat','채팅']];
+ tabs.innerHTML=T.map(([k,l])=>`<button class="${view===k||((view==='card'||view==='special')&&k==='students')||(view==='slips'&&k==='students')||(view==='survey'&&k==='submit')||(view==='grade'&&k==='grades')||((view==='pw'||view==='special')&&k==='me')?'on':''} ${k==='chat'&&me.role==='s'?'pco '+(CT.on?'':'cthide'):''}" data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg><span>${l}</span>${k==='chat'?`<span data-ctn>${ctBadge()}</span>`:''}</button>`).join('');
+ const V=me.role==='t'?{home:tHome,alerts:()=>alertBox(true),students:tStudents,card:()=>cardView(sel,true),grades:tGrades,grade:tGrade,submit:tSubmit,tools:tTools,settings:tSettings,classes:tClasses,survey:tSurvey,slips:slipsView,special:adView,chat:ctView}:{home:sHome,me:()=>cardView(me.id,false),grades:sGrades,time:()=>`<div class="card">${ttView(byId(me.id))}</div>`,submit:sSubmit,forms:sForms,vote:sVote,pw:()=>pwView(false),special:adView,chat:ctView};
+ const PT={chat:'채팅',alerts:'알림',special:'특별전형 대학 찾기',classes:'학급 관리',slips:'임시 비밀번호',pw:'비밀번호 바꾸기',survey:'조사지 만들기',students:'학생',card:'학생 카드',grades:'성적',grade:'학생별 성적',submit:'제출',forms:'서류양식',tools:'학급 도구',settings:'설정',me:'내 정보',time:'시간표',vote:'투표'};const cg=ctGap();$('#main').innerHTML=`<div class="pstw">${pstBtn()}</div>`+oldBar()+(PT[view]?`<div class="pagehead"><p>${esc(clsName())} · ${PT[view]}</p><h2>${PT[view]}</h2></div>`:'')+(V[view]||V.home)();applyWhen();ctMount(cg);
  requestAnimationFrame(draw);
 }
 /* 맨 위 이름과 브라우저 탭 제목("2026학년도 3-1"). 이 기기에서 마지막으로 연 올해 학급을 기억해 두고, 불러오는 동안과 로그인 화면에도 보여 줘요 */
@@ -685,7 +719,7 @@ const tSort=t=>(TIMES.find(x=>x[1]===t)||[t])[0];
 const LS=k=>(S.lists&&S.lists[k])||({commute:['도보','버스','지하철','자전거','자가용'],ctype:['진로','학습','생활','교우','학부모'],rqt:['진로','학습','생활','교우','기타'],rqw:TIMES.map(x=>x[1]),zones:ZONES0,fam:['양부모 가정','한부모 가정','맞벌이','경제적 어려움']})[k];
 const setL=(k,f)=>{S.lists=S.lists||{};S.lists[k]=JSON.parse(JSON.stringify(LS(k)));f(S.lists[k]);save()};
 function applyWhen(){document.querySelectorAll('[data-when]').forEach(el=>{const [id,v]=el.dataset.when.split(':');const h=document.getElementById(id);el.classList.toggle('hide',!(h&&v.split(',').includes(h.value)))})}
-const ICO={forms:'<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M12 11v6M9 14.5l3 3 3-3"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 2 5.4 5.4"/>',grades:'<path d="M4 20V11M10 20V5M16 20v-8M21 20H3"/>',submit:'<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>',tools:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',time:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',vote:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h10"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+const ICO={chat:'<path d="M12 4c5 0 9 3.2 9 7.2s-4 7.3-9 7.3c-.9 0-1.8-.1-2.6-.3L5 20.5l.9-3.6C4.1 15.6 3 13.5 3 11.2 3 7.2 7 4 12 4z"/><path d="M8.5 11.3h.01M12 11.3h.01M15.5 11.3h.01"/>',forms:'<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M12 11v6M9 14.5l3 3 3-3"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 2 5.4 5.4"/>',grades:'<path d="M4 20V11M10 20V5M16 20v-8M21 20H3"/>',submit:'<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>',tools:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',time:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',vote:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h10"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
 /* ---------- 앱 설치 (버튼 하나로) ----------
    IP: 브라우저가 건네준 설치 창. 크롬은 화면을 한 번 누르고 모두 합쳐 30초쯤 본 뒤에야 건네줘서, 그 전에 누르면 준비되는 동안 기다려요.
    카카오톡 같은 앱 안의 화면에서는 설치가 안 돼서 크롬으로 바로 넘겨요. 아이폰은 애플이 막아 둬서 방법만 보여 줘요 */
@@ -971,6 +1005,7 @@ function stuAskBox(s){return `<div class="sask" role="alert"><p><b>${esc(s.name)
 function stuPurge(id){const no=x=>+x!==id,k=String(id),cut=o=>{if(o)delete o[k]};
  S.stu=S.stu.filter(s=>s.id!==id);cut(S.counsel);cut(S.gNew);Object.values(S.subs).forEach(cut);
  S.reqs=(S.reqs||[]).filter(r=>no(r.sid));S.forms.forEach(f=>{f.down=(f.down||[]).filter(no)});S.notifs=S.notifs.filter(n=>!n.text.startsWith(k+' ')&&n.sid!==id);
+ if(S.chat)S.chat=S.chat.filter(m=>m.sid!==id);delete CT.last[id];delete CT.m[id];if(CTS===id)CTS=null;
  const L=S.lastImp;if(L)['ids','ok','bad'].forEach(x=>{if(L[x])L[x]=L[x].filter(no)});
  /* 끝난 투표는 결과가 바뀌지 않게 표만 남기고 누구 표인지는 지워요 */
  const B=S.vote.ballots;if(k in B){if(!S.vote.open)B['x'+Date.now()]=B[k];delete B[k]}
@@ -1142,7 +1177,7 @@ function cardView(id,teacher){
  const s=byId(id);if(!s)return '';
  const [ty,tc]=typeOf(s),avg=allAvg(s),lm=lastMock(s);
  const counsel=(S.counsel[s.id]||[]).slice().sort((a,b)=>b.at-a.at);
- return `${teacher?`<button class="btn sm" data-act="go" data-v="students">← 학생 목록</button>`:''}
+ return `${teacher?`<button class="btn sm" data-act="go" data-v="students">← 학생 목록</button> <button class="btn sm" data-act="chat" data-id="${s.id}">채팅하기</button>`:''}
  ${teacher?cardHead(s,ty,tc,avg,lm):`<div class="card" style="margin-top:12px"><div class="row"><div class="av">${esc(s.name[0])}</div><div><h2 style="margin:0">${esc(s.name)} <span class="mute">${s.id}</span></h2><div class="row" style="margin-top:6px">${s.dream?`<span class="chip">${esc(s.dream)}</span>`:''}${s.club?`<span class="chip">${esc(s.club)}</span>`:''}${s.univ1?`<span class="chip hot">희망 ${esc(s.univ1)}</span>`:''}${S.tasks.filter(t=>!S.subs[t.id][s.id]).map(t=>`<span class="chip no">미제출: ${esc(t.title)}</span>`).join('')}</div></div></div></div>`}
  <div class="grid" style="margin-top:16px">
  ${teacher?`${basicSum(s)+famSum(s)}
@@ -1848,11 +1883,12 @@ async function boot(){if(DEMO){render();return}
   const {data:{session}}=await sb.auth.getSession();
   if(session){const early=bootMemo()?tStart():null;if(early)early.catch(()=>{});
    const {data:ok,error}=await sb.rpc('claim_teacher');if(error&&!/^PGRST3/.test(error.code||''))throw error;
-   if(ok){if(early)await early.catch(()=>tStart());else await tStart();me={role:'t'};view='home';if(dirty)queueSave(0);if(new URLSearchParams(location.search).has('alerts')){view='alerts';history.replaceState(null,'',location.pathname)}startLive()}
+   if(ok){if(early)await early.catch(()=>tStart());else await tStart();me={role:'t'};view='home';if(dirty)queueSave(0);if(new URLSearchParams(location.search).has('alerts')){view='alerts';CTLAND=true;history.replaceState(null,'',location.pathname)}startLive()}
    else{if(early)await early.catch(()=>{});S=emptyState();dirty=false;await sb.auth.signOut()}}
   else{TOK=localStorage.getItem('class-tok');if(TOK){const d=snapGet();
-   if(d){sApply(d);view='home';sRefresh()}
-   else try{await sLoad();view='home'}catch(e){if(!CLOSED){if(!/no_session/.test(e&&e.message||''))throw e;sOut()}}}}
+   const v0=new URLSearchParams(location.search).has('chat')?'chat':'home';if(v0==='chat')history.replaceState(null,'',location.pathname);
+   if(d){sApply(d);view=v0;sRefresh()}
+   else try{await sLoad();view=v0}catch(e){if(!CLOSED){if(!/no_session/.test(e&&e.message||''))throw e;sOut()}}}}
  }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 다시 시도해 주세요. 로그인은 그대로 남아 있어요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p><button class="btn pri" style="margin-top:8px" onclick="location.reload()">다시 시도</button></div>';return}
  BOOTING=false;render()}
 document.addEventListener('visibilitychange',()=>{if(DEMO||!me)return;if(document.hidden){if(me.role==='t'&&dirty){clearTimeout(saveT);flush()}return}
@@ -1877,6 +1913,99 @@ function slipsView(){if(!SLIPS)return '<p class="mute">보여 줄 임시 비밀�
  return `<div class="card printme"><div class="row" style="justify-content:space-between"><h2 style="margin:0">임시 비밀번호 ${SLIPS.length}명</h2><div class="row"><button class="btn pri" data-act="print">인쇄해서 잘라 나눠 주기</button><button class="btn" data-act="go" data-v="students">다 했어요</button></div></div><p class="mute">이 화면을 닫으면 임시 비밀번호는 다시 볼 수 없어요(선생님도 저장하지 않아요). 잃어버리면 새로 뽑으면 돼요. 학생은 처음 들어가서 자기 비밀번호로 바꿔요.</p>
  <div class="slips">${SLIPS.map(r=>`<div class="slip"><b>${esc(clsName())} ${esc(r.name)}</b><span>주소: ${esc(url)}</span><span>학번(아이디): <b>${r.sid}</b></span><span>임시 비밀번호: <b class="pw">${esc(r.pw)}</b></span></div>`).join('')}</div></div>`}
 
+/* ---------- 선생님과 학생 1:1 채팅 ----------
+   CT.on: null=아직 모름, false=데이터베이스에 채팅이 없음(setup.sql 을 다시 실행해야 함), true=쓸 수 있음
+   CT.last: 학생별 마지막 말과 안 읽은 수. CT.m: 학생별 대화. CT.pend: 보내는 중이거나 못 보낸 말. CT.draft: 쓰다 만 글 */
+let CT=null,CTS=null,CTW='',CTL=null,CTLIVE=false,CTAT=0,CTBUSY=false,CTAGAIN=false,CTLAND=false,CTLO=false,cpT;
+const ctNew=()=>({on:DEMO?true:null,last:{},m:{},more:{},pend:[],draft:{},pop:0});CT=ctNew();
+const ctMe=()=>me.role==='t'?'t':'s',ctSid=()=>me.role==='t'?CTS:me.id;
+const ctN=()=>Object.values(CT.last).reduce((a,x)=>a+x.n,0);
+const ctBadge=()=>{const n=ctN();return n?`<span class="badge">${n>99?'99+':n}</span>`:''};
+const ctOpen=()=>view==='chat'&&!document.hidden&&!MUST?ctSid():null;
+/* 로그인한 사람이나 학급이 바뀌면 처음부터 */
+function ctWho(){const w=me?me.role+(me.id||'')+'|'+CID+'|'+(TOK||''):'';if(w===CTW)return;CTW=w;if(CTL){sb.removeChannel(CTL);CTL=null}CTLIVE=false;CT=ctNew();CTS=null;CTAGAIN=CTBUSY;cpHide();if(me)setTimeout(ctSync)}
+function ctLive(key){if(DEMO||CTL||!sb)return;const st=s=>{CTLIVE=s==='SUBSCRIBED';if(CTLIVE)ctSync()};
+ CTL=me.role==='t'?sb.channel('chat-live').on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>ctSync()).subscribe(st):sb.channel('chat-'+key).on('broadcast',{event:'new'},()=>ctSync()).subscribe(st)}
+/* 체험판: 대화를 기기에만 저장 */
+const dChat=sid=>(S.chat||[]).filter(m=>m.sid===sid);
+async function ctPage(sid,before){
+ if(DEMO)return {msgs:dChat(sid)};
+ if(me.role==='s'){const d=await rpcOk('stu_chat',{p_token:TOK,p_before:before||null});return d}
+ let q=sb.from('chat').select('id,frm,body,at,seen').eq('cid',CID).eq('sid',sid);if(before)q=q.lt('id',before);const {data,error}=await q.order('id',{ascending:false}).limit(60);if(error)throw error;return {msgs:data.reverse()}}
+/* 받은 60개를 합쳐요. 오래 떨어져 있어서 사이가 비면 옛것은 버리고 다시 이어 받게 해요 */
+function ctMerge(sid,L){const old=CT.m[sid]||[],full=!DEMO&&L.length>=60,top=old.length?old.at(-1).id:0,gap=full&&old.length&&L[0].id>top;
+ if(!old.length||gap)CT.more[sid]=full;const m=new Map((gap?[]:old).map(x=>[x.id,x]));L.forEach(x=>m.set(x.id,x));CT.m[sid]=[...m.values()].sort((a,b)=>a.id-b.id)}
+/* 새 대화 읽기. 한 번에 하나씩, 도는 중에 또 오면 한 번 더 */
+async function ctSync(){if(!me)return;if(CTBUSY){CTAGAIN=true;return}CTBUSY=true;CTAT=Date.now();const w=CTW;let sid=ctOpen(),was=CT.on;
+ try{const last={};let key;
+  if(me.role==='t'){const L=DEMO?S.stu.map(s=>{const c=dChat(s.id),x=c.at(-1);return x&&{...x,n:c.filter(m=>m.frm==='s'&&!m.seen).length}}).filter(Boolean):await rpcOk('t_chat_list',{p_cid:CID});L.forEach(x=>{last[x.sid]=x});
+   if(sid){const p=await ctPage(sid);if(w!==CTW)return;ctMerge(sid,p.msgs)}}
+  else{const id=me.id,p=await ctPage(id);if(w!==CTW)return;ctMerge(id,p.msgs);key=p.key;const x=p.msgs.at(-1);if(x)last[id]={...x,sid:id,n:DEMO?p.msgs.filter(m=>m.frm==='t'&&!m.seen).length:p.n}}
+  if(w!==CTW)return;CT.on=true;CT.last=last;ctLive(key);
+  /* 보고 있는 대화는 읽음으로 */
+  sid=ctOpen();const nw=sid&&(CT.m[sid]||[]).filter(m=>m.frm!==ctMe()&&!m.seen);
+  if(nw&&nw.length){const top=nw.at(-1).id;if(DEMO){dChat(sid).forEach(m=>{if(m.frm!==ctMe())m.seen=true});save()}else await rpcOk(me.role==='t'?'t_chat_seen':'stu_chat_seen',me.role==='t'?{p_cid:CID,p_sid:sid,p_id:top}:{p_token:TOK,p_id:top});if(w!==CTW)return;nw.forEach(m=>m.seen=true);if(CT.last[sid])CT.last[sid].n=0}
+  ctPop();if(was!==true&&view==='chat')render();else ctPaint();
+ }catch(e){if(w!==CTW)return;if(e&&(e.code==='PGRST202'||/could not find the function/i.test(e.message||''))){CT.on=false;if(was!==false&&view==='chat')render()}}
+ finally{CTBUSY=false;if(CTAGAIN){CTAGAIN=false;setTimeout(ctSync,60)}}}
+/* 실시간 신호가 끊겨 있으면 대화를 보는 동안 5초, 아니면 30초마다 확인해요. 이어져 있어도 신호를 놓쳤을 때를 위해 가끔 확인해요 */
+setInterval(()=>{if(!me||document.hidden||MUST)return;const gap=CT.on===false?300000:DEMO?60000:CTLIVE?(view==='chat'?15000:60000):view==='chat'?5000:30000;if(Date.now()-CTAT>=gap)ctSync()},1000);
+addEventListener('online',()=>ctSync());document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)ctSync()});
+/* 카톡처럼 화면 위에 뜨는 새 채팅 창. 보고 있는 대화는 띄우지 않아요 */
+function ctPop(){const U=Object.values(CT.last).filter(x=>x.n&&x.frm!==ctMe()).sort((a,b)=>b.id-a.id),x=U[0];if(!x){cpHide();return}if(x.id<=CT.pop||MUST)return;CT.pop=x.id;
+ /* 휴대폰 알림을 눌러 들어왔는데 가장 새 소식이 채팅이면 그 대화를 바로 열어요 */
+ if(CTLAND){CTLAND=false;const n=S.notifs.find(n=>n.nw);if(view==='alerts'&&(!n||new Date(x.at)>=n.at)){ctGo(x.sid);return}}
+ if(x.sid===ctOpen())return;const t=me.role==='t',nm=t?(byId(x.sid)||{name:x.sid}).name:'담임 선생님',n=t?x.n:ctN();
+ let p=$('#cpop');if(!p){p=document.createElement('div');p.id='cpop';p.setAttribute('role','alert');document.body.appendChild(p)}
+ p.innerHTML=`<button type="button" class="cpb" data-act="chat" data-id="${x.sid}"><span class="av sm" aria-hidden="true">${esc(String(nm)[0])}</span><span class="cpt"><b>${esc(nm)}${n>1?` <i>${n}</i>`:''}</b><span>${esc(x.body)}</span></span></button><button type="button" class="ib" data-act="cpX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+ clearTimeout(cpT);cpT=setTimeout(cpHide,8000)}
+function cpHide(){clearTimeout(cpT);const p=$('#cpop');if(p)p.remove()}
+function ctGo(sid){cpHide();if(me.role==='t'){CTS=byId(sid)?+sid:null}view='chat';sel=null;render();scrollTo(0,0);ctSync()}
+/* ---- 화면 ---- */
+const ctDay=t=>{const d=new Date(t);return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`};
+const ctTxt=s=>esc(s).replace(/https?:\/\/[^\s<>]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const ctWhen=t=>{const d=new Date(t);return d.toDateString()===new Date().toDateString()?tm(t):`${d.getMonth()+1}월 ${d.getDate()}일`};
+function ctLog(sid){const L=CT.m[sid],P=CT.pend.filter(p=>p.sid===sid),mine=ctMe();if(!L)return '<p class="mute ctno">대화를 불러오는 중이에요…</p>';
+ if(!L.length&&!P.length)return `<p class="mute ctno">${mine==='t'?`${esc((byId(sid)||{}).name||'')} 학생과 나눈 대화가 아직 없어요.`:'선생님께 하고 싶은 말을 보내 보세요. 선생님과 나만 봐요.'}</p>`;
+ let day='';return (CT.more[sid]?'<button type="button" class="btn sm ctmo" data-act="ctMore">이전 대화 보기</button>':'')+L.concat(P).map(m=>{const d=ctDay(m.at),h=d!==day?`<p class="ctd"><span>${d}</span></p>`:'';day=d;const my=m.frm===mine;
+  return h+`<div class="ctm ${my?'my':''}"><div class="ctb">${ctTxt(m.body)}</div><small>${m.k?m.err?`<button type="button" class="ctre" data-act="ctRe" data-id="${m.k}">못 보냈어요. 다시 보내기</button>`:'보내는 중':`${my&&!m.seen?'<b>안 읽음</b>':''}${tm(m.at)}`}</small></div>`}).join('')}
+function ctList(){const L=S.stu.slice().sort((a,b)=>((CT.last[b.id]||{}).id||0)-((CT.last[a.id]||{}).id||0)||a.id-b.id);
+ return L.map(s=>{const x=CT.last[s.id];return `<button type="button" class="ctr ${CTS===s.id?'on':''}" data-act="chat" data-id="${s.id}" ${CTS===s.id?'aria-current="true"':''}><span class="av sm" aria-hidden="true">${esc(s.name[0])}</span><span class="cpt"><b>${esc(s.name)} <span class="mute">${s.id}</span></b><span>${x?(x.frm==='t'?'나: ':'')+esc(x.body):'대화 시작하기'}</span></span>${x?`<span class="ctx"><small>${ctWhen(x.at)}</small>${x.n?`<i aria-label="안 읽은 채팅 ${x.n}개">${x.n>99?'99+':x.n}</i>`:''}</span>`:''}</button>`}).join('')||'<p class="mute ctno">아직 학생이 없어요. \'학생\' 메뉴에서 명단을 올려 주세요.</p>'}
+const CTQ={t:['교무실로 와 주세요','확인했어요','오늘까지 제출해 주세요','잘했어요','무슨 일 있나요?'],s:['네, 알겠습니다','확인했습니다','감사합니다','상담하고 싶어요','오늘 지각할 것 같아요','아파서 결석할 것 같아요']};
+function ctView(){const t=me.role==='t',sid=ctSid(),s=sid&&byId(sid);
+ if(CT.on===false)return `<div class="card"><h2>채팅을 준비하고 있어요</h2><p style="margin:0">${t?`데이터베이스 설정이 한 번 필요해요. Supabase → SQL Editor → New query 에 새 <a href="https://github.com/socio2781/CLASS/blob/main/setup.sql" target="_blank" rel="noopener">setup.sql</a> 전체를 붙여넣고 Run 을 눌러 주세요. 지금 자료는 그대로 남아요. 끝나면 이 화면을 새로고침해요.`:'선생님이 설정을 마치면 쓸 수 있어요.'}</p></div>`;
+ const old=t&&CID!==CUR;
+ return `<div class="chat ${t?'two':''} ${s?'open':''}">${t?`<div class="ctl card" id="ctL">${ctList()}</div>`:''}<div class="cts card">${s?`<div class="cth">${t?`<button type="button" class="ib ctbk" data-act="ctBack" aria-label="학생 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(s.name)} <span class="mute">${s.id}</span></b><button type="button" class="btn sm" data-act="card" data-id="${s.id}">학생 카드</button>`:'<b>담임 선생님</b><span class="mute">선생님과 나만 봐요</span>'}</div>
+ <div class="ctg" id="ctLog" role="log" aria-label="대화" tabindex="0">${ctLog(sid)}</div>${old?'<p class="mute ctno">지난 학급이라 새로 보낼 수 없어요. 나눈 대화만 볼 수 있어요.</p>':`<div class="ctq">${quick('ctT',CTQ[ctMe()])}</div><form id="ctF"><textarea id="ctT" rows="1" maxlength="1000" enterkeyhint="${matchMedia('(pointer:coarse)').matches?'enter':'send'}" aria-label="보낼 말" placeholder="메시지를 적어요">${esc(CT.draft[sid]||'')}</textarea><button class="btn pri" id="ctGo">보내기</button></form>`}`:'<p class="mute ctno">왼쪽에서 학생을 고르면 대화가 열려요.</p>'}</div></div>`}
+/* 화면 전체를 다시 그리지 않고 대화와 숫자만 바꿔요. 쓰던 글과 보던 자리는 그대로 */
+const ctGap=()=>{const g=$('#ctLog');return g?g.scrollHeight-g.scrollTop-g.clientHeight:0};
+function ctFit(){const x=$('#ctT');if(x){x.style.height='auto';x.style.height=Math.min(x.scrollHeight,132)+'px'}}
+function ctPaint(force){if(!me)return;ctTabs();if(view!=='chat')return;const l=$('#ctL'),g=$('#ctLog'),sid=ctSid();if(l){const h=ctList(),a=document.activeElement,id=l.contains(a)&&a.dataset.id;if(l._h!==h){l._h=h;l.innerHTML=h;if(id){const b=l.querySelector(`[data-id="${id}"]`);if(b)b.focus({preventScroll:true})}}}
+ if(g){const h=ctLog(sid);if(g._h!==h||force){const gap=ctGap();g._h=h;g.innerHTML=h;g.scrollTop=force||gap<80?g.scrollHeight:g.scrollHeight-g.clientHeight-gap}}}
+/* 아래 메뉴와 위쪽 채팅 단추의 숫자 */
+function ctTabs(){document.querySelectorAll('[data-ctn]').forEach(e=>{const h=ctBadge();if(e._h!==h){e._h=h;e.innerHTML=h}});document.querySelectorAll('.cthide').forEach(e=>{if(CT.on)e.classList.remove('cthide')})}
+/* render() 가 화면을 새로 그린 뒤: 보던 자리로 */
+function ctMount(gap){const g=$('#ctLog');if(!g)return;ctFit();g.scrollTop=g.scrollHeight-g.clientHeight-gap}
+function ctSend(p){const w=CTW,sid=p.sid;p.err=false;ctPaint(true);
+ if(DEMO){const id=Date.now();(S.chat=S.chat||[]).push({id,sid,frm:p.frm,body:p.body,at:id,seen:false});CT.pend=CT.pend.filter(x=>x!==p);save();ctSync();
+  /* 체험판에서는 상대가 잠시 뒤 답해요 */
+  setTimeout(()=>{if(w!==CTW)return;const n=Date.now();dChat(sid).forEach(m=>{if(m.frm===p.frm)m.seen=true});S.chat.push({id:n,sid,frm:p.frm==='t'?'s':'t',body:p.frm==='t'?'네, 선생님! 알겠습니다':'그래, 확인했어요. (체험판 자동 답장)',at:n,seen:false});CT.m[sid]=null;save();ctSync()},4000);return}
+ const go=me.role==='t'?rpcOk('t_chat_send',{p_cid:CID,p_sid:sid,p_body:p.body}):rpcOk('stu_chat_send',{p_token:TOK,p_body:p.body});
+ go.then(id=>{if(w!==CTW)return;CT.pend=CT.pend.filter(x=>x!==p);ctMerge(sid,[{id,frm:p.frm,body:p.body,at:p.at,seen:false}]);ctPaint(true);ctSync();
+  /* 휴대폰 알림. 학생이 알림을 켜지 않았어도 채팅은 갔으니 조용히 넘어가요 */
+  if(me.role==='t')sb.functions.invoke('push',{body:{title:'담임 선생님',body:p.body,sids:[sid],url:'./?chat',site:location.origin+location.pathname}}).catch(()=>{})},
+ e=>{if(w!==CTW)return;p.err=true;ctPaint(true);const m=e&&e.message||'';toast(/no_account/.test(m)?'이 학생은 아직 로그인 계정이 없어요. \'학생\' 메뉴에서 임시 비밀번호를 먼저 만들어 주세요':/too_many/.test(m)?'너무 많이 보냈어요. 잠시 뒤에 다시 보내 주세요':/no_session/.test(m)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인해 주세요')})}
+function ctSubmit(){const x=$('#ctT'),sid=ctSid(),b=x.value.trim();if(!b||!sid)return;const p={k:'p'+Date.now()+Math.random().toString(36).slice(2,5),sid,frm:ctMe(),body:b,at:Date.now()};x.value='';delete CT.draft[sid];ctFit();CT.pend.push(p);ctSend(p)}
+async function ctMore(){const sid=ctSid(),L=CT.m[sid],w=CTW;if(CTLO||!L||!L.length)return;CTLO=true;try{const p=await ctPage(sid,L[0].id);if(w!==CTW)return;CT.more[sid]=p.msgs.length>=60;const m=new Map(p.msgs.concat(CT.m[sid]||[]).map(x=>[x.id,x]));CT.m[sid]=[...m.values()].sort((a,b)=>a.id-b.id);ctPaint()}catch(_){toast('이전 대화를 불러오지 못했어요. 다시 눌러 주세요')}finally{CTLO=false}}
+document.addEventListener('input',e=>{if(e.target.id==='ctT'){CT.draft[ctSid()]=e.target.value;ctFit()}});
+/* PC에서는 Enter 로 보내고 Shift+Enter 로 줄을 바꿔요. 한글을 조합하는 중의 Enter 는 보내지 않아요 */
+document.addEventListener('keydown',e=>{if(e.target.id==='ctT'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();ctSubmit()}});
+/* 보내기를 눌러도 휴대폰 자판이 닫히지 않게 */
+document.addEventListener('mousedown',e=>{if(e.target.closest('#ctGo,.ctq button')&&document.activeElement.id==='ctT')e.preventDefault()});
+/* 휴대폰 자판이 올라오면 남은 높이에 맞춰요. 뒤로 가기로 자판만 닫으면 글 칸에서도 나와서 아래 메뉴가 다시 보여요 */
+if(window.visualViewport){let vh=visualViewport.height;const f=()=>{const g=ctGap(),h=visualViewport.height,x=$('#ctT');if(h-vh>120&&x&&x===document.activeElement&&matchMedia('(pointer:coarse)').matches)x.blur();vh=h;document.documentElement.style.setProperty('--vvh',visualViewport.height+'px');if($('#ctLog'))ctMount(g)};visualViewport.addEventListener('resize',f);f()}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='chat')ctSync()});
+
 /* ---------- 동작 ---------- */
 function login(id,pw){
  if(pw!=='1234')return '비밀번호가 맞지 않아요';
@@ -1895,6 +2024,11 @@ document.addEventListener('click',e=>{
  if(me&&view==='survey')svSync();if(me&&me.role==='s')Object.keys(AD).forEach(adSync);
  if(a==='install'){doInstall();return}
  if(a==='pst'){pstTap();return}
+ if(a==='chat'){CED=null;ctGo(+d.id);return}
+ if(a==='cpX'){cpHide();return}
+ if(a==='ctBack'){CTS=null;render();return}
+ if(a==='ctMore'){ctMore();return}
+ if(a==='ctRe'){const p=CT.pend.find(x=>x.k===d.id);if(p&&p.err)ctSend(p);return}
  if(a==='pstTab'){pushTab();return}
  if(a==='pstChrome'){pstClose();toChrome();return}
  if(a==='pstClose'||a.startsWith('push'))pstClose();if(a==='pstClose')return;
@@ -1955,7 +2089,7 @@ document.addEventListener('click',e=>{
  SDEL=a==='stuAsk'?+d.id:null;if(SDEL)SED=null;
  if(a==='quick'){const er=d.r==='t'?login('teacher','1234'):login(d.r,'1234');if(er)toast('올해 학급에 이 학생이 없어요. 선생님으로 들어가 주세요')}
  else if(a==='logout'){me=null;if(CID!==CUR)openCls(CUR)}
- else if(a==='go'){scrollTo(0,0);if(view!=='card')STQ='';SED=null;TED=TDEL=NED=NDEL=null;view=d.v;sel=null;if(view==='classes'){CDEL=null;loadCls().then(()=>{if(view==='classes'&&!CDEL&&!document.activeElement.closest('form'))render()}).catch(()=>toast('학급 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}}
+ else if(a==='go'){scrollTo(0,0);if(view!=='card')STQ='';SED=null;TED=TDEL=NED=NDEL=null;view=d.v;sel=null;if(view==='chat'){CTS=null;cpHide();ctSync()}if(view==='classes'){CDEL=null;loadCls().then(()=>{if(view==='classes'&&!CDEL&&!document.activeElement.closest('form'))render()}).catch(()=>toast('학급 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}}
  else if(a==='ntOk'||a==='ntAll'){S.notifs.forEach(n=>{if(a==='ntAll'||n.id===d.id)n.nw=false});save();ntPaint();if(view==='home'){const k=$('.kpis');if(k)k.outerHTML=kpis()}return}
  else if(a==='ntGo'){const n=S.notifs.find(x=>x.id===d.id);if(!n)return;n.nw=false;save();SED=null;TED=TDEL=NED=NDEL=null;const rq=n.k==='req'&&S.reqs.find(r=>r.id===n.ref&&r.status==='대기'),tk=(n.k==='sub'||n.k==='edit')&&S.tasks.find(t=>t.id===n.ref);
   if(rq){view='home';sel=null;render();const x=document.querySelector(`.reqF[data-id="${CSS.escape(rq.id)}"]`);if(x)x.scrollIntoView({block:'center'});return}
@@ -2020,6 +2154,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SPSEAT){SPSEAT=null
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target,v=id=>(f.querySelector('#'+id)||{}).value;
  if(/^ev[A-Z]+$/.test(f.id)){evSubmit(f);return}
+ if(f.id==='ctF'){ctSubmit();return}
  if(f.id==='sLoginF'){const id=v('lsid').trim(),m=$('#lerr');m.textContent='잠시만요…';sb.rpc('stu_login',{p_sid:+id||0,p_pw:v('lspw')}).then(async({data,error})=>{if(error||!data||data.error){m.textContent=data&&data.error==='locked'?'여러 번 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 해 주세요':error?'연결하지 못했어요. 인터넷을 확인해 주세요':'학번 또는 비밀번호가 맞지 않아요';return}TOK=data.token;try{localStorage.setItem('class-tok',TOK)}catch(_){}try{await sLoad()}catch(_){m.textContent='자료를 불러오지 못했어요';return}view='home';render()});return}
  else if(f.id==='tLoginF'){const em=v('lem').trim(),pw=v('ltpw'),m=$('#lterr');m.textContent='잠시만요…';(async()=>{const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error){m.textContent=/Invalid login/i.test(r.error.message)?'이메일 또는 비밀번호가 맞지 않아요':/not confirmed/i.test(r.error.message)?'메일로 온 확인 링크를 먼저 눌러 주세요':'문제가 생겼어요: '+r.error.message;return}const {data:ok}=await sb.rpc('claim_teacher');if(!ok){await sb.auth.signOut();m.textContent='이 홈페이지의 선생님 계정이 아니에요';return}try{await tStart()}catch(_){m.textContent='자료를 불러오지 못했어요. 데이터베이스 설정(setup.sql)을 했는지 확인해 주세요';return}me={role:'t'};view='home';startLive();render()})();return}
  else if(f.id==='pwF'){const a=v('pwo'),b2=v('pwn'),c=v('pwn2'),m=$('#pwerr');if(b2!==c){m.textContent='새 비밀번호 두 칸이 달라요';return}if(b2.length<6){m.textContent='6자 이상으로 해 주세요';return}m.textContent='잠시만요…';sb.rpc('stu_change_pw',{p_token:TOK,p_old:a,p_new:b2}).then(({error})=>{if(error){m.textContent=/bad_old/.test(error.message)?'지금(임시) 비밀번호가 맞지 않아요':'바꾸지 못했어요. 다시 해 주세요';return}MUST=false;view='home';toast('비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요');render()});return}
@@ -2059,7 +2194,7 @@ setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;cons
 let TOUCHED=false;['pointerdown','keydown'].forEach(k=>addEventListener(k,()=>{TOUCHED=true},{capture:true,once:true}));
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data!=='new'||TOUCHED||dirty||saving||PUSHQ||PTAB||typing()||$('.sheet'))return;
  try{if(Date.now()-(+sessionStorage.getItem('class-re')||0)<60000)return;sessionStorage.setItem('class-re',Date.now())}catch(_){return}
- if(view==='alerts')location.replace(location.pathname+'?alerts');else location.reload()});
+ if(view==='alerts')location.replace(location.pathname+'?alerts');else if(view==='chat'&&me&&me.role==='s')location.replace(location.pathname+'?chat');else location.reload()});
 boot();
 }
 </script>
