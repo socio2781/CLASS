@@ -12,7 +12,8 @@
 2. SQL Editor → New query 에 `setup.sql` 전체를 붙여넣고 Run.
 3. Authentication → URL Configuration → Site URL 을 `https://socio2781.github.io/CLASS/` 로.
 4. index.html 맨 위쪽 스크립트의 `const CFG={url:'',key:''}` 에 Project URL 과 Publishable key 를 넣어요. (공개돼도 되는 값. secret key 는 절대 넣지 않아요)
-5. 주소를 열고 '선생님' → '처음 한 번: 선생님 계정 만들기'. 처음 만든 한 사람만 선생님이 돼요.
+5. 선생님 계정은 홈페이지가 아니라 Supabase 에서 만들어요. Authentication → Users → Add user → Create new user 에서 이메일과 비밀번호를 적고 Auto Confirm User 를 켜서 만든 다음, 주소를 열고 '선생님'으로 로그인해요. 처음 로그인한 한 사람만 선생님이 돼요.
+   - 다른 사람이 가입하지 못하게 Authentication → Sign In / Providers → **Allow new users to sign up** 을 끄고 Save changes. (학생 계정은 따로 관리해서 영향이 없어요)
 6. '학생' 메뉴에서 명단(학번 이름)을 올리면 학생 계정과 임시 비밀번호가 만들어지고, 잘라서 나눠 줄 종이를 인쇄할 수 있어요. 학생은 처음 들어가서 자기 비밀번호로 바꿔요. 잊어버리면 학생 카드에서 새 임시 비밀번호를 뽑아요.
 
 ## 학년도별로 학급 여러 개 쓰기
