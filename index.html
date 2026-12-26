@@ -499,6 +499,7 @@ main:has(>.chat){padding-bottom:calc(var(--tabH) + var(--safeB) + 8px)}
 .ati{padding:14px 0;border-bottom:1px solid var(--line)}.ati:last-of-type{border-bottom:0}.ath .chip{margin-left:auto}
 .ate{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}.ate>div:first-child{flex:1 1 120px;overflow-wrap:anywhere}.ate .mute{display:block}
 .atw{background:var(--brickSoft);color:var(--brick);border-radius:14px;padding:12px 14px;margin:12px 0 0}
+.atj{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--bg)}.atj.ask{box-shadow:inset 0 0 0 1.5px var(--brick)}.atj p{margin:6px 0 0}.atj .seg{margin:10px 0 0}.atj .seg button{min-height:42px;padding:0 13px}.atj .seg button:not(.on){background:var(--panel)}.atj label input{margin-top:6px;background:var(--panel);color:var(--ink);font-weight:600}.atj label{margin:12px 0 0}
 .atr{margin-top:14px}.atf{scroll-margin-top:calc(var(--safeT) + 72px)}
 .vst.atv{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.atv div{padding:8px 4px;text-align:center}.atv b{font-size:17px}
 .attb{margin-top:10px}.attb td{vertical-align:middle}.attb td:last-child{text-align:right}
@@ -566,7 +567,7 @@ function makeState(){
  const st=makeStudents(),now=Date.now(),H=36e5;
  const subs={s1:{},s2:{},s3:{}};
  st.forEach((s,i)=>{if(i%10<7)subs.s1[s.id]={at:now-(i+1)*H*1.7,text:`${s.dream}이(가) 되고 싶어요. 관련 활동을 더 해 보고 싶습니다.`};if(i%2===0)subs.s2[s.id]={at:now-(i+2)*H,text:i%4?'참여':'불참'};if(i%3===0)subs.s3[s.id]={at:now-(i+3)*H*2,text:'종이 서류 받음'}});
- {let a=new Date();while(a.getDay()%6===0)a=new Date(a.getFullYear(),a.getMonth(),a.getDate()-1);const k='a:'+[a.getFullYear(),a.getMonth()+1,a.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),e=(t,g,c,p)=>({t,g,c,w:'',p});subs[k]={20305:{at:now-3*H,L:[e('지각','미인정','늦잠·늦은 출발',['조회','1'])]},20309:{at:now-4*H,L:[e('조퇴','질병','병원 진료',['5','6','7','종례'])]},20317:{at:now-5*H,L:[e('결석','질병','감기·몸살',[])],ok:now-4*H}}}
+ {let a=new Date();while(a.getDay()%6===0)a=new Date(a.getFullYear(),a.getMonth(),a.getDate()-1);const k='a:'+[a.getFullYear(),a.getMonth()+1,a.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),e=(t,w,p,x)=>({t,w,p,...x});subs[k]={20305:{at:now-3*H,L:[e('지각','늦잠 자서 늦었어요',['조회','1'])]},20309:{at:now-4*H,L:[e('조퇴','배가 아파서 병원에 가요',['5','6','7','종례'])]},20312:{at:now-4*H,L:[e('지각','버스가 고장나서 늦었어요',['조회'])]},20317:{at:now-5*H,L:[e('결석','감기몸살이 심해요',[],{g:'질병',c:'감기, 몸살'})],ok:now-4*H}}}
  subs['n:'+(now-2*H)]={};st.forEach((s,i)=>{if(i%5&&i%7!==1)subs['n:'+(now-2*H)][s.id]={at:now-(i+1)*2e5}});
  const ballots={};st.forEach((s,i)=>{if(i<22)ballots[s.id]=[0,1,2,0,1,0,2][i%7]});
  return {
@@ -1700,20 +1701,115 @@ const ro=new ResizeObserver(()=>draw());ro.observe(document.body);
 
 /* ---------- 출결 ----------
    학생이 지각·조퇴·결과·결석이 있는 날만 적고, 선생님이 확인해요. 적지 않은 학생은 출석이에요.
-   기록은 S.subs['a:'+날짜][학번] = {at, L:[{t 종류, g 구분, c 이유, w 자세한 이유, p 빠진 칸들, nx 나이스에 넣음}], ok 확인한 때, re 확인한 뒤 학생이 고침}
+   기록은 S.subs['a:'+날짜][학번] = {at, L:[{t 종류, w 학생이 적은 사유, p 빠진 칸들, g 구분, c 나이스 사유, nx 나이스에 넣음}], ok 확인한 때, re 확인한 뒤 학생이 고침}
    subs 에 두면 서버(stu_view)가 학생마다 자기 것만 내려 줘서 다른 학생의 출결은 보이지 않아요.
+   학생은 구분을 고르지 않고 글로만 적어요. 앱이 글을 읽어 구분(g)과 나이스 사유(c)를 제안하고(atJudge), 선생님이 확인할 때 저장해요.
    종류와 구분은 나이스 일일출결관리의 '출결마감구분'과 같고, 마감 칸에는 '질병지각'처럼 이어서 들어가요. */
-const AT_T=['지각','조퇴','결과','결석'],AT_G=['질병','미인정','기타','출석인정'],AT_ETC='그 밖의 이유';
+const AT_T=['지각','조퇴','결과','결석'],AT_G=['질병','미인정','기타','출석인정'];
 const AT_TH={지각:'마지막으로 빠진 칸을 눌러요. 조회부터 그 칸까지 X가 돼요.',조퇴:'처음으로 빠지는 칸을 눌러요. 그 칸부터 종례까지 X가 돼요.',결과:'학교에 있었지만 수업에 빠진 교시를 모두 눌러요.',결석:'하루 종일 학교에 오지 않은 날이에요.'};
-const AT_GH={질병:'아파서 빠진 경우예요. 결석이면 결석신고서와 처방전·진단서 같은 서류를 내야 하니 선생님께 물어봐요.',미인정:'늦잠처럼 학교가 인정하는 이유가 없는 경우예요.',기타:'가족 간병처럼 학교가 받아들인 집안 사정이에요. 선생님과 먼저 이야기해요.',출석인정:'학교가 출석으로 인정해 주는 경우예요. 증빙서류가 필요할 수 있어요.'};
-const AT_C={질병:['감기·몸살','배탈·두통','병원 진료','다침',AT_ETC],미인정:['늦잠·늦은 출발','개인 사정',AT_ETC],기타:['가족 간병·돌봄','집안 사정',AT_ETC],출석인정:['교외체험학습','경조사','대회·훈련 참가','법정 감염병','생리통','공적 의무','자연재해·교통 통제',AT_ETC]};
+/* 학생이 글로 적은 사유를 읽고 구분과 나이스용 사유를 제안해요. 글은 기기 안에서 낱말 규칙으로만 읽고 어디에도 보내지 않아요.
+   기준: 학교생활기록부 기재요령(고등학교)의 출석인정·질병·미인정·기타 결석. 마지막에는 늘 선생님이 확인해요.
+   한 줄: [찾을 말(띄어쓰기 없이), 구분, 나이스 사유, 애매하면 선생님께 보여 줄 말, 확실해도 보여 줄 말]. 위에서부터 찾고, 찾은 말은 지워서 아래 규칙이 다시 읽지 않아요
+   ('엄마가 아파서'를 학생이 아픈 것으로 읽지 않게) */
+const AF='(?:외?할머니|외?할아버지|조부모?님?|조모님?|부모님|아버지|아빠|어머니|엄마|동생|오빠|언니|누나|형|가족|외?삼촌|이모|고모|큰아버지|작은아버지|사촌)',AFN=x=>/할머니|조모/.test(x)?'조모':/할아버지|조부/.test(x)?'조부':/어머니|엄마/.test(x)?'모':/부모/.test(x)?'부모':/^(아버지|아빠)/.test(x)?'부':/동생|오빠|언니|누나|^형/.test(x)?'형제자매':'가족';
+const AR=[
+ /* 가족이 아픈 것 → 기타 */
+ [`(${AF})(?:이|가|께서|도)?(?:많이|너무|갑자기|좀|몸이)*(?:아프|아파|아픈|편찮|다치|다쳐|다친|입원|수술|쓰러|응급)`,'기타',m=>AFN(m[1])+' 간병','가족이 아픈 경우예요. 간병처럼 학교장이 인정한 사정인지 확인해 주세요'],
+ [`(${AF})(?:을|를|의)?(?:간병|간호|병간호|병원(?:에)?(?:모시|모셔|데려|데리고|같이가드))`,'기타',m=>AFN(m[1])+' 간병','',''],
+ [`(${AF})병원`,'기타',m=>AFN(m[1])+' 간병','가족의 병원에 간 것인지, 학생 본인의 진료인지 확인해 주세요'],
+ [`(?:${AF})?(?:을|를)?(?:간병|병간호)`,'기타','가족 간병'],
+ ['병문안|문병','기타','가족 병문안','간병이 아니라 병문안이면 학교장이 인정한 사정인지 확인해 주세요'],
+ [`동생[가-힣]{0,6}?(?:돌보|돌봐|봐주|데려다|등원|챙기)`,'기타','동생 돌봄'],
+ /* 경조사 */
+ [`(친구|선생님|이웃|지인|강아지|고양이|반려\\S{0,3})[가-힣]{0,6}(?:장례|돌아가|죽|사망|무지개)`,'기타','개인 사정','경조사 표에 있는 가족이 아니에요'],
+ [`(${AF})[가-힣]{0,6}(?:돌아가|사망|별세|장례|부고|발인|상을?당|기일)`,'출석인정',m=>/기일/.test(m[0])?'가족 행사':/사촌/.test(m[1])?'친척 장례':`경조사(${{모:'부모',부:'부모',조모:'조부모',조부:'조부모'}[AFN(m[1])]||m[1]} 사망)`,m=>/기일/.test(m[0])?'기일은 경조사 표에 없어요':/사촌/.test(m[1])?'사촌은 경조사 표에 없어요':'','인정 일수는 학교 경조사 표에서 확인해 주세요'],
+ ['장례식?|부고|발인|상중|상을당|조문','출석인정','경조사(사망)','누구의 장례인지 확인해 주세요. 가족 관계에 따라 인정 일수가 달라요'],
+ [`(${AF})[가-힣]{0,4}결혼`,'출석인정',m=>/동생|오빠|언니|누나|^형|부모|아버지|아빠|어머니|엄마/.test(m[1])&&!/사촌|큰|작은/.test(m[1])?'경조사(가족 결혼)':'친척 결혼',m=>/동생|오빠|언니|누나|^형|부모|^아버지|아빠|어머니|엄마/.test(m[1])?'':'출석인정은 형제·자매·부모의 결혼만이에요. 친척 결혼이면 교외체험학습인지 확인해 주세요'],
+ ['결혼식?|돌잔치|환갑|칠순|팔순','출석인정','가족 행사','누구의 행사인지 확인해 주세요. 출석인정은 형제·자매·부모의 결혼만이에요'],
+ /* 출석인정 */
+ ['생리통|생리결석|생리공결|생리조퇴|월경통?|생리(?=때문|로|중|라|가|해|를|$)','출석인정','생리통','','월 1일까지 출석인정이에요. 진단서는 요구하지 않아요'],
+ ['(?:교외|현장|가족)?체험학습|현장체험','출석인정','교외체험학습','','미리 낸 신청서와 학교장 허가를 확인해 주세요'],
+ ['여행','출석인정','교외체험학습','미리 허가받은 교외체험학습이면 출석인정, 아니면 미인정이에요'],
+ ['예방접종|(?:독감|코로나)(?:예방)?(?:주사|접종|백신)|백신|접종','질병','예방접종','예방접종은 출석인정으로 보지 않는 학교가 많아요. 학교 기준을 확인해 주세요'],
+ ['(독감|코로나)(?:인지|인것|일까|의심|검사)','출석인정',m=>m[1]+' 검사','검사 결과와 병원 서류를 확인해 주세요. 감염병이 아니면 질병이에요'],
+ ['(독감|인플루엔자|코로나|수두|볼거리|유행성이하선염|홍역|결핵|백일해|수족구|성홍열|풍진|a형간염|뇌수막염)','출석인정',m=>`감염병(${m[1]})`,'','의사가 확인한 서류가 있어야 출석인정이에요. 없으면 질병이에요'],
+ ['(눈병|결막염|노로|전염병|감염병|격리|등교중지)','출석인정',m=>/눈병|결막염|노로/.test(m[1])?`감염병(${m[1]})`:'감염병','옮는 병이라 학교에 오지 말라는 의사 의견이 있으면 출석인정, 없으면 질병이에요'],
+ ['병역판정|징병검사|신검|신체검사|선거|투표하|증인','출석인정','공적 의무','','통지서 같은 서류를 확인해 주세요'],
+ ['경찰|법원|재판','출석인정','공적 의무','어떤 일인지 직접 확인해 주세요. 이유에 따라 미인정일 수 있어요'],
+ ['출석정지','미인정','출석정지'],
+ ['숙려제?|특별교육|사회봉사|보호관찰','출석인정','학교장 인정 교육·봉사'],
+ ['면접|논술|수시(?:시험|실기|전형)|대학(?:시험|실기|입시)|실기(?:시험|고사)|입시','출석인정','대학 입학전형 응시','학교장이 허가한 경우만 출석인정이에요. 수험표나 응시 확인서를 확인해 주세요'],
+ ['자격증|자격시험|검정시험|토익|토플|한국사능력|운전면허|면허시험','미인정','자격시험 응시','학교장이 인정하면 기타나 출석인정이 될 수 있어요'],
+ ['대회|시합|전국체전|콩쿠르|훈련|공연','출석인정','대회·훈련 참가','학교장이 허가한 대회·훈련이면 출석인정이에요'],
+ ['태풍|폭우|홍수|지진|폭설|대설|침수','출석인정','자연재해','학교장이 인정한 자연재해인지 확인해 주세요'],
+ ['(?:지하철|버스|전철|열차|기차)[가-힣]{0,6}(?:고장|파업|연착|지연|멈|중단|사고)','출석인정','대중교통 지연','지연 증명서가 있는지 확인하고, 학교 기준에 따라 정해 주세요. 인정되지 않으면 미인정이에요'],
+ ['학교폭력|학폭','출석인정','학교장 인정 사유','어떤 일인지 직접 확인해 주세요'],
+ ['상담실|위클래스|wee|교무실|학생회|방송부|학교행사|선생님(?:과|이랑|이|께서)?(?:상담|면담|부르|심부름)','출석인정','교내 활동','담당 선생님께 확인되면 출석인정이에요'],
+ ['보건실','질병','보건실 이용','보건 선생님의 확인이 있는지 살펴봐 주세요'],
+ ['교통사고|차에치|차에부딪','질병','교통사고','다친 곳이 있으면 질병이에요. 진단서를 확인해 주세요'],
+ /* 기타 */
+ ['생신|생일|집안일|집안사정|가정사정|가족행사|가족모임|가족일|집에일이|제사|벌초|성묘|명절|이사(?=를|하|가는|가서|때문|날|$)','기타','집안 사정','학교장이 인정한 사정인지 확인해 주세요. 아니면 미인정이에요'],
+ /* 미인정 */
+ ['늦잠|늦게일어|늦게깼|늦게깨|못일어|알람|일어나지못|일어나[니보]','미인정','늦잠'],
+ ['가정학습|집에서공부|시험공부|독서실|자습하','미인정','가정학습'],
+ ['학원|과외|레슨','미인정','학원 수강'],
+ ['어학연수|유학','미인정','어학연수·유학'],
+ ['알바|아르바이트','미인정','아르바이트'],
+ ['버스[가-힣]{0,3}놓|지하철[가-힣]{0,3}놓|차[가-힣]{0,2}놓쳐|차[가가]?(?:많이|너무|좀)?막|길이?(?:많이|너무|좀)?막|교통체증|정체','미인정','교통 체증·차 놓침'],
+ ['늦게출발|늦게나|늦장|늑장|준비가?늦|꾸물','미인정','늦은 출발'],
+ ['깜빡|까먹|깜박|두고와|놓고와|두고왔|놓고왔|시간을?착각|몰랐','미인정','준비 부족·착각'],
+ ['귀찮|(?:가기|오기|하기|듣기)싫|게임|놀다|놀러|놀고|놀았|피시방|pc방|노래방|콘서트|땡땡이|무단|그냥|가출|쇼핑|데이트','미인정','개인 사정'],
+ ['(?:비|눈)[가이]?(?:많이|너무|계속)?(?:와서|오|내려|내리)|눈길|빙판','미인정','날씨로 늦음','학교장이 자연재해로 인정하면 출석인정이에요'],
+ ['피곤|졸려|졸려서|잠을?못|잠이안|힘들어|수면부족','미인정','수면 부족·피로','아픈 것인지 피곤한 것인지 확인해 주세요. 아프면 질병이에요'],
+ /* 질병: 여러 개면 함께 적어요 */
+ ['코감기|목감기|열감기|감기(?:몸살|기운)?|기침|콧물','질병','감기'],['몸살|오한','질병','몸살'],
+ ['편두통|두통|머리[가도]?(?:너무|많이|좀|계속)?(?:아|지끈)','질병','두통'],
+ ['장염|식중독','질병',m=>m[0]],['배탈|설사|급체|체했|체해|체한|소화불량|토했|토하|토할|구토|속이?(?:안좋|울렁|쓰)','질병','배탈'],
+ ['복통|배[가도]?(?:너무|많이|좀|계속|갑자기)*아[프파픈팠픔]|위염|위경련','질병','복통'],
+ ['고열|발열|미열|열이?(?:나|있|많|심|높|\\d)','질병','발열'],['어지럽|어지러|현기증|빈혈|저혈압','질병','어지럼증'],
+ ['치과|치통|사랑니|충치|교정|이빨|잇몸','질병','치과 진료'],
+ ['안과|눈[이도]?(?:아프|아파|다)','질병','안과 진료'],['이비인후과|비염|축농증|중이염|편도염?|인후염|목[이도]?(?:너무|많이)?(?:아프|아파|부)','질병','이비인후과 질환'],
+ ['피부과|두드러기|알레르기|알러지|아토피','질병','피부·알레르기'],['천식|호흡곤란|숨이','질병','호흡기 질환'],
+ ['골절|부러|깁스|인대|염좌|접질|삐었|삐어|삐끗|정형외과|(?:다리|발목|발|무릎|허리|손목|손가락|손|팔|어깨|목뼈|발가락)[가이을를도]?(?:너무|많이|좀)?(?:다[치쳐쳤친]|아[프파팠픈]|삐)|다[치쳐쳤친]|부상|베[여였인]|꿰[매맸]|디스크|넘어','질병','부상'],
+ ['수술|입원|응급실','질병',m=>m[0]],
+ ['코피','질병','코피'],
+ ['정신과|산부인과|비뇨기과|우울|공황|불안','질병','병원 진료'],
+ ['건강검진|검진','질병','건강검진','아파서 간 것이 아니라 검진이면 학교 기준을 확인해 주세요'],
+ ['병원|의원|진료|한의원|주사|링거|수액|진단|치료','질병','병원 진료'],
+ ['컨디션','질병','건강 이상','얼마나 아팠는지 확인해 주세요. 아픈 것이 아니면 미인정이에요'],
+ ['아[프파팠픈픔]|몸[이도]?(?:많이|너무|좀)?(?:안좋|안조|이상|불편)|몸상태','질병','건강 이상']
+].map(([r,...x])=>[new RegExp(r,'g'),...x]);
+/* → {g 구분, c 나이스 사유, ask 애매함, note 선생님께 보여 줄 말, by 구분마다 찾은 사유} */
+function atJudge(w){let x=String(w||'').toLowerCase().replace(/[\s.,!?~ㅠㅜㅋㅎ'"“”‘’()]+/g,'');const neg=/안아[프파픈]|아프지[는도]?않|(?:병원|진료)[가-힣]{0,2}[안못](?:갔|가|받)|[건은이가게]아니[고라에었]/.test(x),H=[],by={},ask=[],tip=[];
+ x=x.replace(/안아[프파픈]|아프지[는도]?않|아픈?[건게](?:은|는)?아니|(?:병원|학원)(?:은|에|에는|을)?(?:안|못)[갔가]/g,m=>'#'.repeat(m.length));
+ AR.forEach(([r,g,c,q,t])=>{x=x.replace(r,(...a)=>{const f=v=>typeof v==='function'?v(a):v||'';H.push({at:a.find((v,i)=>i&&typeof v==='number'),g,c:f(c),q:f(q),t:f(t)});return '#'.repeat(a[0].length)})});
+ H.sort((a,b)=>a.at-b.at);
+ /* 생리통·감염병에 딸린 증상(배가 아파요, 열이 나요)은 같은 이유로 봐요 */
+ const sick=H.some(h=>h.g==='출석인정'&&/생리통|감염병|검사$/.test(h.c)),L=H.filter(h=>!sick||h.g!=='질병'||h.q);
+ /* 가족을 간병하러 간 병원은 학생의 진료가 아니에요 */
+ const care=H.some(h=>/간병/.test(h.c));if(care)for(let i=L.length;i--;)if(L[i].g==='질병'&&/^(병원 진료|입원|수술|응급실)$/.test(L[i].c))L.splice(i,1);
+ L.forEach(h=>{const a=by[h.g]=by[h.g]||[];if(!a.includes(h.c))a.push(h.c)});
+ Object.keys(by).forEach(g=>{let a=by[g];if(a.length>1)a=a.filter(c=>c!=='건강 이상');if(a.some(c=>/ 간병$/.test(c)&&c!=='가족 간병'))a=a.filter(c=>c!=='가족 간병');if(a.length>1&&a.some(c=>/진료$/.test(c)&&c!=='병원 진료'))a=a.filter(c=>c!=='병원 진료');by[g]=a.slice(0,3).join(', ')});
+ const G=Object.keys(by);if(!G.length)return {g:'',c:atShort(w),ask:true,note:'글만으로는 구분을 정하지 못했어요. 구분을 눌러 주세요',by};
+ const g=L[0].g;if(G.length>1)ask.push(`${G.join('과 ').replace(/기타과/,'기타와')}에 해당하는 말이 함께 있어요`);if(neg)ask.push("'안', '않다' 같은 말이 있어서 뜻을 확인해 주세요");
+ L.forEach(h=>{if(h.q&&!ask.includes(h.q))ask.push(h.q);else if(h.t&&!tip.includes(h.t))tip.push(h.t)});
+ return {g,c:by[g],ask:ask.length>0,note:ask.concat(tip).join('. '),by}}
+const atShort=w=>String(w||'').replace(/\s+/g,' ').trim().replace(/[.!~ㅠㅜㅋㅎ\s]+$/,'').replace(/\s*(?:늦|지각|조퇴|결석|못\s?왔|못\s?갔|빠졌|빠집|빠질)\S*(?:\s?(?:것|거)\s?\S+)?$/,'').slice(0,40);
+/* 며칠인지, 같은 달에 또 있는지까지 보고 판단해요. ATJ=확인하기 전에 선생님이 바꿔 둔 것 */
+let ATJ={};
+const atJk=(sid,ds,i,at)=>[sid,ds[0],i,at].join('|');
+function atJ(sid,ds,e,k){if(e.g)return {g:e.g,c:e.c||'',ask:false,note:'',by:{}};const J=atJudge(e.w),o=ATJ[k];
+ if(J.g==='출석인정'&&J.c.includes('생리통')){const m=ds[0].slice(0,7),n=atAll(sid).filter(x=>x.d.slice(0,7)===m&&!ds.includes(x.d)&&x.r.L.some(z=>/생리통/.test(z.g?z.c:atJudge(z.w).c))).length;if(n||(e.t==='결석'&&ds.length>1)){J.ask=true;J.note=n?`이번 달에 생리통으로 적은 날이 ${n}일 더 있어요. 출석인정은 월 1일까지예요`:'출석인정은 월 1일까지예요. 나머지 날은 질병인지 확인해 주세요'}}
+ if(e.t==='결석'&&J.g==='질병')J.note=[J.note,ds.length>2?'3일 이상이라 진단서나 의사 의견서가 필요해요':'2일 이내라 처방전이나 학부모 의견서로도 돼요'].filter(Boolean).join('. ');
+ if(o){if(o.g&&o.g!==J.g)J.c=J.by[o.g]||atShort(e.w);if(o.g){J.g=o.g;J.ask=false}if(o.c!=null)J.c=o.c}return J}
+
 const atN=()=>(S.lists&&S.lists.atN)||[7,7,7,7,7],atDow=d=>new Date(+d.slice(0,4),d.slice(5,7)-1,+d.slice(8)).getDay();
 const atCells=d=>['조회',...Array.from({length:atN()[atDow(d)-1]||7},(_,i)=>String(i+1)),'종례'],atCn=x=>/^\d/.test(x)?x+'교시':x;
 const atP=(d,e)=>e.t==='결석'?atCells(d):e.p||[];
 /* 빠진 칸을 '조회~2교시', '2, 4교시' 처럼 */
 function atPs(d,e){if(e.t==='결석')return '하루 종일';const C=atCells(d),G=[];C.forEach((x,i)=>{if(!e.p.includes(x))return;const g=G.at(-1);if(g&&g[1]===i-1)g[1]=i;else G.push([i,i])});
  return G.map(([a,b])=>a===b?atCn(C[a]):`${atCn(C[a])}~${atCn(C[b])}`).join(', ')}
-const atWhy=e=>[e.c===AT_ETC&&e.w?'':e.c,e.w].filter(Boolean).join(': '),atNm=e=>e.g+e.t;
+const atWhy=e=>e.g?e.c||'':e.w||'',atNm=e=>(e.g||'')+e.t;
 /* 주말, 날짜가 늘 같은 공휴일, 학교 일정에 쉬는 날로 적힌 날(설날·추석·대체공휴일·방학은 학교 일정에 있어야 알아요) */
 const atOff=d=>atDow(d)%6===0||/-(01-01|03-01|05-05|06-06|08-15|10-03|10-09|12-25)$/.test(d)||schAll().some(v=>evKind(v.t)==='h'&&evOn(v,d,d));
 const atAdd=(d,n)=>{const x=new Date(+d.slice(0,4),d.slice(5,7)-1,+d.slice(8)+n);return ymd(x.getFullYear(),x.getMonth()+1,x.getDate())};
@@ -1725,7 +1821,7 @@ function atAll(sid){const out=[];Object.keys(S.subs).filter(k=>/^a:\d/.test(k)).
 /* 며칠을 한 번에 적은 것은 한 줄로 묶어요 */
 function atGroup(R){const m=new Map();R.forEach(x=>{const k=x.r.L.length===1&&x.r.L[0].t==='결석'?[x.sid,x.r.at,x.r.ok||0,atNm(x.r.L[0])].join('|'):x.sid+'|'+x.d,g=m.get(k);if(g)g.ds.push(x.d);else m.set(k,{sid:x.sid,ds:[x.d],r:x.r})});return [...m.values()]}
 /* 학생이 보낸 것은 모양을 확인하고 받아요 */
-function atIn(p){if(!p||!Array.isArray(p.ds)||!Array.isArray(p.L))return null;const ds=p.ds.filter(d=>isYmd(d)).slice(0,31),L=p.L.filter(e=>e&&AT_T.includes(e.t)&&AT_G.includes(e.g)).slice(0,4).map(e=>({t:e.t,g:e.g,c:String(e.c||'').slice(0,40),w:String(e.w||'').slice(0,200),p:Array.isArray(e.p)?e.p.filter(x=>/^(조회|종례|[1-9])$/.test(x)):[]}));
+function atIn(p){if(!p||!Array.isArray(p.ds)||!Array.isArray(p.L))return null;const ds=p.ds.filter(d=>isYmd(d)).slice(0,31),L=p.L.filter(e=>e&&AT_T.includes(e.t)).slice(0,4).map(e=>({t:e.t,w:String(e.w||'').slice(0,200),p:Array.isArray(e.p)?e.p.filter(x=>/^(조회|종례|[1-9])$/.test(x)):[]}));
  return ds.length&&(L.length||!p.L.length)?{ds,L}:null}
 /* 선생님이 확인한 뒤에 학생 것이 들어오면 지우지 않고 '다시 확인할 것'으로 돌려요 */
 function atPut(sid,x,at){x.ds.forEach(d=>{const k='a:'+d,o=S.subs[k]=S.subs[k]||{},was=o[sid],re=was&&(was.ok||was.re)?{re:1}:{};
@@ -1733,7 +1829,7 @@ function atPut(sid,x,at){x.ds.forEach(d=>{const k='a:'+d,o=S.subs[k]=S.subs[k]||
 const atSay=(sid,x)=>`${stuName(sid)} 학생이 ${x.L.length?'출결을 적었습니다':'적은 출결을 지웠습니다'}: ${atSpan(x.ds)}${x.L.length?' '+x.L.map(atNm).join(', '):''}`;
 const atNote=(sid,ds)=>S.notifs.forEach(n=>{if(n.k==='att'&&n.sid===sid&&ds.includes(String(n.ref).slice(2)))n.nw=false});
 
-/* ATF=쓰고 있는 출결 {s 학생, d 날짜, e 결석 끝 날짜, ds·i 고치는 날과 줄, t·g·c·w·p}. 새로 들어온 알림 때문에 화면을 다시 그려도 남아 있게 따로 둬요 */
+/* ATF=쓰고 있는 출결 {s 학생, d 날짜, e 결석 끝 날짜, ds·i 고치는 날과 줄, t·w·p, 선생님은 g·c 도(gm·cm=직접 바꿈)}. 새로 들어온 알림 때문에 화면을 다시 그려도 남아 있게 따로 둬요 */
 let ATF=null,ATV={d:'',v:'day',m:'',all:false};
 const atNew=(s,d)=>({s,d,e:'',ds:null,i:-1,t:'',g:'',c:'',w:'',p:[]});
 const atStrip=(d,L)=>`<div class="atst" role="img" aria-label="${esc(L.map(e=>`${atNm(e)} ${atPs(d,e)}`).join(', ')||'모두 출석')}">${atCells(d).map(x=>{const h=L.some(e=>atP(d,e).includes(x));return `<span class="${h?'x':''}"><small>${x}</small><b>${h?'X':''}</b></span>`}).join('')}</div>`;
@@ -1744,13 +1840,21 @@ function atForm(){const F=ATF,t=me.role==='t',ed=F.i>=0,d=F.d,s=byId(F.s),r=atRe
  ${ed?`<p style="margin:12px 0 0"><b>${atSpan(F.ds)}</b></p>`:`<label for="atD_b">날짜</label>${datePick('atD',d,{wk:1,t:'출결 날짜'})}`}
  ${lock?'<p class="atw">선생님이 이미 확인한 날이에요. 바꿀 것이 있으면 선생님께 말해 주세요.</p>':`<label>무엇인가요</label>${atSeg('t',AT_T,F.t)}
  ${!F.t?'':`<p class="mute" style="margin:6px 0 0">${AT_TH[F.t]}</p>${F.t==='결석'?ed?'':`<label for="atE_b">언제까지 <span class="mute">(하루면 그대로 둬요)</span></label>${datePick('atE',F.e,{wk:1,opt:1,t:'결석 마지막 날'})}`:`<div class="atg" role="group" aria-label="빠진 칸">${atCells(d).map(x=>{const on=F.p.includes(x),u=used(x);return `<button type="button" class="${on||u?'x':''}" data-act="aqP" data-v="${x}" aria-pressed="${on}" ${u||!can(x)?'disabled':''}><small>${atCn(x)}</small><b>${on||u?'X':''}</b></button>`}).join('')}</div>`}
- <label>구분</label>${atSeg('g',AT_G,F.g)}${F.g?`<p class="mute" style="margin:6px 0 0">${AT_GH[F.g]}</p><label>이유</label>${atSeg('c',AT_C[F.g],F.c)}<label for="atW">자세한 이유 <span class="mute">${F.c===AT_ETC?'(꼭 적어요)':'(적지 않아도 돼요)'}</span></label><textarea id="atW" maxlength="200" style="min-height:72px">${esc(F.w)}</textarea>`:''}
- <button type="button" class="btn pri" style="width:100%;margin-top:14px" data-act="aqSave">${t?'저장':ed?'고친 내용 보내기':'선생님께 보내기'}</button>${t?'':'<p class="mute" style="margin:8px 0 0">구분은 선생님이 서류를 보고 바꿀 수 있어요.</p>'}`}`}</div>`}
+ <label for="atW">${t?'사유 <span class="mute">(적으면 구분을 골라 드려요)</span>':'사유 <span class="mute">(있었던 일을 그대로 적어요)</span>'}</label><textarea id="atW" maxlength="200" style="min-height:84px" placeholder="예: 배가 아파서 병원에 다녀왔어요">${esc(F.w)}</textarea>${t?atFj():''}
+ <button type="button" class="btn pri" style="width:100%;margin-top:14px" data-act="aqSave">${t?'저장':ed?'고친 내용 보내기':'선생님께 보내기'}</button>${t?'':'<p class="mute" style="margin:8px 0 0">질병·미인정·기타·출석인정은 선생님이 사유를 보고 정해요.</p>'}`}`}</div>`}
+/* 선생님이 직접 넣을 때: 사유를 적는 동안 구분과 나이스 사유가 따라 바뀌어요. 직접 바꾼 것은 그대로 둬요 */
+function atFj(){const F=ATF,J=F.w.trim()?atJudge(F.w):null;if(J){if(!F.gm)F.g=J.g;if(!F.cm)F.c=F.g===J.g?J.c:J.by[F.g]||atShort(F.w)}else{if(!F.gm)F.g='';if(!F.cm)F.c=''}
+ return `<div id="atFj"><label>구분</label>${atSeg('g',AT_G,F.g)}${J&&!F.gm&&J.note?`<p class="mute" style="margin:6px 0 0">${esc(J.note)}</p>`:''}<label for="atC">나이스에 넣을 사유</label><input id="atC" maxlength="40" value="${esc(F.c)}"></div>`}
 function atPaint(){const b=$('#atBox');if(b&&ATF)b.outerHTML=atForm()}
-function atItem(g){const t=me.role==='t',{sid,ds,r}=g,d=ds[0],k=`data-s="${sid}" data-ds="${ds.join(',')}"`,s=byId(sid),own=t||!r.ok;
+function atItem(g){const t=me.role==='t',{sid,ds,r}=g,d=ds[0],k=`data-s="${sid}" data-ds="${ds.join(',')}"`,s=byId(sid),own=t||!r.ok,wait=t&&!r.ok;
  return `<div class="ati"><div class="row ath">${t?`<b>${sid%100} ${esc(s.name)}</b>`:''}<${t?'span':'b'}>${atSpan(ds)}</${t?'span':'b'}><span class="chip ${r.ok?'hot':'no'}">${r.ok?'확인함':t?r.re?'확인한 뒤 고침':'확인 전':'선생님 확인 전'}</span></div>
- ${r.L.map((e,i)=>`<div class="ate"><div><b>${atNm(e)}</b> ${atPs(d,e)}${atWhy(e)?`<span class="mute">${esc(atWhy(e))}</span>`:''}</div>${own?`<div class="row"><button type="button" class="btn sm" data-act="aqEdit" ${k} data-i="${i}">고치기</button><button type="button" class="btn sm warn" data-act="aqDel" ${k} data-i="${i}">지우기</button></div>`:''}</div>`).join('')}
- ${ds.length===1?atStrip(d,r.L):''}${t&&!r.ok?`<button type="button" class="btn pri" style="width:100%;margin-top:10px" data-act="aqOk" ${k}>확인</button>`:''}</div>`}
+ ${r.L.map((e,i)=>`<div class="ate"><div><b>${r.ok?atNm(e):e.t}</b> ${atPs(d,e)}${r.ok&&atWhy(e)?`<span class="mute">${esc(atWhy(e))}</span>`:''}${e.w&&(!r.ok||e.w!==e.c)?`<span class="mute">${t?'학생이 쓴 글: ':''}${esc(e.w)}</span>`:''}</div>${own?`<div class="row"><button type="button" class="btn sm" data-act="aqEdit" ${k} data-i="${i}">고치기</button><button type="button" class="btn sm warn" data-act="aqDel" ${k} data-i="${i}">지우기</button></div>`:''}</div>${wait?atJbox(sid,ds,e,i,r,k):''}`).join('')}
+ ${ds.length===1?atStrip(d,r.L):''}${wait?`<button type="button" class="btn pri" style="width:100%;margin-top:10px" data-act="aqOk" ${k}>확인</button>`:''}</div>`}
+/* 앱이 판단한 것. 선생님은 구분을 눌러 바꾸고 나이스 사유를 고칠 수 있어요 */
+function atJbox(sid,ds,e,i,r,k){const jk=atJk(sid,ds,i,r.at),J=atJ(sid,ds,e,jk);
+ return `<div class="atj ${J.ask?'ask':''}"><div class="row"><span class="chip ${J.ask?'no':'hot'}">${J.ask?J.g?'애매해요':'직접 골라 주세요':ATJ[jk]&&ATJ[jk].g?'선생님이 고름':'앱이 판단함'}</span><b>${J.g?J.g+e.t:''}</b></div><div class="seg" role="group" aria-label="구분">${AT_G.map(x=>`<button type="button" class="${x===J.g?'on':''}" data-act="aqG" ${k} data-i="${i}" data-v="${x}" aria-pressed="${x===J.g}">${x}</button>`).join('')}</div>${J.note?`<p class="mute">${esc(J.note)}</p>`:''}<label>나이스에 넣을 사유<input class="atc" maxlength="40" data-k="${esc(jk)}" value="${esc(J.c)}"></label></div>`}
+/* 애매하지 않아서 한꺼번에 확인해도 되는 것 */
+const atSure=g=>g.r.L.every((e,i)=>!atJ(g.sid,g.ds,e,atJk(g.sid,g.ds,i,g.r.at)).ask);
 /* 학생 화면 */
 function atToday(){const d=todayK(),r=atRec(d,me.id);if(atOff(d))return '오늘은 학교 가는 날이 아니에요';return r?`${r.L.map(e=>`${atNm(e)} ${atPs(d,e)}`).join(', ')} · ${r.ok?'선생님이 확인했어요':'선생님 확인 전'}`:'적은 것이 없어서 출석이에요'}
 const atCard=()=>`<div class="card"><h2>오늘 출결</h2><p style="margin:0 0 10px">${esc(atToday())}</p><button type="button" class="btn pri" data-act="go" data-v="att">출결표에 적기</button></div>`;
@@ -1762,7 +1866,7 @@ function tAtt(){const now=todayK();schLoad(syOf(now));if(!ATV.d)ATV.d=atNext(now
  const W=atGroup(atAll().filter(x=>!x.r.ok));
  return atTab()+(ATF?atForm():'')+(ATV.v==='neis'?atNeis(W):ATV.v==='sum'?atSum():atDay(W))}
 function atDay(W){const d=ATV.d,R=atAll().filter(x=>x.d===d),has=new Set(R.map(x=>x.sid)),rest=S.stu.filter(s=>!has.has(s.id)),ok=R.filter(x=>x.r.ok),n=t=>R.filter(x=>x.r.L.some(e=>e.t===t)).length;
- return `${W.length?`<div class="card"><div class="alh"><h2>확인할 출결<span class="chip no">${W.length}건</span></h2>${W.length>1?'<button type="button" class="btn sm" data-act="aqOkAll">모두 확인</button>':''}</div>${W.map(atItem).join('')}</div>`:''}
+ return `${W.length?`<div class="card"><div class="alh"><h2>확인할 출결<span class="chip no">${W.length}건</span></h2>${W.filter(atSure).length>1?`<button type="button" class="btn sm" data-act="aqOkAll">확실한 ${W.filter(atSure).length}건 확인</button>`:''}</div><p class="mute" style="margin:0">학생이 쓴 글을 앱이 읽고 구분을 골랐어요. 맞으면 확인을, 다르면 바꾼 뒤 확인을 눌러요.</p>${W.map(atItem).join('')}</div>`:''}
  <div class="card"><div class="mhd atmv"><button type="button" class="btn sm" data-act="aqMove" data-n="-1" aria-label="앞 날">‹</button>${datePick('atV',d,{wk:1,t:'볼 날짜'})}<button type="button" class="btn sm" data-act="aqMove" data-n="1" aria-label="다음 날">›</button></div>
  ${atOff(d)?'<p class="atw">쉬는 날이에요. 학교에 가는 날이면 그대로 써도 돼요.</p>':''}<div class="vst atv">${[['출석',S.stu.length-n('결석')],...AT_T.map(t=>[t,n(t)])].map(([l,v])=>`<div><small>${l}</small><b>${v}명</b></div>`).join('')}</div>
  ${ok.length?atGroup(ok).map(atItem).join(''):`<p class="mute">${R.length?'위에서 확인하면 여기에 정리돼요.':'적은 학생이 없어요. 모두 출석이에요.'}</p>`}
@@ -1792,29 +1896,32 @@ function atSave(){const F=ATF,t=me.role==='t',sid=F.s,now=todayK(),stop=(m,q)=>{
  F.w=($('#atW')?.value??F.w).trim();
  if(!F.t)return stop('지각, 조퇴, 결과, 결석 중에서 골라 주세요');
  if(F.t!=='결석'&&!F.p.length)return stop('빠진 칸을 눌러 X표를 해 주세요');
- if(!F.g)return stop('구분을 골라 주세요');if(!F.c)return stop('이유를 골라 주세요');
- if(F.c===AT_ETC&&!F.w)return stop('이유를 적어 주세요','#atW');
+ if(t){F.c=($('#atC')?.value??F.c).trim();if(!F.g)return stop('구분을 골라 주세요')}else if(F.w.length<2)return stop('사유를 적어 주세요','#atW');
  let ds=F.ds||[F.d],skip=0;
  if(!F.ds&&F.t==='결석'&&F.e){if(F.e<F.d)return stop('마지막 날이 첫날보다 빨라요. 날짜를 확인해 주세요');ds=[];for(let d=F.d;d<=F.e;d=atAdd(d,1)){if(!atOff(d))ds.push(d);if(ds.length>31)return stop('한 번에 31일까지 적을 수 있어요')}if(!ds.length)return stop('그 기간에는 학교 가는 날이 없어요')}
  if(!t){if(!F.ds&&ds[0]<atAdd(now,-14))return stop('2주가 지난 날은 선생님께 말해 주세요');const n=ds.length;ds=ds.filter(d=>!(atRec(d,sid)||{}).ok);skip=n-ds.length;if(!ds.length)return stop('선생님이 이미 확인한 날이에요. 바꿀 것이 있으면 선생님께 말해 주세요')}
- const e={t:F.t,g:F.g,c:F.c,w:F.w,p:F.t==='결석'?[]:F.p.slice()},C=atCells(ds[0]);let L=[e];
+ const e={t:F.t,...t?{g:F.g,c:F.c}:{},w:F.w,p:F.t==='결석'?[]:F.p.slice()},C=atCells(ds[0]);let L=[e],no=false;
  if(F.t==='결석'){const o=!F.ds&&ds.filter(d=>atRec(d,sid));if(o&&o.length&&!F.ow){F.ow=1;return stop(`${md(o[0])}에 이미 적은 것이 있어요. 한 번 더 누르면 결석으로 바꿔요`)}}
- else{const o=((atRec(ds[0],sid)||{}).L||[]).filter((_,i)=>i!==F.i);if(o.some(x=>atP(ds[0],x).some(p=>e.p.includes(p))))return stop('그 칸에는 이미 적은 것이 있어요. 아래에서 고쳐 주세요');if(o.length>3)return stop('하루에 네 가지까지 적을 수 있어요');L=o.concat(e).sort((a,b)=>C.indexOf(a.p[0])-C.indexOf(b.p[0]))}
+ else{const o=((atRec(ds[0],sid)||{}).L||[]).filter((_,i)=>i!==F.i);if(o.some(x=>atP(ds[0],x).some(p=>e.p.includes(p))))return stop('그 칸에는 이미 적은 것이 있어요. 아래에서 고쳐 주세요');if(o.length>3)return stop('하루에 네 가지까지 적을 수 있어요');
+  if(t)o.forEach((x,i)=>{if(!x.g){const r=atRec(ds[0],sid),J=atJ(sid,ds,x,atJk(sid,ds,r.L.indexOf(x),r.at));no=no||!J.g;x.g=J.g;x.c=J.c}});if(no)return stop('같은 날 다른 출결의 구분을 먼저 골라 주세요');L=o.concat(e).sort((a,b)=>C.indexOf(a.p[0])-C.indexOf(b.p[0]))}
  atSend(sid,{ds,L},()=>{ATF=F},skip?`보냈어요. 선생님이 이미 확인한 ${skip}일은 그대로 뒀어요`:'선생님께 보냈어요. 확인하면 여기에 표시돼요');
  ATF=null;if(t){if(ds.length===1||!ds.includes(ATV.d))ATV.d=ds[0]}render();if(F.i>=0||t)scrollTo(0,0)}
 function atSend(sid,x,back,say){
  if(me.role==='t'){const at=Date.now(),was=x.ds.some(d=>((atRec(d,sid)||{}).L||[]).some(e=>e.nx));x.ds.forEach(d=>{const k='a:'+d,o=S.subs[k]=S.subs[k]||{};if(x.L.length)o[sid]={at,L:JSON.parse(JSON.stringify(x.L)),ok:at};else delete o[sid];if(!Object.keys(o).length)delete S.subs[k]});atNote(sid,x.ds);save();toast(was?'고쳤어요. 나이스에 이미 넣었던 날이니 나이스에서도 고쳐 주세요':x.L.length?'저장했어요':'지웠어요. 출석으로 처리돼요');return}
- const m=atSay(sid,x);atPut(sid,x,Date.now());save();notify(m,{k:'att',ref:'a:'+x.ds[0]});
+ x={ds:x.ds,L:x.L.map(({t,w,p})=>({t,w:w||'',p}))};const m=atSay(sid,x);atPut(sid,x,Date.now());save();notify(m,{k:'att',ref:'a:'+x.ds[0]});
  emit('sub','a:'+x.ds[0],x,m).then(ok=>{if(ok)toast(say);else if(back&&me){back();if(view==='att')render()}})}
 function atAct(a,d,twice){const F=ATF,g=d.ds&&{sid:+d.s,ds:d.ds.split(',')};
- if(a==='aqSet'){if(F[d.k]!==d.v){F[d.k]=d.v;F.ow=0;if(d.k==='t')F.p=[];if(d.k==='g')F.c=''}const y=scrollY;atPaint();scrollTo(0,y);document.querySelector(`#atBox [data-k="${d.k}"][data-v="${CSS.escape(d.v)}"]`)?.focus({preventScroll:true});return}
+ if(a==='aqSet'){if(F[d.k]!==d.v){F[d.k]=d.v;F.ow=0;if(d.k==='t')F.p=[];if(d.k==='g')F.gm=1}const y=scrollY;atPaint();scrollTo(0,y);document.querySelector(`#atBox [data-k="${d.k}"][data-v="${CSS.escape(d.v)}"]`)?.focus({preventScroll:true});return}
  if(a==='aqP'){const C=atCells(F.d),i=C.indexOf(d.v);if(F.t==='결과')F.p=C.filter(x=>x===d.v?!F.p.includes(x):F.p.includes(x));else{const r=F.t==='지각'?C.slice(0,i+1):C.slice(i);F.p=F.p.length===r.length&&F.p.includes(d.v)?[]:r}atPaint();document.querySelector(`#atBox [data-act="aqP"][data-v="${d.v}"]`)?.focus({preventScroll:true});return}
  if(a==='aqSave'){atSave();return}
  if(a==='aqX')ATF=null;
- else if(a==='aqEdit'){const e=atRec(g.ds[0],g.sid)?.L[+d.i];if(!e)return;ATF={...atNew(g.sid,g.ds[0]),ds:g.ds,i:+d.i,t:e.t,g:e.g,c:e.c,w:e.w,p:(e.p||[]).slice()}}
+ else if(a==='aqEdit'){const e=atRec(g.ds[0],g.sid)?.L[+d.i];if(!e)return;ATF={...atNew(g.sid,g.ds[0]),ds:g.ds,i:+d.i,t:e.t,w:e.w||'',p:(e.p||[]).slice()};if(me.role==='t'){const r=atRec(g.ds[0],g.sid),J=atJ(g.sid,g.ds,e,atJk(g.sid,g.ds,+d.i,r.at));Object.assign(ATF,{g:J.g,c:J.c,gm:J.g?1:0,cm:J.g?1:0})}}
  else if(a==='aqNew')ATF=atNew(+d.s,ATV.d);
  else if(a==='aqDel'){if(!twice('한 번 더 누르면 지워요'))return;const r=atRec(g.ds[0],g.sid);if(!r)return;ATF=null;atSend(g.sid,{ds:g.ds,L:r.L.filter((_,i)=>i!==+d.i)},null,'지웠어요')}
- else if(a==='aqOk'||a==='aqOkAll'){(g?[g]:atGroup(atAll().filter(x=>!x.r.ok))).forEach(q=>{q.ds.forEach(k=>{const r=atRec(k,q.sid);if(r){r.ok=Date.now();delete r.re}});atNote(q.sid,q.ds)});save();toast('확인했어요. 나이스 입력표에 정리됐어요')}
+ else if(a==='aqG'){const r=atRec(g.ds[0],g.sid);if(!r)return;ATJ[atJk(g.sid,g.ds,+d.i,r.at)]={g:d.v}}
+ else if(a==='aqOk'||a==='aqOkAll'){const at=Date.now(),Q=(g?[{...g,r:atRec(g.ds[0],g.sid)}]:atGroup(atAll().filter(x=>!x.r.ok)).filter(atSure)).filter(q=>q.r);
+  const J=Q.map(q=>q.r.L.map((e,i)=>atJ(q.sid,q.ds,e,atJk(q.sid,q.ds,i,q.r.at))));if(J.some(l=>l.some(x=>!x.g))){toast('질병·미인정·기타·출석인정 중에서 먼저 골라 주세요');return}
+  Q.forEach((q,n)=>{q.ds.forEach(k=>{const r=atRec(k,q.sid);if(!r)return;r.L.forEach((e,i)=>{const x=J[n][i];if(x){e.g=x.g;e.c=String(x.c||'').trim()}});r.ok=at;delete r.re});atNote(q.sid,q.ds)});save();toast('확인했어요. 나이스 입력표에 정리됐어요')}
  else if(a==='aqV'){ATV.v=d.v;ATF=null}
  else if(a==='aqMove'){ATV.d=atNext(ATV.d,+d.n);schLoad(syOf(ATV.d))}
  else if(a==='aqAll'){ATV.all=!ATV.all;return}
@@ -2146,7 +2253,10 @@ function ctSend(p){const w=CTW,sid=p.sid;p.err=false;ctPaint(true);
  e=>{if(w!==CTW)return;p.err=true;ctPaint(true);const m=e&&e.message||'';toast(/no_account/.test(m)?'이 학생은 아직 로그인 계정이 없어요. \'학생\' 메뉴에서 임시 비밀번호를 먼저 만들어 주세요':/too_many/.test(m)?'너무 많이 보냈어요. 잠시 뒤에 다시 보내 주세요':/no_session/.test(m)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인해 주세요')})}
 function ctSubmit(){const x=$('#ctT'),sid=ctSid(),b=x.value.trim();if(!b||!sid)return;const p={k:'p'+Date.now()+Math.random().toString(36).slice(2,5),sid,frm:ctMe(),body:b,at:Date.now()};x.value='';delete CT.draft[sid];ctFit();CT.pend.push(p);ctSend(p)}
 async function ctMore(){const sid=ctSid(),L=CT.m[sid],w=CTW;if(CTLO||!L||!L.length)return;CTLO=true;try{const p=await ctPage(sid,L[0].id);if(w!==CTW)return;CT.more[sid]=p.msgs.length>=60;const m=new Map(p.msgs.concat(CT.m[sid]||[]).map(x=>[x.id,x]));CT.m[sid]=[...m.values()].sort((a,b)=>a.id-b.id);ctPaint()}catch(_){toast('이전 대화를 불러오지 못했어요. 다시 눌러 주세요')}finally{CTLO=false}}
-document.addEventListener('input',e=>{if(e.target.id==='atW'&&ATF)ATF.w=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='atW'&&ATF){ATF.w=e.target.value;const x=$('#atFj');if(x)x.outerHTML=atFj()}
+ if(e.target.id==='atC'&&ATF){ATF.c=e.target.value;ATF.cm=1}
+ /* 확인하기 전에 고친 나이스 사유 */
+ if(e.target.matches('.atc')){const k=e.target.dataset.k;ATJ[k]={...ATJ[k],c:e.target.value}}});
 document.addEventListener('input',e=>{if(e.target.id==='ctT'){CT.draft[ctSid()]=e.target.value;ctFit()}});
 /* PC에서는 Enter 로 보내고 Shift+Enter 로 줄을 바꿔요. 한글을 조합하는 중의 Enter 는 보내지 않아요 */
 document.addEventListener('keydown',e=>{if(e.target.id==='ctT'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();ctSubmit()}});
