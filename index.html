@@ -16,7 +16,10 @@
 <link rel="icon" href="favicon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" crossorigin>
+<link rel="preconnect" href="https://xdfijhhpiwwjpsvshtcz.supabase.co" crossorigin>
+<!-- 로그인 도구는 미리 받아 두고(주소는 아래 SBJS, sw.js 와 같게), 글꼴은 화면을 막지 않고 받아요 -->
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin>
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" crossorigin onload="this.onload=null;this.rel='stylesheet'">
 <style>
 /* 학급 홈페이지 — '내 차량 관리(CAR)'와 같은 모양
    연회색 바탕(#f2f4f6) 위 흰 둥근 카드, 초록 강조(#12b886) 하나, Pretendard 글꼴
@@ -1645,7 +1648,8 @@ const ro=new ResizeObserver(()=>draw());ro.observe(document.body);
 /* ---------- 실제 사용: 로그인·불러오기·저장·실시간 ---------- */
 let sb=null,VER=0,TOK=null,saveT=null,saving=false,dirty=false,LIVE=null,MUST=false,BOOTING=!DEMO,SLIPS=null,ACC=null;
 const clsName=()=>S.cls&&S.cls.grade?`${S.cls.grade}학년 ${S.cls.room}반`:'우리 반';
-function loadSB(){return window.supabase?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+const SBJS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+function loadSB(){return window.supabase?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=SBJS;sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
 /* 예전에는 성적을 올리면 반 전체 공지로 나갔어요. 지금은 그 학생 화면에만(gNew) 보이니, 남아 있는 옛 안내는 걷어 내요 */
 function oldGN(n){return /^.+ 성적이 올라왔어요\. '내 정보'에서 확인해 주세요\.$/.test(n.text)}
 function fixS(){S=Object.assign(emptyState(),S||{});S.notices=S.notices.filter(n=>!oldGN(n));S.tasks.forEach(t=>{S.subs[t.id]=S.subs[t.id]||{}});if(!S.vote.ballots)S.vote.ballots={};if(!S.gNew)S.gNew={};ntFix()}
@@ -1661,13 +1665,23 @@ function applyEv(e,tt){if(tt&&e.id<=(S.appliedId||0))return false;const p=e.payl
  return true}
 /* 삭제한 학생이 보냈던 것이 늦게 들어오면 건너뛰어요 */
 const inEv=e=>{if(byId(e.sid))return applyEv(e,true);if(e.id>(S.appliedId||0))S.appliedId=e.id;return false};
-async function pullEvents(){const c=CID,s0=S;let n=0;for(;;){let q=sb.from('inbox').select('*').gt('id',S.appliedId||0);if(MULTI)q=q.eq('cid',c);const {data,error}=await q.order('id').limit(500);if(error)throw error;if(c!==CID||S!==s0)return 0;data.forEach(e=>{if(inEv(e))n++});if(data.length<500)break}return n}
-async function tLoad(id=CID){const {data,error}=await sb.from('cls').select('doc,ver').eq('id',id).single();if(error)throw error;if(id!==CID&&!await settle())throw new Error('unsaved');CID=id;VER=data.ver;S=data.doc;fixS();if(await pullEvents())queueSave(0)}
+const inboxQ=(c,after)=>{let q=sb.from('inbox').select('*').gt('id',after);if(MULTI)q=q.eq('cid',c);return q.order('id').limit(500)};
+/* pre: 앱을 켤 때 미리 읽어 둔 것(tStart). 쓸 수 없으면 평소처럼 다시 읽어요 */
+async function pullEvents(pre){const c=CID,s0=S;let n=0;
+ if(pre&&pre.a<=(S.appliedId||0)){const {data,error}=await pre.ev;if(c!==CID||S!==s0)return 0;if(!error&&data.length<500){data.forEach(e=>{if(e.id>(S.appliedId||0)&&inEv(e))n++});return n}}
+ for(;;){const {data,error}=await inboxQ(c,S.appliedId||0);if(error)throw error;if(c!==CID||S!==s0)return 0;data.forEach(e=>{if(inEv(e))n++});if(data.length<500)break}return n}
+const docQ=id=>sb.from('cls').select('doc,ver').eq('id',id).single();
+async function tLoad(id=CID,pre){let {data,error}=await (pre?pre.doc:docQ(id));if(error&&pre){pre=null;({data,error}=await docQ(id))}if(error)throw error;if(id!==CID&&!await settle())throw new Error('unsaved');CID=id;VER=data.ver;S=data.doc;fixS();if(await pullEvents(pre))queueSave(0)}
 /* 학급 목록. 데이터베이스가 아직 옛 설정이면(t_classes 없음) 예전처럼 학급 하나로 써요 */
 async function loadCls(){if(DEMO){CLS=DX.ids.map(id=>{const d=(id===CID?S:dGet(id))||emptyState();return {id,cur:id===CUR,info:d.cls||{},n:d.stu.length}});return}
  const {data,error}=await sb.rpc('t_classes');if(error){if(error.code==='PGRST202'||/could not find the function/i.test(error.message||'')){MULTI=false;CLS=null;return}throw error}
  MULTI=true;CLS=data;const c=data.find(x=>x.cur);if(c)CUR=c.id}
-async function tStart(){await loadCls();if(!MULTI)CUR=1;await tLoad(CUR)}
+/* 지난번에 연 올해 학급(c)과 읽은 번호(a)를 기억해 두고, 학급 목록·자료·새 제출을 차례로 기다리지 않고 한꺼번에 불러와요 */
+const bootMemo=()=>{try{return JSON.parse(localStorage.getItem('class-boot'))}catch(_){return null}};
+async function tStart(){const b=bootMemo();let pre=null;
+ if(b){MULTI=true;const go=q=>q.then(x=>x,error=>({error}));pre={doc:go(docQ(b.c)),a:b.a,ev:go(inboxQ(b.c,b.a))}}
+ await loadCls();if(!MULTI)CUR=1;await tLoad(CUR,pre&&MULTI&&b.c===CUR?pre:null);
+ try{if(MULTI)localStorage.setItem('class-boot',JSON.stringify({c:CUR,a:S.appliedId||0}));else localStorage.removeItem('class-boot')}catch(_){}}
 /* 저장이 다 끝날 때까지 기다려요. 못 끝내면 false */
 async function settle(){for(let i=0,tries=0;dirty||saving;i++){if(saving){if(i>200)return false;await new Promise(r=>setTimeout(r,100))}else{if(tries++>2)return false;clearTimeout(saveT);await flush()}}return true}
 async function openCls(id,v='home'){
@@ -1691,9 +1705,25 @@ function tClasses(){if(!MULTI)return `<div class="card"><h2>데이터베이스 �
  ${CDEL===c.id?`<div class="ask" role="alert"><p><b>${esc(nm)}을 지울까요?</b><br>학생 ${c.n}명의 정보, 성적, 상담 기록, 제출물, 로그인 계정이 모두 사라지고 되돌릴 수 없어요.</p><div class="row"><button class="btn warn" style="border:1.5px solid currentColor" data-act="clsDel" data-id="${c.id}">완전히 지우기</button><button class="btn" data-act="clsAskX">그만두기</button></div></div>`:''}</div>`}).join('')}<p class="mute">'올해 학급'은 학생이 로그인하는 학급이에요. 바꾸면 전 학급 학생은 들어올 수 없고, 다시 되돌리면 들어올 수 있어요. 올해 학급은 지울 수 없어요.</p></div>
  <div class="card" style="margin-top:16px"><h2>새 학급 만들기</h2><form id="ncF">${clsFields('nc',{year:d.getFullYear()+(d.getMonth()>=10?1:0)})}<label>지금 보는 학급의 선택 목록·청소 구역·서류 양식</label>${seg('ncc',[['1','가져오기'],['0','처음부터']],'1')}<button class="btn pri" style="margin-top:12px">학급 만들기</button></form><p class="mute">미리 만들어 명단을 준비해 두고, 새 학기가 시작되면 '올해 학급으로 정하기'를 눌러요. 학생 정보와 성적은 가져오지 않아요.</p></div>
  <div class="card" style="margin-top:16px"><details><summary><b>지금 보는 학급의 학년도·학년·반 고치기</b></summary><form id="ceF">${clsFields('ce',S.cls)}<button class="btn pri" style="margin-top:12px">저장</button></form></details></div>`}
-async function sLoad(){const {data,error}=await sb.rpc('stu_view',{p_token:TOK});if(error){if(/class_closed/.test(error.message||'')){CLOSED=true;me=null;MUST=false;S=emptyState();view='home'}throw error}CLOSED=false;
+/* 학생 화면은 마지막으로 본 내용(로그인한 이 학생 것만)을 기기에 남겨 두고, 다음에 켜면 그것부터 보여 준 뒤 새 내용으로 바꿔요. 로그아웃하면 지워요 */
+let EMN=0;
+const snapGet=()=>{try{const x=JSON.parse(localStorage.getItem('class-snap'));return x&&x.t===TOK?x.d:null}catch(_){return null}};
+const snapDel=()=>{try{localStorage.removeItem('class-snap')}catch(_){}};
+/* 전과 달라졌으면 true */
+function snapPut(d){try{if(d.empty||d.must_change){snapDel();return true}const v=JSON.stringify({t:TOK,d});if(localStorage.getItem('class-snap')===v)return false;localStorage.setItem('class-snap',v)}catch(_){snapDel()}return true}
+function sApply(data){CLOSED=false;
  S=emptyState();if(!data.empty)Object.assign(S,{cls:data.cls||S.cls,stu:data.me?[data.me]:[],notices:data.notices||[],tasks:data.tasks||[],forms:data.forms||[],lists:data.lists||undefined,vote:data.vote||S.vote,subs:data.subs||{},reqs:data.reqs||[],gNew:data.gNew||{},lastImp:data.lastImp||null});
  fixS();(data.events||[]).forEach(e=>applyEv(e,false));me={role:'s',id:data.sid};MUST=!!data.must_change}
+/* bg: 화면을 이미 보여 준 뒤 조용히 새로 읽기. 쓰는 중이면 화면은 그대로 둬요. 화면을 다시 그려야 하면 true */
+async function sLoad(bg){const t=TOK;let data,error,n,i=0;
+ /* 읽는 사이에 학생이 무언가 냈으면 낸 것이 빠진 옛 내용일 수 있어서 다시 읽어요 */
+ do{n=EMN;({data,error}=await sb.rpc('stu_view',{p_token:t}))}while(!error&&n!==EMN&&++i<4);
+ if(t!==TOK)return false;
+ if(error){if(/class_closed/.test(error.message||'')){CLOSED=true;me=null;MUST=false;S=emptyState();view='home';snapDel()}throw error}
+ const ch=snapPut(data);if(bg&&typing())return false;sApply(data);return ch}
+function sOut(){TOK=null;me=null;MUST=false;S=emptyState();view='home';snapDel();try{localStorage.removeItem('class-tok')}catch(_){}swAuth()}
+async function sRefresh(){try{if(await sLoad(true)){const y=scrollY;render();scrollTo(0,y)}}
+ catch(e){if(CLOSED)render();else if(/no_session/.test(e&&e.message||'')){sOut();render()}else toast('인터넷에 연결하지 못해서 마지막으로 본 내용을 보여 드려요')}}
 const pc=()=>MULTI?{p_cid:CID}:{};
 function queueSave(ms=700){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,ms)}
 async function flush(){if(saving||!dirty||!me||me.role!=='t')return;saving=true;dirty=false;
@@ -1807,7 +1837,7 @@ async function sendPush(text,o={}){if(CID!==CUR){toast(o.sids?'휴대폰 알림�
   if(nd&&!data.picked){toast('알림 설정을 새로 해야 해요. README의 휴대폰 알림 설정 1·2번(setup.sql, push 함수)을 다시 해 주세요');return}
   toast(nd?(data.total?`미제출 ${o.sids.length}명 중 알림을 켠 ${data.total}명에게 휴대폰 알림을 보냈어요${data.sent<data.total?` (${data.total-data.sent}명은 실패)`:''}`:`미제출 ${o.sids.length}명 모두 아직 알림을 켜지 않았어요. 학생 화면 '내야 할 것'에는 보여요`):data.total?`공지를 올리고 ${data.sent}명에게 휴대폰 알림을 보냈어요`:'공지를 올렸어요. 아직 알림을 켠 학생이 없어요');if(data.dropped)pushCnt()}
  catch(e){toast(o.sids?'휴대폰 알림을 보내지 못했어요. README의 휴대폰 알림 설정 1·2번(setup.sql, push 함수)을 다시 했는지 확인해 주세요':'공지는 올렸지만 휴대폰 알림은 보내지 못했어요. 알림 설정(README)을 확인해 주세요')}}
-function emit(kind,ref,payload,msg){if(DEMO)return Promise.resolve(true);return sb.rpc('stu_send',{p_token:TOK,p_kind:kind,p_ref:String(ref||''),p_payload:{...payload,msg}}).then(({error})=>{if(error){toast(/no_session/.test(error.message)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return sLoad().then(()=>{render();return false},()=>{if(CLOSED)render();return false})}return true})}
+function emit(kind,ref,payload,msg){if(DEMO)return Promise.resolve(true);const t=TOK;EMN++;return sb.rpc('stu_send',{p_token:TOK,p_kind:kind,p_ref:String(ref||''),p_payload:{...payload,msg}}).then(({error})=>{EMN++;if(error){toast(/no_session/.test(error.message)?'로그인이 끝났어요. 다시 로그인해 주세요':'보내지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return sLoad().then(()=>{render();return false},()=>{if(CLOSED)render();return false})}/* 다음에 켤 때 낸 것이 바로 보이게 */sb.rpc('stu_view',{p_token:t}).then(({data})=>{if(data&&t===TOK)snapPut(data)},()=>{});return true})}
 const tmpPw=()=>{const A='abcdefghjkmnpqrstuvwxyz',D='23456789',r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;let s='';for(let i=0;i<3;i++)s+=A[r(A.length)];for(let i=0;i<3;i++)s+=D[r(D.length)];return s};
 async function issuePw(ids){const rows=ids.map(id=>({sid:+id,pw:tmpPw()}));const {error}=await sb.rpc('t_set_passwords',{p_rows:rows,...pc()});if(error){toast('계정을 만들지 못했어요: '+error.message);return}SLIPS=rows.map(r=>({...r,name:(byId(r.sid)||{}).name||''}));ACC=null;view='slips';render();scrollTo(0,0)}
 async function loadAcc(){if(DEMO)return;const c=CID,{data,error}=await sb.rpc('t_accounts',pc());if(error||c!==CID)return;ACC={};data.forEach(a=>ACC[a.sid]=a);if(view==='students'||view==='card')render()}
@@ -1816,8 +1846,13 @@ async function boot(){if(DEMO){render();return}
  $('#main').innerHTML='<div class="card login"><p class="mute">불러오는 중이에요…</p></div>';
  try{await loadSB();sb=supabase.createClient(CFG.url,CFG.key);
   const {data:{session}}=await sb.auth.getSession();
-  if(session){const {data:ok}=await sb.rpc('claim_teacher');if(ok){await tStart();me={role:'t'};view='home';if(new URLSearchParams(location.search).has('alerts')){view='alerts';history.replaceState(null,'',location.pathname)}startLive()}else await sb.auth.signOut()}
-  else{TOK=localStorage.getItem('class-tok');if(TOK){try{await sLoad();view='home'}catch(e){if(!CLOSED){if(!/no_session/.test(e&&e.message||''))throw e;TOK=null;localStorage.removeItem('class-tok');swAuth()}}}}
+  if(session){const early=bootMemo()?tStart():null;if(early)early.catch(()=>{});
+   const {data:ok,error}=await sb.rpc('claim_teacher');if(error&&!/^PGRST3/.test(error.code||''))throw error;
+   if(ok){if(early)await early.catch(()=>tStart());else await tStart();me={role:'t'};view='home';if(dirty)queueSave(0);if(new URLSearchParams(location.search).has('alerts')){view='alerts';history.replaceState(null,'',location.pathname)}startLive()}
+   else{if(early)await early.catch(()=>{});S=emptyState();dirty=false;await sb.auth.signOut()}}
+  else{TOK=localStorage.getItem('class-tok');if(TOK){const d=snapGet();
+   if(d){sApply(d);view='home';sRefresh()}
+   else try{await sLoad();view='home'}catch(e){if(!CLOSED){if(!/no_session/.test(e&&e.message||''))throw e;sOut()}}}}
  }catch(e){BOOTING=false;$('#main').innerHTML='<div class="card login"><h2>연결하지 못했어요</h2><p class="mute">인터넷 연결을 확인하고 다시 시도해 주세요. 로그인은 그대로 남아 있어요. 계속 안 되면 Supabase 프로젝트가 일시정지됐는지 확인해요(7일 동안 아무도 안 쓰면 멈춰요).</p><button class="btn pri" style="margin-top:8px" onclick="location.reload()">다시 시도</button></div>';return}
  BOOTING=false;render()}
 document.addEventListener('visibilitychange',()=>{if(DEMO||!me)return;if(document.hidden){if(me.role==='t'&&dirty){clearTimeout(saveT);flush()}return}
@@ -1868,7 +1903,7 @@ document.addEventListener('click',e=>{
  if(a==='pushTest'){pushTest();return}
  if(a==='clsOpen'){clsDo(()=>openCls(+d.id),'학급을 열지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요');return}
  if(a==='clsDel'){clsDo(()=>clsDel(+d.id));return}
- if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await pushOff(1);await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;PST=null;try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
+ if(a==='logout'&&!DEMO){(async()=>{try{if(me.role==='t'){if(dirty){clearTimeout(saveT);await flush()}if(LIVE){sb.removeChannel(LIVE);LIVE=null}await pushOff(1);await sb.auth.signOut()}else{await pushOff(1);await sb.rpc('stu_logout',{p_token:TOK})}}catch(_){}TOK=null;PST=null;snapDel();try{localStorage.removeItem('class-tok')}catch(_){}me=null;swAuth();S=emptyState();SLIPS=null;ACC=null;CLS=null;CDEL=null;CLOSED=false;MUST=false;view='home';render()})();return}
  const twice=msg=>{if(b.dataset.ok==='1')return true;b.dataset.ok='1';b.textContent=msg;return false};
  if(a==='clsCur'){if(twice('한 번 더 누르면 바꿔요 (학생은 이 학급으로만 로그인해요)'))clsDo(()=>clsCur(+d.id));return}
  if(a==='clsAsk')CDEL=+d.id;
@@ -2020,6 +2055,11 @@ document.addEventListener('submit',e=>{
 /* 화면을 돌리거나 폴드를 펴면 그래프·사다리를 새 너비에 맞춰 다시 그려요 */
 let drawW=innerWidth,drawT;addEventListener('resize',()=>{if(innerWidth===drawW)return;drawW=innerWidth;clearTimeout(drawT);drawT=setTimeout(()=>{if(me&&!BOOTING)draw()},150)});
 setInterval(()=>{if(DEMO!==true||!me||me.role!=='t'||document.hidden)return;const t=S.tasks.find(x=>x.type!=='paper'&&Object.keys(S.subs[x.id]).length<30);if(!t)return;const s=S.stu.find(x=>!S.subs[t.id][x.id]);if(!s)return;S.subs[t.id][s.id]={at:Date.now(),text:t.type==='choice'?t.opts[0]:`${s.dream}이(가) 되고 싶어요.`};notify(`${stuName(s.id)} 학생이 제출했습니다: ${t.title}`,{ref:t.id});if((view==='home'||view==='alerts')&&!typing()){const y=scrollY;render();scrollTo(0,y)}else ntPaint()},30000);
+/* 화면은 저장해 둔 것으로 바로 열고 새 버전은 sw.js 가 뒤에서 확인해요. 새 버전이 있고 아직 아무것도 누르지 않았으면 바로 바꾸고, 쓰는 중이면 다음에 열 때 바뀌어요 */
+let TOUCHED=false;['pointerdown','keydown'].forEach(k=>addEventListener(k,()=>{TOUCHED=true},{capture:true,once:true}));
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data!=='new'||TOUCHED||dirty||saving||PUSHQ||PTAB||typing()||$('.sheet'))return;
+ try{if(Date.now()-(+sessionStorage.getItem('class-re')||0)<60000)return;sessionStorage.setItem('class-re',Date.now())}catch(_){return}
+ if(view==='alerts')location.replace(location.pathname+'?alerts');else location.reload()});
 boot();
 }
 </script>
