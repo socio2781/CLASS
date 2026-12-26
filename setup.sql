@@ -422,7 +422,8 @@ begin
     select coalesce(jsonb_agg(left(x.line, 120) order by x.id desc), '[]'::jsonb) into lines from (
       select i.id, coalesce((select e->>'name' from jsonb_array_elements(c.doc->'stu') e where (e->>'id')::int = i.sid limit 1), i.sid::text) || ' 학생이 ' ||
         case i.kind
-          when 'sub' then case when exists (select 1 from public.inbox b where b.cid = i.cid and b.sid = i.sid and b.kind = 'sub' and b.ref = i.ref and b.id < i.id) then '답을 고쳤어요' else '제출했어요' end
+          when 'sub' then case when i.ref like 'a:%' then case when jsonb_typeof(i.payload->'L') = 'array' and i.payload->'L' <> '[]'::jsonb then '출결을 적었어요: ' else '적은 출결을 지웠어요: ' end || replace(substr(i.ref, 8, 5), '-', '/')
+            when exists (select 1 from public.inbox b where b.cid = i.cid and b.sid = i.sid and b.kind = 'sub' and b.ref = i.ref and b.id < i.id) then '답을 고쳤어요' else '제출했어요' end
             || coalesce(': ' || (select t->>'title' from jsonb_array_elements(c.doc->'tasks') t where t->>'id' = i.ref limit 1), '')
           when 'info' then '내 정보를 고쳤어요'
           when 'req' then '상담을 신청했어요'
