@@ -346,7 +346,7 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
 
 /* ---- 휴대폰의 선생님 화면: 흰 바탕에 구역만 나누고, 색은 뜻이 있는 곳에만 ----
    출석부(.hatt)는 휴대폰의 '출결'에서만 보이고, 같은 내용의 칸(.wide)은 태블릿·PC에서만 보여요 */
-.hatt,.outrow,.gi{display:none}
+.hatt,.outrow,.gi,.pho,.nmo{display:none}
 .g1{fill:light-dark(#0f9d70,#35b58c)}.g2{fill:#ffc94a}.g3{fill:#ff8a7a}.g4{fill:#85c8ff}.gl{fill:none;stroke:#0e4637;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media screen and (max-width:699px),screen and (orientation:landscape) and (min-width:560px) and (max-width:1023px) and (max-height:480px){
  body.tph{--act:light-dark(#0a8560,#1b7a5c);--pad:max(20px,var(--safeR));background:var(--panel)}
@@ -373,24 +373,32 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
  .tph h2:has(>.gi){display:flex;align-items:center;gap:8px}
 
  /* 오늘: 맨 위 공지 */
- .tph main>.grid>.ntc{border-top:0;padding-top:0;order:-2}
+ .tph main>.grid:not(.card):not(.chat)>.card.ntc{border-top:0;padding-top:0;order:-2}
  .tph main>.grid>.calt{order:-1}
  .tph .ntc{display:flex;flex-direction:column;gap:0}
  .tph .ntc .ntl{order:0;margin:0;padding:0;border:0}
  .tph .nth{margin-bottom:12px}.tph .ntc .ntl h3{font-size:19px}
  .tph .ntc #noticeF{display:none}.tph .ntc.wr #noticeF{display:block;order:-1;padding-bottom:22px;margin-bottom:20px;border-bottom:1px solid var(--line)}
  .tph .ntc .btn.pri{min-height:50px}
- .tph .ntc .ntl li{font-size:16px;gap:4px 10px;padding:16px 0}
- .tph .ntc .ntl>.list>li:first-child{position:relative;font-size:19px;font-weight:700;line-height:1.45;background:light-dark(#e3f6ee,#173a2e);border:0;border-radius:18px;padding:20px 18px 12px;margin-bottom:4px}
- .tph .ntc .ntl>.list>li:first-child:not(:has(form))>span:first-child{padding-right:76px;min-height:66px}
- .tph .ntc .ntl>.list>li:first-child:not(:has(form))::after{content:"";position:absolute;right:12px;top:14px;width:76px;height:76px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='rotate(-14 40 40)'%3E%3Cpath d='M25 49l5 17a4 4 0 0 0 4 3h3a4 4 0 0 0 4-5l-4-15z' fill='%23ffc94a'/%3E%3Cpath d='M14 31h14v20H14a5 5 0 0 1-5-5V36a5 5 0 0 1 5-5z' fill='%230a8560'/%3E%3Cpath d='M28 31l24-13v46L28 51z' fill='%2312b886'/%3E%3Crect x='51' y='14' width='7' height='54' rx='3.500' fill='%230a8560'/%3E%3Cpath d='M64 33a8.500 8.500 0 0 1 0 16z' fill='%23ff8a7a'/%3E%3C/g%3E%3C/svg%3E")}
- .tph .ntl>.list>li:first-child .mute,.tph .ntl>.list>li:first-child .ntb .btn{color:var(--mute2);font-weight:400}
- .tph .ntb .btn{background:none!important;color:var(--mute2);padding:0 8px;min-width:44px}
+ .tph .ntc .ntl>.list,.tph .ntc .ntl details>.list{display:grid;gap:8px}
+ .tph .ntc .ntl li{gap:2px 8px;padding:13px 14px 5px;border:0;border-radius:14px;background:var(--soft);font-size:15px;line-height:1.5}
+ .tph .ntc .ntl>.list>li:first-child{background:light-dark(#e3f6ee,#173a2e)}
+ .tph .ntc .ntl>.list>li:first-child:not(:has(form))>span:first-child{padding-right:44px;font-weight:700}
+ .tph .ntc .ntl>.list>li:first-child:not(:has(form)){position:relative}
+ .tph .ntc .ntl>.list>li:first-child:not(:has(form))::after{content:"";position:absolute;right:10px;top:9px;width:40px;height:40px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='rotate(-14 40 40)'%3E%3Cpath d='M25 49l5 17a4 4 0 0 0 4 3h3a4 4 0 0 0 4-5l-4-15z' fill='%23ffc94a'/%3E%3Cpath d='M14 31h14v20H14a5 5 0 0 1-5-5V36a5 5 0 0 1 5-5z' fill='%230a8560'/%3E%3Cpath d='M28 31l24-13v46L28 51z' fill='%2312b886'/%3E%3Crect x='51' y='14' width='7' height='54' rx='3.500' fill='%230a8560'/%3E%3Cpath d='M64 33a8.500 8.500 0 0 1 0 16z' fill='%23ff8a7a'/%3E%3C/g%3E%3C/svg%3E")}
+ .tph .ntc .lg:not(.op){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+ .tph .pho{display:inline}
+ .tph .nmo{display:block;flex:1 0 100%;min-height:36px;margin:-2px 0 -6px;padding:0;border:0;background:none;color:var(--mute2);font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+ .tph .nrd{display:contents}.tph .nrd>.chip{order:1;background:none;padding:0}
+ .tph .nrd .nrb{order:1;width:auto;flex:none;flex-wrap:nowrap;gap:3px;min-height:44px;padding:0;background:none;color:var(--ink);font-size:14px}
+ .tph .nrb .pho{display:inline-flex;align-items:center;gap:3px;min-height:30px;padding:0 7px 0 11px;border-radius:99px;background:var(--panel);font-weight:700;white-space:nowrap}
+ .tph .nrb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.tph .nrb[aria-expanded=true] svg{transform:rotate(180deg)}
+ .tph .ntc .ntb{order:2;flex:1;width:auto;gap:0;min-height:44px}.tph .ntb .mute{font-size:13px;color:var(--mute2);white-space:nowrap}
+ .tph .ntb .btn{background:none!important;color:var(--mute2);padding:0 8px;min-width:42px;font-weight:400}
  .tph .ntb .btn.warn{color:var(--brick)!important;margin-right:-8px}
- .tph .nrd .nrb.no{background:none;color:var(--ink);padding:4px 0;border-radius:0;border-top:1px solid light-dark(rgb(0 60 40/.12),rgb(255 255 255/.14))}
- .tph .nrs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px 0 6px}
- .tph .nrs .btn{border-radius:9px;font-size:13px;letter-spacing:-.03em}
- .tph .ntl>.list>li:first-child .nrs .btn{background:var(--panel)}
+ .tph .ntc .ntl .sask{order:3;margin-bottom:9px}
+ .tph .nrs{order:3;flex:1 0 100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px 0 9px}
+ .tph .nrs .btn{border-radius:9px;font-size:13px;letter-spacing:-.03em}.tph .ntl .nrs .btn{background:var(--panel)!important}
  .tph .reqF{border-radius:14px;padding:16px}
 
  /* 오늘: 숫자 카드는 한 줄씩 */
@@ -905,15 +913,16 @@ function kpis(){const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),d.ge
 /* 공지 확인: 학생이 '확인했어요'를 누른 기록은 S.subs['n:'+공지 시각] 에 둬요. subs 는 서버가 학생마다 자기 것만 내려 줘서
    다른 학생이 확인했는지는 학생에게 가지 않아요. ck 가 있는 공지(이 기능이 생긴 뒤 올린 것)만 확인을 받아요 */
 const nKey=n=>'n:'+n.at,nRead=(n,sid)=>(S.subs[nKey(n)]||{})[sid];
-/* 가장 새 공지는 이름을 펼쳐 두고, 나머지는 눌러서 펼쳐요. NOP=선생님이 직접 펴거나 접은 공지 */
+/* 확인하지 않은 학생 이름은 눌러야 펼쳐요. NOP=선생님이 펴 둔 공지('m'+시각=긴 글을 다 펴 둠) */
 let NOP={},NWR=false;/* NWR=휴대폰에서 공지 쓰기 칸을 펴 둠 */
 function readBox(n){if(!n.ck||!S.stu.length)return '';const k=String(n.at),miss=S.stu.filter(s=>!nRead(n,s.id)).sort((a,b)=>a.id-b.id),got=S.stu.length-miss.length;
  if(!miss.length)return `<div class="nrd"><span class="chip hot">${got}명 모두 확인했어요</span></div>`;
- const op=NOP[k]??n===S.notices[0];
- return `<div class="nrd"><button type="button" class="nrb no" data-act="nWho" data-id="${k}" data-op="${op?1:''}" aria-expanded="${op}"><b>확인하지 않은 학생 ${miss.length}명</b><span class="mute">${got}/${S.stu.length}명 확인 · ${op?'접기':'이름 보기'}</span></button>${op?`<div class="nrs">${miss.map(s=>`<button type="button" class="btn sm" data-act="card" data-id="${s.id}" aria-label="${esc(stuName(s.id))} 학생 카드 열기">${s.id%100} ${esc(s.name)}</button>`).join('')}</div>`:''}</div>`}
+ const op=!!NOP[k];
+ return `<div class="nrd"><button type="button" class="nrb no" data-act="nWho" data-id="${k}" data-op="${op?1:''}" aria-expanded="${op}" aria-label="확인하지 않은 학생 ${miss.length}명 ${op?'접기':'이름 보기'}"><b class="wide">확인하지 않은 학생 ${miss.length}명</b><span class="pho">미확인 ${miss.length}명<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="mute wide">${got}/${S.stu.length}명 확인 · ${op?'접기':'이름 보기'}</span></button>${op?`<div class="nrs">${miss.map(s=>`<button type="button" class="btn sm" data-act="card" data-id="${s.id}" aria-label="${esc(stuName(s.id))} 학생 카드 열기">${s.id%100} ${esc(s.name)}</button>`).join('')}</div>`:''}</div>`}
 function noticeLi(n){const k=String(n.at);
  if(NED===k)return `<li><form id="ntEF" data-id="${k}"><label for="ntE">공지 고치기</label><textarea id="ntE" required>${esc(n.text)}</textarea><p class="mute">학생 화면의 내용이 바뀌어요. 휴대폰 알림은 다시 가지 않아요.${n.ck?' 이미 확인한 학생은 확인한 것으로 남아요.':''}</p><div class="row"><button class="btn sm save">저장</button><button type="button" class="btn sm" data-act="nX">취소</button></div></form></li>`;
- return `<li><span>${esc(n.text)}</span><div class="ntb"><span class="mute">${dt(n.at)}</span><button type="button" class="btn sm" data-act="nEdit" data-id="${k}" aria-label="공지 수정: ${esc(n.text.slice(0,20))}">수정</button><button type="button" class="btn sm warn" data-act="nAsk" data-id="${k}" aria-label="공지 삭제: ${esc(n.text.slice(0,20))}">삭제</button></div>${NDEL===k?`<div class="sask" role="alert"><p><b>이 공지를 삭제할까요?</b><br>학생 화면에서도 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="nDel" data-id="${k}">삭제하기</button><button type="button" class="btn" data-act="nX">그만두기</button></div></div>`:readBox(n)}</li>`}
+ const lg=n.text.length>75||n.text.split('\n').length>3,all=!!NOP['m'+k],D=new Date(n.at);
+ return `<li><span class="${lg?'lg':''} ${all?'op':''}">${esc(n.text)}</span>${lg?`<button type="button" class="nmo" data-act="nMore" data-id="${k}" aria-expanded="${all}">${all?'접기':'더 보기'}</button>`:''}<div class="ntb"><span class="mute wide">${dt(n.at)}</span><span class="mute pho">${D.toDateString()===new Date().toDateString()?tm(n.at):`${D.getMonth()+1}월 ${D.getDate()}일`}</span><button type="button" class="btn sm" data-act="nEdit" data-id="${k}" aria-label="공지 수정: ${esc(n.text.slice(0,20))}">수정</button><button type="button" class="btn sm warn" data-act="nAsk" data-id="${k}" aria-label="공지 삭제: ${esc(n.text.slice(0,20))}">삭제</button></div>${NDEL===k?`<div class="sask" role="alert"><p><b>이 공지를 삭제할까요?</b><br>학생 화면에서도 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="nDel" data-id="${k}">삭제하기</button><button type="button" class="btn" data-act="nX">그만두기</button></div></div>`:readBox(n)}</li>`}
 function tHome(){const li=noticeLi,old=S.notices.slice(4),oldOpen=$('.ntl details')?.open||old.some(n=>[NED,NDEL].includes(String(n.at)));
  return `${hello('안녕하세요, 선생님')}${setupCard()}${kpis()}<div class="grid"><div class="card ntc ${NWR?'wr':''}"><form id="noticeF"><h2>공지 쓰기</h2><label for="nt">학생 화면 '오늘'에 올라가요</label><textarea id="nt" required placeholder="공지할 내용을 적어요">${esc($('#nt')?.value)}</textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],$('#npush')?.value||'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><div class="ntl"><div class="nth"><h3>올린 공지 <span class="mute">${S.notices.length}개</span></h3><button type="button" class="btn sm" data-act="nGo">${NWR?'닫기':'공지 쓰기'}</button></div>${S.notices.length?`<ul class="list">${S.notices.slice(0,4).map(li).join('')}</ul>`:'<p class="mute">아직 올린 공지가 없어요</p>'}${old.length?`<details ${oldOpen?'open':''}><summary>지난 공지 ${old.length}개 더 보기</summary><ul class="list">${old.map(li).join('')}</ul></details>`:''}</div></div>
  ${alertBox()}
@@ -2431,6 +2440,7 @@ document.addEventListener('click',e=>{
  if(a==='clsCur'){if(twice('한 번 더 누르면 바꿔요 (학생은 이 학급으로만 로그인해요)'))clsDo(()=>clsCur(+d.id));return}
  if(a==='clsAsk')CDEL=+d.id;
  else if(a==='clsAskX')CDEL=null;
+ else if(a==='nMore')NOP['m'+d.id]=!NOP['m'+d.id];
  else if(a==='nGo'){NWR=!NWR;const c=b.closest('.ntc');c.classList.toggle('wr',NWR);b.textContent=NWR?'닫기':'공지 쓰기';if(NWR){$('#noticeF').scrollIntoView();$('#nt').focus({preventScroll:true})}return}
  else if(a==='nEdit'){NED=d.id;NDEL=null;setTimeout(()=>{const t=$('#ntE');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})}
  else if(a==='nAsk'){NDEL=d.id;NED=null}
