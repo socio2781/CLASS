@@ -487,7 +487,7 @@ svg text{font-family:inherit;fill:var(--mute);font-size:12px}
  .btn:hover{filter:brightness(.97)}
  .toast{bottom:32px;left:calc(50% + 128px)}
 }
-.aprow{margin:10px 0;background:var(--soft);border-radius:16px;padding:14px}.aprow input,.aprow .seg button:not(.on){background:var(--panel)}.aprow input:focus{border-color:var(--brand)}
+.aprow{margin:10px 0;background:var(--soft);border-radius:16px;padding:14px}.aprow input,.aprow .seg button:not(.on){background:var(--panel)}.aprow input:focus{border-color:var(--brand)}.aprow{scroll-margin-top:calc(var(--safeT) + 72px)}.aph{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.aph>*{flex:none}.aph>.apn{flex:1;min-width:0;display:grid}.apn>*{overflow-wrap:anywhere}.aprow .chip{background:var(--panel)}.aprow .chip.hot{background:var(--hi)}.aprow .chip.no{background:var(--brickSoft)}.apk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.apk div{background:var(--soft);border-radius:14px;padding:10px 12px}.apk small{display:block;color:var(--mute2);font-weight:600}.apk b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}.apw{color:var(--brick);font-size:13px;font-weight:600;margin-top:4px}.apt td{vertical-align:top}@media(min-width:601px){.apk{grid-template-columns:repeat(5,minmax(0,1fr))}.apt th,.apt td:not(.fl){white-space:nowrap}}@media(max-width:600px){.apt{font-size:15px}.apt thead{display:none}.apt tr{display:flex;flex-wrap:wrap;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.apt td{border:0;padding:0}.apt td.rt{flex:1 1 70%;text-align:right}.apt td.fl{flex-basis:100%}.apt td[data-l]::before{content:attr(data-l) ' ';color:var(--mute)}.apt td.nov{display:none}.apt br.wide{display:none}}.apadd{display:grid;gap:8px}.apadd .btn{width:100%;white-space:normal}
 @media(min-width:601px){.svt td{white-space:nowrap}}
 .inst{display:flex;align-items:center;gap:12px;padding:14px 16px}.inst>div{flex:1;display:grid}.inst b{font-size:15px}.inst .mute{font-size:13px}.inst-i img{width:44px;height:44px;border-radius:12px;display:block}
 .sheet{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center}.sheet-in{background:var(--panel);color:var(--ink);width:min(520px,100%);border-radius:26px 26px 0 0;padding:24px 20px calc(20px + var(--safeB))}
@@ -771,7 +771,10 @@ if(DEMO)ntFix();
 const INFO_L={phone:'연락처',commute:'통학 방법',dream:'진로 희망',major:'관심 학과',univ1:'희망 대학 1순위',univ2:'희망 대학 2순위',univ3:'희망 대학 3순위',club:'동아리',fam:'가정 환경',elig:'특별전형',famNote:'가정 사정'};
 const infoWhat=(s,p)=>INFO_KEYS.filter(k=>k in p&&String(p[k]??'')!==String(s[k]||'')).map(k=>['phone','fam','elig','famNote'].includes(k)?INFO_L[k]:`${INFO_L[k]}: ${s[k]?s[k]+' → ':''}${p[k]||'지움'}`).join(', ').slice(0,300);
 /* 조사지를 고쳤을 때 답이 달라진 질문 */
-const svWhat=(t,a,b)=>t&&t.qs&&a&&b?t.qs.filter(q=>JSON.stringify(a[q.id]??'')!==JSON.stringify(b[q.id]??'')).map(q=>q.label).join(', ').replace(/^(?=.)/,'바뀐 답: ').slice(0,300):'';
+/* 입시 결과에서 무엇이 바뀌었는지: 새로 적은 곳, 뺀 곳, 결과가 바뀐 곳 */
+const apWhat=(a,b)=>{const A=(a||[]).map(apN),B=(b||[]).map(apN),k=r=>r.when+r.univ+r.major,nm=r=>r.univ+' '+r.major,st=r=>r.result+(r.rank?` ${r.rank}번`:'')+(r.reg?`(${r.reg})`:'');
+ return [...B.map(r=>{const o=A.find(x=>k(x)===k(r));return !o?`${nm(r)} 더함`:st(o)!==st(r)?`${nm(r)} ${st(r)}`:JSON.stringify(o)!==JSON.stringify(r)?`${nm(r)} 내용`:''}),...A.filter(r=>!B.some(x=>k(x)===k(r))).map(r=>`${nm(r)} 뺌`)].filter(Boolean).join(', ')};
+const svWhat=(t,a,b)=>t&&t.qs&&a&&b?t.qs.filter(q=>JSON.stringify(a[q.id]??'')!==JSON.stringify(b[q.id]??'')).map(q=>q.kind==='apply'?apWhat(a[q.id],b[q.id]):q.label).filter(Boolean).join(', ').replace(/^(?=.)/,'바뀐 답: ').slice(0,300):'';
 /* 학생이 보낸 것(inbox 한 줄)을 알림으로. 자료에 반영하기 전에 불러야 무엇이 바뀌었는지 알 수 있어요 */
 function evNote(e){const p=e.payload||{},sid=+e.sid,nm=stuName(sid)+' 학생이 ',o={k:e.kind,sid,ref:e.ref||''};
  if(e.kind==='sub'&&o.ref.startsWith('a:')){const x=atIn(p);return x?{...o,k:'att',ref:'a:'+x.ds[0],text:atSay(sid,x)}:null}
@@ -1539,7 +1542,7 @@ function tSubmit(){const so=S.tasks.find(t=>t.id===sel&&t.type==='survey');
  return `${so?`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">${esc(so.title)}</h2><button class="btn sm" data-act="task" data-id="${so.id}">닫기</button></div>${svPanel(so)}</div>`:''}<div class="grid"><div class="card"><h2>제출함</h2>${S.tasks.map(t=>{const open=sel===t.id;const got=S.subs[t.id];const miss=S.stu.filter(s=>!got[s.id]);return `<div style="margin:14px 0"><button class="btn sm" style="width:100%;display:block;text-align:left;border:0;background:none;padding:0" data-act="task" data-id="${t.id}">${progress(t)}</button>${taskEdit(t)}${open&&t.type==='survey'?'<p class="mute" style="margin:8px 0 0">위쪽에 모인 답이 열려 있어요</p>':open?`<div class="card" style="margin-top:10px"><p class="mute">${t.type==='paper'?'종이 서류: 받으면 이름을 눌러 체크해요':t.type==='choice'?'선택형':'글 제출'}</p>
  <h3>미제출 ${miss.length}명</h3><div class="row" style="margin:8px 0">${miss.map(s=>t.type==='paper'?`<button class="btn sm warn" data-act="recv" data-t="${t.id}" data-id="${s.id}">${esc(s.name)}</button>`:`<span class="chip no">${esc(s.name)}</span>`).join('')||'<span class="mute">모두 냈어요</span>'}</div>${miss.length?`<button class="btn" data-act="nudge" data-t="${t.id}">미제출 ${miss.length}명에게 알림 보내기</button>`:''}
  <h3 style="margin-top:12px">제출 ${Object.keys(got).length}명</h3><ul class="list">${Object.entries(got).sort((a,b)=>b[1].at-a[1].at).map(([id,v])=>`<li><b>${esc(stuName(id))}</b><span class="mute">${dt(v.at)}</span>${t.type!=='paper'?`<span style="flex-basis:100%">${esc(v.text)}</span>`:''}</li>`).join('')}</ul></div>`:''}</div>`}).join('')}</div>
- <div><div class="card"><h2>조사지 만들기 <span class="chip hot">구글 폼처럼</span></h2><p class="mute">질문을 여러 개 넣은 조사지를 만들어 보내고, 모인 답을 표로 보고 엑셀로 내려받아요. 대입 지원·합격 조사 서식이 들어 있어요.</p><button class="btn pri" data-act="svOpen">조사지 만들기</button></div><div class="card"><h2>새 제출함 만들기</h2><form id="taskF"><label for="tt">제목</label><input id="tt" required placeholder="예: 가정통신문 회신"><label>방식</label>${seg('ttype',[['choice','선택형'],['text','글로 제출'],['paper','종이 서류']],'choice')}<div data-when="ttype:choice"><label>선택지</label>${seg('topts',['예, 아니오','참여, 불참','동의, 비동의','찬성, 반대'],'참여, 불참')}</div><label for="tdue_b">마감일</label>${datePick('tdue','',{min:1,t:'마감일'})}<button class="btn pri" style="margin-top:10px">만들기</button></form></div>
+ <div><div class="card"><h2>조사지 만들기 <span class="chip hot">구글 폼처럼</span></h2><p class="mute">질문을 여러 개 넣은 조사지를 만들어 보내고, 모인 답을 표로 보고 엑셀로 내려받아요. </p><div class="row"><button class="btn pri" data-act="svOpen" data-k="apply">입시 결과 조사 만들기</button><button class="btn" data-act="svOpen">다른 조사지 만들기</button></div></div><div class="card"><h2>새 제출함 만들기</h2><form id="taskF"><label for="tt">제목</label><input id="tt" required placeholder="예: 가정통신문 회신"><label>방식</label>${seg('ttype',[['choice','선택형'],['text','글로 제출'],['paper','종이 서류']],'choice')}<div data-when="ttype:choice"><label>선택지</label>${seg('topts',['예, 아니오','참여, 불참','동의, 비동의','찬성, 반대'],'참여, 불참')}</div><label for="tdue_b">마감일</label>${datePick('tdue','',{min:1,t:'마감일'})}<button class="btn pri" style="margin-top:10px">만들기</button></form></div>
  <div class="card"><h2>서류 양식함</h2><p class="mute">양식 파일은 구글 드라이브에 올리고 링크만 붙여요. 무료예요. 드라이브에서 공유를 <b>'링크가 있는 모든 사용자'</b>로 바꿔야 학생이 받을 수 있어요.</p><ul class="list">${S.forms.map(f=>`<li><b>${esc(f.title)}</b><span class="chip">${esc(f.kind)}</span><span class="mute">${f.due?`마감 ${md(f.due)} · `:''}내려받은 학생 ${f.down.length}명</span></li>`).join('')}</ul>
  <form id="formF"><label for="ft">양식 이름</label><input id="ft" required placeholder="예: 체험학습 결과보고서"><label for="fl">구글 드라이브 링크</label><input id="fl" type="url" required placeholder="https://drive.google.com/..."><button class="btn pri" style="margin-top:10px">양식 올리기</button></form></div></div></div>`}
 function tTools(){
@@ -1716,53 +1719,81 @@ function voteTool(){const v=S.vote,n=Object.keys(v.ballots).length,cnt=v.cands.m
 function drawTool(){return `<div class="card"><h2>발표자 뽑기</h2><div class="big" id="drawOut">${byId(S.drawn)?esc(byId(S.drawn).name):'?'}</div><div class="row" style="justify-content:center"><button class="btn pri" data-act="draw">한 명 뽑기</button></div><p class="mute" style="text-align:center">교실 TV에 이 화면을 띄워 쓰면 좋아요.</p></div>`}
 
 /* ---------- 조사지 (구글 폼처럼) ---------- */
-const KN={one:'하나 고르기',many:'여러 개 고르기',text:'짧은 글',num:'숫자',date:'날짜',apply:'대학 지원 목록'};
+const KN={one:'하나 고르기',many:'여러 개 고르기',text:'짧은 글',num:'숫자',date:'날짜',apply:'입시 결과 (지원한 대학 모두)'};
 const AP_TYPE={수시:['학생부교과','학생부종합','논술','실기·실적','기타'],정시:['가군','나군','다군']};
-const AP_RES=['발표 전','1단계 합격','최초 합격','추가 합격','예비 번호','불합격'];
-const AP_OK=r=>r.result==='최초 합격'||r.result==='추가 합격';
+const AP_S1=['해당없음(일괄선발)','발표 전','합격','불합격'],AP_RES=['발표 전','최초합격','추가합격','예비(충원대기)','불합격'],AP_WHY=['최종 불합격(예비 없음)','수능최저 미충족'],AP_REG=['등록','미등록','등록 후 포기','아직 못 정함'],AP_JC=['수시1차','수시2차','정시','자율모집','전문대 아님'];
+/* 지원 구분: 추가 = 수시 6회 제한에 들어가지 않는 곳 */
+const AP_W={수시:'수시 (6번까지)',추가:'전문대·과기원·사관학교 등 (6번 제한 밖)',정시:'정시'},AP_MAX={수시:6,추가:10,정시:3};
+const AP_OK=r=>r.result==='최초합격'||r.result==='추가합격',AP_RANK=r=>r.result==='예비(충원대기)'||r.result==='추가합격';
+/* 예전 서식(결과 하나만 고르던 때)으로 낸 답도 새 모양으로 읽어요 */
+const apN=r=>r.s1?r:{...r,s1:r.result==='1단계 합격'?'합격':AP_S1[0],result:{'최초 합격':'최초합격','추가 합격':'추가합격','예비 번호':'예비(충원대기)','1단계 합격':'발표 전'}[r.result]||r.result||'발표 전'};
+const apNew=w=>({when:w,univ:'',type:w==='정시'?'가군':'',nm:'',major:'',jc:'',s1:AP_S1[0],result:'발표 전',why:'',rank:'',reg:''});
+const apSort=L=>{const o=Object.keys(AP_W);return L.sort((a,b)=>o.indexOf(a.when)-o.indexOf(b.when))};
+/* 수시1, 수시2, 추가1 … 처럼 순번 붙이기 */
+const apLab=L=>{const n={};return L.map(r=>r.when+(n[r.when]=(n[r.when]||0)+1))};
+const apFull=r=>`${r.nm||r.type}(${r.major})`;
+/* 학생이 내기 전에 꼭 채워야 하는 것 */
+const apMiss=r=>!r.univ?'대학 이름을 적어 주세요':!r.major?'학과를 적어 주세요':!r.type?'전형 유형을 골라 주세요':r.when==='추가'&&!r.jc?'전문대 모집 시기를 골라 주세요':r.result==='불합격'&&!r.why?'불합격 사유를 골라 주세요':AP_OK(r)&&!r.reg?'등록했는지 골라 주세요':'';
+/* 낸 뒤에 선생님이 챙겨야 하는 것 */
+const apWarn=(r,L)=>[AP_RANK(r)&&!r.rank&&'예비 번호 없음',r.when!=='정시'&&!r.nm&&'전형 이름 없음',r.result==='불합격'&&!r.why&&'불합격 사유 없음',AP_OK(r)&&!r.reg&&'등록 여부 없음',r.reg==='등록'&&L.filter(x=>x.reg==='등록').length>1&&'등록이 두 곳 이상'].filter(Boolean);
+const apTag=r=>`<span class="chip ${AP_OK(r)?'hot':r.result==='불합격'?'no':''}">${esc(r.result.replace('(충원대기)',''))}${AP_RANK(r)&&r.rank?` ${esc(r.rank)}번`:''}</span>`;
 const SVT={
- apply:{title:'2027학년도 대입 지원·합격 조사',qs:[{kind:'apply',label:'지원한 대학과 전형, 결과를 모두 적어 주세요. 결과가 나오면 다시 들어와 고쳐 주세요.',req:1},{kind:'one',label:'최종 등록할 대학을 정했나요?',opts:['정했어요','아직이에요','재수 예정'],req:1},{kind:'text',label:'선생님께 하고 싶은 말 (선택)'}]},
+ apply:{title:'입시 결과 조사',qs:[{kind:'apply',label:'지원한 대학을 모두 적어 주세요. 결과가 나오거나 바뀌면 다시 들어와 고쳐 주세요.',req:1}]},
  dream:{title:'진로 희망 조사',qs:[{kind:'one',label:'희망 계열',opts:['인문','사회','자연','공학','의약','예체능','교육','미정'],req:1},{kind:'text',label:'희망 직업',req:1},{kind:'many',label:'관심 있는 활동 (여러 개)',opts:['동아리','봉사','독서','대회','연구 프로젝트','진로 체험']}]},
  reply:{title:'가정통신문 회신',qs:[{kind:'one',label:'안내문을 보호자와 함께 읽었나요?',opts:['읽었어요'],req:1},{kind:'one',label:'참여 여부',opts:['참여','불참'],req:1},{kind:'text',label:'보호자 의견 (선택)'}]},
  blank:{title:'',qs:[{kind:'one',label:'',opts:['예','아니오'],req:1}]}};
-const svNew=k=>{const t=JSON.parse(JSON.stringify(SVT[k]));t.qs.forEach((q,i)=>q.id='q'+(i+1));t.due=dayOpts()[4][0];return t};
-const ansText=(q,v)=>v==null||v===''?'':q.kind==='many'?String(v).split('|').filter(Boolean).join(', '):q.kind==='apply'?v.map(r=>`${r.univ} ${r.major}(${r.type}${r.name?' '+r.name:''}) ${r.result}`).join(' / '):String(v);
-const apSum=rows=>{const a=rows||[];return `지원 ${a.length}곳 · 합격 ${a.filter(AP_OK).length}`};
+const svNew=k=>{const t=JSON.parse(JSON.stringify(SVT[k]));if(k==='apply')t.title=`${adY()}학년도 ${t.title}`;t.qs.forEach((q,i)=>q.id='q'+(i+1));t.due=dayOpts()[4][0];return t};
+const ansText=(q,v)=>v==null||v===''?'':q.kind==='many'?String(v).split('|').filter(Boolean).join(', '):q.kind==='apply'?v.map(apN).map(r=>`${r.univ} ${apFull(r)} ${r.result}`).join(' / '):String(v);
+const apSum=rows=>{const a=(rows||[]).map(apN);return `지원 ${a.length}곳 · 합격 ${a.filter(AP_OK).length}`};
 /* 가짜 응답: 체험판용 */
 if(!S.sv4){const tid='s4',now=Date.now(),H=36e5,U=['예시대학교','가나대학교','다라대학교','마바대학교','사아대학교','자차대학교','카타대학교'],M=['경영학과','간호학과','컴퓨터공학과','사회복지학과','기계공학과','국어교육과','생명과학과','디자인학과','경제학과','물리치료학과'],N={학생부교과:['지역균형','학교추천','교과우수자'],학생부종합:['활동우수형','일반전형','고른기회'],논술:['논술전형'],'실기·실적':['실기우수자'],가군:['일반전형'],나군:['일반전형'],다군:['일반전형']};
  const t=svNew('apply');t.id=tid;t.type='survey';t.created=now-4*24*H;t.due=dayOpts()[6][0];S.tasks.push(t);S.subs[tid]={};
- S.stu.forEach((s,i)=>{if(i===1||i%5===4)return;const rows=[],n=3+(i%4);for(let k=0;k<n;k++){const jung=k>=n-1&&i%3===0,when=jung?'정시':'수시',type=jung?AP_TYPE.정시[k%3]:AP_TYPE.수시[(i+k)%3];const r=(i*7+k*3)%10;rows.push({when,univ:U[(i+k)%U.length],type,nm:pick(N[type]),major:M[(i+k*2)%M.length],result:jung?'발표 전':r<3?'최초 합격':r<4?'추가 합격':r<5?'예비 번호':r<6?'1단계 합격':'불합격'})}
-  const ans={q1:rows,q2:rows.some(AP_OK)?(i%4?'정했어요':'아직이에요'):'아직이에요',q3:i%6===0?'정시 원서 상담 받고 싶어요.':''};
-  S.subs[tid][s.id]={at:now-(i+1)*H*2.3,ans,text:apSum(rows)}});
+ S.stu.forEach((s,i)=>{if(i===1||i%5===4)return;const rows=[],n=3+(i%4);let reg=0;for(let k=0;k<n;k++){const w=k===n-1&&i%3===0?'추가':'수시',type=AP_TYPE.수시[(i+k)%3],x=(i*7+k*3)%10,s1=k%4===2?(x>7?'불합격':'합격'):AP_S1[0],result=s1==='불합격'||x>6?'불합격':x<2?'최초합격':x<3?'추가합격':x<6?'예비(충원대기)':'발표 전',r={...apNew(w),univ:w==='추가'?'파하전문대학교':U[(i+k)%U.length],type,nm:x===5?'':pick(N[type]),major:M[(i+k*2)%M.length],jc:w==='추가'?'수시1차':'',s1,result};
+   if(result==='불합격')r.why=s1==='불합격'?'1단계 불합격':AP_WHY[x%2];if(AP_RANK(r)&&x!==4)r.rank=String(3+(i*13+k*29)%140);if(AP_OK(r)){r.reg=reg?'미등록':'등록';reg=1}rows.push(r)}
+  const ans={q1:rows};S.subs[tid][s.id]={at:now-(i+1)*H*2.3,ans,text:apSum(rows)}});
  S.sv4=1;save()}
 let AD={};
 function svSync(){const d=S.svd;if(!d)return;const t=document.getElementById('svTitle');if(t)d.title=t.value;const due=document.getElementById('svdue');if(due)d.due=due.value;
  document.querySelectorAll('[data-sq]').forEach(el=>{const [i,k]=el.dataset.sq.split('.');const q=d.qs[+i];if(!q)return;if(k==='opts')q.opts=el.value.split(',').map(x=>x.trim()).filter(Boolean);else q[k]=el.value})}
 function tSurvey(){const d=S.svd||(S.svd=svNew('blank'));
- return `<div class="card"><h2>서식으로 바로 시작</h2><p class="mute">누르면 아래 질문이 서식대로 채워져요. 그다음 고치면 돼요.</p><div class="row">${[['apply','대입 지원·합격 조사'],['dream','진로 희망 조사'],['reply','가정통신문 회신'],['blank','빈 조사지']].map(([k,l])=>`<button type="button" class="btn ${k==='apply'?'pri':''}" data-act="svTpl" data-k="${k}">${l}</button>`).join('')}</div></div>
+ return `<div class="card"><h2>서식으로 바로 시작</h2><p class="mute">누르면 아래 질문이 서식대로 채워져요. 그다음 고치면 돼요.</p><div class="row">${[['apply','입시 결과 조사'],['dream','진로 희망 조사'],['reply','가정통신문 회신'],['blank','빈 조사지']].map(([k,l])=>`<button type="button" class="btn ${k==='apply'?'pri':''}" data-act="svTpl" data-k="${k}">${l}</button>`).join('')}</div></div>
  <form id="svF"><div class="card"><label for="svTitle" style="margin-top:0">조사지 제목</label><input id="svTitle" required value="${esc(d.title)}" placeholder="예: 겨울방학 계획 조사"><label for="svdue_b">마감일</label>${datePick('svdue',d.due,{min:1,t:'마감일'})}</div>
  ${d.qs.map((q,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>질문 ${i+1} <span class="chip">${KN[q.kind]}</span></b><div class="row"><button type="button" class="btn sm" data-act="svMove" data-i="${i}" data-n="-1" aria-label="위로" ${i?'':'disabled'}>위로</button><button type="button" class="btn sm" data-act="svMove" data-i="${i}" data-n="1" aria-label="아래로" ${i<d.qs.length-1?'':'disabled'}>아래로</button><button type="button" class="btn sm warn" data-act="svDel" data-i="${i}">빼기</button></div></div>
   <label for="sq${i}">질문</label><input id="sq${i}" data-sq="${i}.label" value="${esc(q.label)}" placeholder="학생에게 보일 질문" required>
   ${q.kind==='one'||q.kind==='many'?`<label for="so${i}">선택지 (쉼표로 나눠요)</label><input id="so${i}" data-sq="${i}.opts" value="${esc((q.opts||[]).join(', '))}" placeholder="예: 참여, 불참">`:''}
-  ${q.kind==='apply'?`<p class="mute">학생이 지원한 곳마다 한 줄씩: 수시/정시, 대학, 전형 유형, 전형 이름, 학과(모집단위), 결과(발표 전·합격·예비·불합격)를 눌러서 골라요. 결과가 나오면 학생이 다시 들어와 고칠 수 있어요.</p>`:''}
+  ${q.kind==='apply'?`<p class="mute">학생이 지원한 곳마다 대학·전형·학과·1단계·최종 결과·불합격 사유·예비 번호·등록 여부를 적어요. 수시 6번, 전문대·과기원·사관학교 등, 정시로 나뉘어요. 낸 뒤에도 학생이 자기 것만 다시 열어 고칠 수 있고, 선생님 표도 함께 바뀌어요.</p>`:''}
   <div class="row" style="margin-top:10px"><button type="button" class="btn sm ${q.req?'pri':''}" data-act="svReq" data-i="${i}" aria-pressed="${!!q.req}">${q.req?'꼭 답해야 함':'답하지 않아도 됨'}</button></div></div>`).join('')}
  <div class="card"><h2>질문 더하기</h2><div class="row">${Object.entries(KN).map(([k,l])=>`<button type="button" class="btn" data-act="svAdd" data-k="${k}">+ ${l}</button>`).join('')}</div></div>
  <div class="row" style="margin-bottom:24px"><button class="btn pri" style="flex:1">학생에게 보내기</button><button type="button" class="btn" data-act="go" data-v="submit">취소</button></div></form>`}
-function svRows(t){const out=[];Object.entries(S.subs[t.id]||{}).forEach(([id,v])=>{const s=byId(id);t.qs.filter(q=>q.kind==='apply').forEach(q=>(v.ans?.[q.id]||[]).forEach(r=>out.push({id:+id,name:s?s.name:'',...r})))});return out.sort((a,b)=>a.id-b.id)}
-function svPanel(t){const got=S.subs[t.id],miss=S.stu.filter(s=>!got[s.id]),hasAp=t.qs.some(q=>q.kind==='apply'),rows=hasAp?svRows(t):[],f=S.svFil||'전체',fr=f==='전체'?rows:rows.filter(r=>f==='합격'?AP_OK(r):r.result===f),other=t.qs.filter(q=>q.kind!=='apply');
- const cnt=k=>rows.filter(r=>k==='합격'?AP_OK(r):r.result===k).length;
+/* 지원 한 건씩. w=확인할 것, dn=상담프로그램에 넣었는지(1 넣음, 2 넣은 뒤 학생이 고침, 0 아직) */
+const apKey=r=>[r.when,r.univ,r.major,r.type,r.nm].join('|'),apSig=r=>[r.s1,r.result,r.why,r.rank,r.reg,r.jc].map(x=>x||'').join('|');
+function svRows(t){const out=[],DN=(S.apDone||{})[t.id]||{};Object.entries(S.subs[t.id]||{}).forEach(([id,v])=>{const s=byId(id);if(!s)return;t.qs.filter(q=>q.kind==='apply').forEach(q=>{const L=(v.ans?.[q.id]||[]).map(apN),lb=apLab(L);L.forEach((r,i)=>{const k0=apKey(r),d=L.slice(0,i).filter(x=>apKey(x)===k0).length,k=k0+(d?'#'+d:''),g=(DN[id]||{})[k];out.push({...r,id:+id,name:s.name,lb:lb[i],at:v.at,w:apWarn(r,L),k,dn:g===undefined?0:g===apSig(r)?1:2})})})});return out.sort((a,b)=>a.id-b.id)}
+function apMark(t,rows,on){const a=S.apDone=S.apDone||{},T=a[t.id]=a[t.id]||{};rows.forEach(r=>{const o=T[r.id]=T[r.id]||{};if(on)o[r.k]=apSig(r);else delete o[r.k]})}
+const AP_FIL={전체:()=>true,합격:AP_OK,예비:r=>r.result==='예비(충원대기)',불합격:r=>r.result==='불합격','발표 전':r=>r.result==='발표 전','확인 필요':r=>r.w.length>0,'상담프로그램에 안 넣음':r=>r.dn!==1};
+const apFil=()=>AP_FIL[S.svFil]?S.svFil:'전체';
+/* 학생 한 명에 한 줄: 제출 현황 */
+function apStu(t,rows){return S.stu.slice().sort((a,b)=>a.id-b.id).map(s=>{const L=rows.filter(r=>r.id===s.id),v=S.subs[t.id][s.id],reg=L.filter(r=>r.reg==='등록');return {s,v,n:L.length,p1:L.filter(r=>r.s1==='합격').length,ok:L.filter(AP_OK).length,wait:L.filter(r=>r.result==='예비(충원대기)').length,reg,w:L.filter(r=>r.w.length).length}})}
+let APT='stu';
+function apPanel(t,rows){const f=apFil(),fr=rows.filter(AP_FIL[f]),P=apStu(t,rows),left=fr.filter(r=>r.dn!==1);
+ return `<div class="apk">${[['제출',`${P.filter(x=>x.v).length}/${P.length}명`],['지원',rows.length+'건'],['합격한 학생',P.filter(x=>x.ok).length+'명'],['등록한 학생',P.filter(x=>x.reg.length).length+'명'],['확인 필요',rows.filter(r=>r.w.length).length+'건']].map(([l,n])=>`<div><small>${l}</small><b>${n}</b></div>`).join('')}</div>
+ <div class="seg" role="group" aria-label="표 고르기" style="margin-bottom:12px">${[['stu','학생별로 보기'],['row','지원한 대학 모두 보기']].map(([k,l])=>`<button type="button" class="${k===APT?'on':''}" aria-pressed="${k===APT}" data-act="apTab" data-k="${k}">${l}</button>`).join('')}</div>
+ ${APT==='stu'?`<div class="scroll"><table class="apt"><thead><tr><th>번호</th><th>이름</th><th>제출</th><th>지원</th><th>1단계 합격</th><th>최종 합격</th><th>예비</th><th>등록한 곳</th><th>확인 필요</th></tr></thead><tbody>${P.map(x=>`<tr><td>${x.s.id%100}</td><td><b>${esc(x.s.name)}</b></td><td class="rt">${x.v?`<span class="mute">${dt(x.v.at)}</span>`:'<span class="chip no">미제출</span>'}</td>${x.v?`<td class="br" data-l="지원">${x.n}</td><td data-l="1단계">${x.p1}</td><td data-l="합격">${x.ok}</td><td data-l="예비">${x.wait}</td><td class="fl" data-l="등록">${x.reg.map(r=>`${esc(r.univ)} <span class="mute">${esc(r.major)}</span>`).join('<br>')||'-'}</td><td class="${x.w?'':'nov'}">${x.w?`<span class="chip no">확인 필요 ${x.w}건</span>`:'-'}</td>`:'<td class="nov" colspan="6"></td>'}</tr>`).join('')}</tbody></table></div>`
+ :`<div class="seg" role="group" aria-label="골라 보기" style="margin-bottom:8px">${Object.keys(AP_FIL).map(k=>`<button type="button" class="${k===f?'on':''}" aria-pressed="${k===f}" data-act="svFil" data-k="${k}">${k} ${rows.filter(AP_FIL[k]).length}</button>`).join('')}</div>
+ <p class="mute">상담프로그램에 옮겨 넣은 것은 '넣었어요'를 눌러 표시해요. 그 뒤에 학생이 결과를 고치면 '바뀜'으로 알려 줘요.</p>
+ <div class="scroll"><table class="apt"><thead><tr><th>번호</th><th>이름</th><th>순번</th><th>대학 · 학과</th><th>전형</th><th>1단계</th><th>최종 결과</th><th>상담프로그램</th></tr></thead><tbody>${fr.map(r=>`<tr><td>${r.id%100}</td><td><b>${esc(r.name)}</b></td><td class="rt"><span class="mute">${r.lb}</span></td><td class="fl"><b>${esc(r.univ)}</b>${r.jc&&r.jc!=='전문대 아님'?` <span class="mute">${esc(r.jc)}</span>`:''}<br>${esc(r.major)}</td><td class="fl">${esc(r.type)}<br class="wide"> <span class="mute">${esc(r.nm||'')}</span></td><td class="${r.s1===AP_S1[0]?'nov':'fl'}" data-l="1단계">${r.s1===AP_S1[0]?'-':esc(r.s1)}</td><td class="fl">${apTag(r)} ${r.reg?`<span>${esc(r.reg)}</span>`:''}${r.why?`<span class="mute">${esc(r.why)}</span>`:''}${r.w.length?`<div class="apw">${r.w.join(', ')}</div>`:''}</td><td class="fl">${r.dn===1?`<button type="button" class="btn sm" data-act="apDone" data-t="${t.id}" data-id="${r.id}" data-k="${esc(r.k)}" data-off="1" aria-label="${esc(r.name)} ${esc(r.univ)} 넣음 표시 지우기">넣음 ✓</button>`:`<button type="button" class="btn sm pri" data-act="apDone" data-t="${t.id}" data-id="${r.id}" data-k="${esc(r.k)}" aria-label="${esc(r.name)} ${esc(r.univ)} 상담프로그램에 넣었어요">넣었어요</button>${r.dn===2?' <span class="chip no">바뀜</span>':''}`}</td></tr>`).join('')||'<tr><td colspan="8" class="mute">해당하는 내역이 없어요</td></tr>'}</tbody></table></div>${left.length>1?`<button type="button" class="btn" style="margin-top:10px" data-act="apAll" data-t="${t.id}">위에 보이는 ${left.length}건 모두 넣었어요</button>`:''}`}`}
+function svPanel(t){const got=S.subs[t.id],miss=S.stu.filter(s=>!got[s.id]),hasAp=t.qs.some(q=>q.kind==='apply'),other=t.qs.filter(q=>q.kind!=='apply');
  return `<div class="card" style="margin-top:10px;padding:0">
  <div class="row" style="margin-bottom:12px"><button class="btn pri" data-act="svXls" data-id="${t.id}">엑셀로 받기</button><button class="btn" data-act="svCopy" data-id="${t.id}">표 복사 (붙여넣기용)</button></div>
- ${hasAp?`<div class="kpis" style="margin-bottom:12px">${[['제출',Object.keys(got).length+'명'],['지원',rows.length+'건'],['합격',cnt('합격')+'건'],['발표 전',cnt('발표 전')+'건']].map(([l,n])=>`<div class="kpi" style="background:var(--soft);min-height:0;cursor:default"><small>${l}</small><b>${n}</b></div>`).join('')}</div>
- <h3>지원 내역</h3><div class="seg" role="group" style="margin-bottom:8px">${['전체','합격','발표 전','예비 번호','불합격'].map(k=>`<button type="button" class="${k===f?'on':''}" aria-pressed="${k===f}" data-act="svFil" data-k="${k}">${k}</button>`).join('')}</div>
- <div class="scroll"><table class="stack svt"><thead><tr><th>학번</th><th>이름</th><th>시기</th><th>대학</th><th>전형</th><th>학과</th><th>결과</th></tr></thead><tbody>${fr.map(r=>`<tr><td data-l="학번">${r.id}</td><td data-l="이름"><b>${esc(r.name)}</b></td><td data-l="시기">${esc(r.when)}</td><td data-l="대학">${esc(r.univ)}</td><td data-l="전형"><span>${esc(r.type)} <span class="mute">${esc(r.nm||'')}</span></span></td><td data-l="학과">${esc(r.major)}</td><td data-l="결과"><span class="chip ${AP_OK(r)?'hot':r.result==='불합격'?'no':''}">${esc(r.result)}</span></td></tr>`).join('')||'<tr><td colspan="7" class="mute">해당하는 내역이 없어요</td></tr>'}</tbody></table></div>`:''}
+ ${hasAp?apPanel(t,svRows(t)):''}
  ${other.length?`<h3 style="margin-top:14px">학생별 답</h3><div class="scroll"><table class="stack"><thead><tr><th>학생</th>${other.map(q=>`<th>${esc(q.label)}</th>`).join('')}</tr></thead><tbody>${Object.entries(got).sort((a,b)=>a[0]-b[0]).map(([id,v])=>`<tr><td data-l="학생"><b>${esc(stuName(id))}</b></td>${other.map(q=>`<td data-l="${esc(q.label)}">${esc(ansText(q,v.ans?.[q.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
  <h3 style="margin-top:14px">미제출 ${miss.length}명</h3><div class="row" style="margin:8px 0">${miss.map(s=>`<span class="chip no">${esc(s.name)}</span>`).join('')||'<span class="mute">모두 냈어요</span>'}</div>${miss.length?`<button class="btn" data-act="nudge" data-t="${t.id}">미제출 ${miss.length}명에게 알림 보내기</button>`:''}</div>`}
 function svTable(t){const got=S.subs[t.id],other=t.qs.filter(q=>q.kind!=='apply'),A=[['학번','이름','제출 시각',...other.map(q=>q.label)]];
  S.stu.forEach(s=>{const v=got[s.id];A.push([s.id,s.name,v?dt(v.at):'미제출',...other.map(q=>v?ansText(q,v.ans?.[q.id]):'')])});
- const B=[['학번','이름','시기','대학','전형 유형','전형 이름','학과(모집단위)','결과']];svRows(t).forEach(r=>B.push([r.id,r.name,r.when,r.univ,r.type,r.nm||'',r.major,r.result]));
- return {A,B,hasAp:t.qs.some(q=>q.kind==='apply')}}
-function svStudent(t,d){const ed=AD[t.id];if(d&&!ed)return `<p class="mute">${esc(d.text)}</p><ul class="list">${t.qs.map(q=>`<li style="display:block"><span class="mute">${esc(q.label)}</span><br>${q.kind==='apply'?(d.ans[q.id]||[]).map(r=>`<div class="row" style="margin:4px 0"><span class="chip">${esc(r.when)}</span><b>${esc(r.univ)} ${esc(r.major)}</b><span class="mute">${esc(r.type)} ${esc(r.nm||'')}</span><span class="chip ${AP_OK(r)?'hot':r.result==='불합격'?'no':''}">${esc(r.result)}</span></div>`).join(''):esc(ansText(q,d.ans[q.id])||'-')}</li>`).join('')}</ul><button class="btn" data-act="svEdit" data-id="${t.id}">고치기 (결과가 나왔을 때)</button>`;
+ const R=svRows(t),cl=+S.cls.room||'',B=[['반','번호','이름','순번','대학명','모집단위(학과)','1단계','최종결과','불합격사유','최초후보순위','등록여부','입력확인','최종제출','상담프로그램','전문대 차수','전형유형','전형이름','학과']],C=[['반','번호','이름','제출','지원수','1단계합격','최종합격','예비대기','등록대학','등록학과','확인필요','최종제출']];
+ R.forEach(r=>B.push([cl,r.id%100,r.name,r.lb,r.univ,apFull(r),r.s1,r.result,r.why||'',r.rank?+r.rank:'',r.reg||'',r.w.length?r.w.join(', '):'정상',dt(r.at),['','완료','바뀜'][r.dn],r.jc==='전문대 아님'?'':r.jc||'',r.type,r.nm||'',r.major]));
+ apStu(t,R).forEach(x=>C.push([cl,x.s.id%100,x.s.name,x.v?'제출':'미제출',...(x.v?[x.n,x.p1,x.ok,x.wait,x.reg.map(r=>r.univ).join(', '),x.reg.map(apFull).join(', '),x.w,dt(x.v.at)]:Array(8).fill(''))]));
+ return {A,B,C,hasOther:other.length>0,hasAp:t.qs.some(q=>q.kind==='apply')}}
+function svStudent(t,d){const ed=AD[t.id];if(d&&!ed)return `<p class="mute">${esc(d.text)}</p><ul class="list">${t.qs.map(q=>`<li style="display:block"><span class="mute">${esc(q.label)}</span><br>${q.kind==='apply'?(L=>{const lb=apLab(L);return L.map((r,i)=>`<div class="row" style="margin:6px 0"><span class="chip">${lb[i]}</span><b>${esc(r.univ)} ${esc(r.major)}</b><span class="mute">${esc(r.type)} ${esc(r.nm||'')}</span>${apTag(r)}${r.reg?`<span class="mute">${esc(r.reg)}</span>`:''}</div>`).join('')})((d.ans[q.id]||[]).map(apN)):esc(ansText(q,d.ans[q.id])||'-')}</li>`).join('')}</ul>`;
  const D=ed||(AD[t.id]={ans:{},rows:null});const s=byId(me.id);
  return `<form class="svAnsF" data-task="${t.id}">${t.qs.map(q=>{const id=`sa-${t.id}-${q.id}`,val=D.ans[q.id]??(d?d.ans[q.id]:'')??'';const lab=`<label ${q.kind==='text'||q.kind==='num'||q.kind==='date'?`for="${id}${q.kind==='date'?'_b':''}"`:''}>${esc(q.label)}${q.req?'':' <span class="mute">(선택)</span>'}</label>`;
   if(q.kind==='one')return lab+seg(id,q.opts||[],val);
@@ -1770,20 +1801,30 @@ function svStudent(t,d){const ed=AD[t.id];if(d&&!ed)return `<p class="mute">${es
   if(q.kind==='text')return lab+`<input id="${id}" value="${esc(val)}">`;
   if(q.kind==='num')return lab+`<input id="${id}" inputmode="decimal" value="${esc(val)}">`;
   if(q.kind==='date')return lab+datePick(id,val,{wide:1,opt:q.req?0:1});
-  if(q.kind==='apply'){if(!D.rows)D.rows=JSON.parse(JSON.stringify(d?.ans[q.id]||[{when:'수시',univ:'',type:'학생부교과',nm:'',major:'',result:'발표 전'}]));D.qid=q.id;const my=[s.univ1,s.univ2,s.univ3].filter(Boolean).map(u=>u.split(' ')[0]+' '+u.split(' ')[1]);
-   return lab+D.rows.map((r,i)=>{const p=`ad-${t.id}-${i}-`;return `<div class="aprow"><div class="row" style="justify-content:space-between"><b>${i+1}번째 지원</b>${D.rows.length>1?`<button type="button" class="btn sm warn" data-act="adDel" data-id="${t.id}" data-i="${i}">이 줄 빼기</button>`:''}</div>
-    <label>수시·정시</label>${seg(p+'when',['수시','정시'],r.when)}
-    <label for="${p}univ">대학 이름</label>${my.length?quick(p+'univ',[...new Set(my)]):''}<input id="${p}univ" value="${esc(r.univ)}" placeholder="예: 가나대학교" required>
-    <label>전형 유형</label><div data-when="${p}when:수시">${seg(p+'type_s',AP_TYPE.수시,r.when==='수시'?r.type:'학생부교과')}</div><div data-when="${p}when:정시">${seg(p+'type_j',AP_TYPE.정시,r.when==='정시'?r.type:'가군')}</div>
-    <label for="${p}nm">전형 이름 (모르면 비워요)</label><input id="${p}nm" value="${esc(r.nm||'')}" placeholder="예: 지역균형">
-    <label for="${p}major">학과 (모집단위)</label><input id="${p}major" value="${esc(r.major)}" placeholder="예: 간호학과" required>
-    <label>결과</label>${seg(p+'result',AP_RES,r.result)}</div>`}).join('')+(D.rows.length<12?`<button type="button" class="btn" data-act="adAdd" data-id="${t.id}">+ 지원 하나 더 적기</button>`:'')}
+  if(q.kind==='apply'){if(!D.rows){const o=d&&d.ans[q.id];D.rows=o&&o.length?apSort(JSON.parse(JSON.stringify(o)).map(apN)):[apNew('수시')];D.open=o&&o.length?-1:0}D.qid=q.id;const lb=apLab(D.rows),nW=w=>D.rows.filter(r=>r.when===w).length;
+   return lab+D.rows.map((r,i)=>{const p=`ad-${t.id}-${i}-`,op=D.open===i;return `<div class="aprow" id="${p}box"><button type="button" class="aph" data-act="adOpen1" data-id="${t.id}" data-i="${i}" aria-expanded="${op}"><span class="chip">${lb[i]}</span><span class="apn"><b>${esc(r.univ||'새로 적는 곳')}</b>${r.major?`<span class="mute">${esc(r.major)}</span>`:''}</span>${op?'<span class="mute">접기</span>':`${r.univ?apTag(r):''}<span class="mute">고치기</span>`}</button>${op?`
+    ${r.when==='수시'?'':`<p class="mute" style="margin:8px 0 0">${esc(AP_W[r.when])}</p>`}
+    <label for="${p}univ">대학 이름</label><input id="${p}univ" value="${esc(r.univ)}" placeholder="예: 가나대학교 (캠퍼스가 여럿이면 캠퍼스도)" autocomplete="off">
+    ${r.when==='추가'?`<label>전문대 모집 시기</label>${seg(p+'jc',AP_JC,r.jc)}`:''}
+    <label>${r.when==='정시'?'모집 군':'전형 유형'}</label>${seg(p+'type',AP_TYPE[r.when]||AP_TYPE.수시,r.type)}
+    <label for="${p}nm">전형 이름 <span class="mute">(원서에 나온 그대로)</span></label><input id="${p}nm" value="${esc(r.nm||'')}" placeholder="예: 지역균형전형" autocomplete="off">
+    <label for="${p}major">학과 (모집단위)</label><input id="${p}major" value="${esc(r.major)}" placeholder="예: 간호학과" autocomplete="off">
+    <label>1단계 결과 <span class="mute">(단계가 없으면 '해당없음')</span></label>${seg(p+'s1',AP_S1,r.s1)}
+    <div data-when="${p}s1:${AP_S1[0]},합격"><label>최종 결과</label>${seg(p+'result',AP_RES,r.result)}
+     <div data-when="${p}result:불합격"><label>불합격 사유</label>${seg(p+'why',AP_WHY,r.why)}</div>
+     <div data-when="${p}result:예비(충원대기),추가합격"><label for="${p}rank">처음 받은 예비 번호 <span class="mute">(숫자만)</span></label><input id="${p}rank" inputmode="numeric" maxlength="5" value="${esc(r.rank||'')}" placeholder="예: 12" autocomplete="off"></div>
+     <div data-when="${p}result:최초합격,추가합격"><label>등록했나요?</label>${seg(p+'reg',AP_REG,r.reg)}</div></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end">${D.rows.length>1?`<button type="button" class="btn sm warn" data-act="adDel" data-id="${t.id}" data-i="${i}">이 지원 빼기</button>`:''}</div>`:''}</div>`}).join('')+`<p style="margin:14px 0 6px"><b>지원한 곳이 더 있나요?</b></p><div class="apadd">${Object.keys(AP_W).filter(w=>nW(w)<AP_MAX[w]).map(w=>`<button type="button" class="btn" data-act="adAdd" data-id="${t.id}" data-w="${w}">+ ${AP_W[w]}</button>`).join('')}</div>`}
   return ''}).join('')}<div class="row" style="margin-top:14px"><button class="btn pri" style="flex:1">${d?'고친 내용 내기':'제출하기'}</button>${d?`<button type="button" class="btn" data-act="svEditX" data-id="${t.id}">그만 고치기</button>`:''}</div></form>`}
 function adSync(tid){const D=AD[tid];if(!D)return;const t=S.tasks.find(x=>x.id===tid);t.qs.forEach(q=>{const el=document.getElementById(`sa-${tid}-${q.id}`);if(el)D.ans[q.id]=el.value});
- (D.rows||[]).forEach((r,i)=>{const g=k=>{const el=document.getElementById(`ad-${tid}-${i}-${k}`);return el?el.value.trim():null};const w=g('when');if(w==null)return;r.when=w;r.univ=g('univ');r.type=w==='수시'?g('type_s'):g('type_j');r.nm=g('nm');r.major=g('major');r.result=g('result')})}
-function svDownload(t){const {A,B,hasAp}=svTable(t);
+ /* 펼친 지원만 화면에 칸이 있어요. 고른 결과와 맞지 않는 칸은 비워요 */
+ const i=D.open,r=(D.rows||[])[i],g=k=>{const el=document.getElementById(`ad-${tid}-${i}-${k}`);return el?el.value.trim():''};if(!r||!document.getElementById(`ad-${tid}-${i}-univ`))return;
+ ['univ','type','nm','major','jc','s1','result','why','reg'].forEach(k=>r[k]=g(k));r.rank=g('rank').replace(/\D/g,'');
+ if(r.s1==='불합격'){r.result='불합격';r.why='1단계 불합격'}else{if(r.s1==='발표 전')r.result='발표 전';if(r.result!=='불합격'||r.why==='1단계 불합격')r.why=''}
+ if(!AP_RANK(r))r.rank='';if(!AP_OK(r))r.reg=''}
+function svDownload(t){const {A,B,C,hasAp,hasOther}=svTable(t);
  if(!/github\.io$/.test(location.hostname)){toast('엑셀 내려받기는 실제 주소(github.io)에서 돼요. 여기서는 \'표 복사\'로 엑셀에 붙여 넣어 보세요.');return}
- loadXLSX().then(()=>{const wb=XLSX.utils.book_new();if(hasAp)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(B),'지원 내역');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'학생별 답');XLSX.writeFile(wb,t.title.replace(/[\\/:*?"<>|]/g,'')+'.xlsx');toast('엑셀 파일을 내려받았어요')}).catch(()=>toast('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}
+ loadXLSX().then(()=>{const wb=XLSX.utils.book_new();if(hasAp){XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(C),'제출현황');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(B),'정리(번호순)')}if(!hasAp||hasOther)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'학생별 답');XLSX.writeFile(wb,t.title.replace(/[\\/:*?"<>|]/g,'')+'.xlsx');toast('엑셀 파일을 내려받았어요')}).catch(()=>toast('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'))}
 function svCopy(t){const {A,B,hasAp}=svTable(t),tsv=(hasAp?B:A).map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
  try{navigator.clipboard.writeText(tsv).then(()=>toast(`${hasAp?'지원 내역':'학생별 답'} 표를 복사했어요. 엑셀이나 다른 프로그램에 붙여 넣으세요`),()=>toast('복사가 막혀 있어요. 실제 주소에서는 돼요'))}catch(_){toast('복사가 막혀 있어요. 실제 주소에서는 돼요')}}
 
@@ -1799,7 +1840,7 @@ function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id])
  <div class="foot">${pushCard()}${instCard()}</div></div>`}
 function sSubmit(){const s=byId(me.id);
  return `<div class="grid"><div class="card subs"><h2>제출함</h2>${S.tasks.slice().sort((a,b)=>!!S.subs[a.id][s.id]-!!S.subs[b.id][s.id]).map(t=>{const d=S.subs[t.id][s.id],fold=h=>d&&!AD[t.id]?`<details style="margin-top:8px"><summary>낸 내용 보기</summary>${h}</details>`:h;return `<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><b>${esc(t.title)}</b>${d?`<span class="chip">제출함 · ${dt(d.at)}</span>`:`<span class="chip no">마감 ${md(t.due)}</span>`}</div>
- ${t.type==='survey'?fold(svStudent(t,d)):t.type==='paper'?`<p class="mute">양식을 내려받아 작성한 뒤 종이로 선생님께 내요. 선생님이 받으면 '제출함'으로 바뀌어요.</p>${d?'':'<button class="btn sm" data-act="go" data-v="forms">서류양식 보러 가기</button>'}`:d?fold(`<p>${esc(d.text)}</p>`):`<form data-task="${t.id}" class="subF">${t.type==='choice'?`${seg('o_'+t.id,t.opts,t.opts[0],{cls:'big'})}`:`<label for="a_${t.id}">${esc(t.q)}</label><textarea id="a_${t.id}" required></textarea>`}<button class="btn pri" style="margin-top:8px">제출하기</button></form>`}</div>`}).join('')}</div></div>`}
+ ${t.type==='survey'?fold(svStudent(t,d))+(d&&!AD[t.id]?`<button class="btn pri" style="width:100%;margin-top:10px" data-act="svEdit" data-id="${t.id}">${t.qs.some(q=>q.kind==='apply')?'결과 고치기 · 지원 더 적기':'답 고치기'}</button>`:''):t.type==='paper'?`<p class="mute">양식을 내려받아 작성한 뒤 종이로 선생님께 내요. 선생님이 받으면 '제출함'으로 바뀌어요.</p>${d?'':'<button class="btn sm" data-act="go" data-v="forms">서류양식 보러 가기</button>'}`:d?fold(`<p>${esc(d.text)}</p>`):`<form data-task="${t.id}" class="subF">${t.type==='choice'?`${seg('o_'+t.id,t.opts,t.opts[0],{cls:'big'})}`:`<label for="a_${t.id}">${esc(t.q)}</label><textarea id="a_${t.id}" required></textarea>`}<button class="btn pri" style="margin-top:8px">제출하기</button></form>`}</div>`}).join('')}</div></div>`}
 /* 학생 '서류양식' 메뉴. 구글 드라이브 링크를 보기 주소와 바로 내려받는 주소로 바꿔요. 폴더나 다른 사이트 링크는 '열기'만 돼요 */
 function formUrl(link){let u;try{u=new URL(link)}catch(e){return {}}
  const id=(u.pathname.match(/\/d\/([\w-]{10,})/)||[])[1]||(/^\/(open|uc)$/.test(u.pathname)&&u.searchParams.get('id')),rk=u.searchParams.get('resourcekey'),k=rk?'&resourcekey='+encodeURIComponent(rk):'';
@@ -2469,7 +2510,7 @@ document.addEventListener('click',e=>{
  else if(a==='tEditX')TED=null;
  else if(a==='tAsk'){TDEL=d.id;TED=null}
  else if(a==='tAskX')TDEL=null;
- else if(a==='tDel'){const t=S.tasks.find(x=>x.id===d.id);TDEL=null;if(t){S.tasks=S.tasks.filter(x=>x!==t);delete S.subs[t.id];if(t.type==='survey')S.notices=S.notices.filter(n=>n.text!==svNotice(t));if(sel===t.id)sel=null;save();toast('제출함을 삭제했어요')}}
+ else if(a==='tDel'){const t=S.tasks.find(x=>x.id===d.id);TDEL=null;if(t){S.tasks=S.tasks.filter(x=>x!==t);delete S.subs[t.id];if(S.apDone)delete S.apDone[t.id];if(t.type==='survey')S.notices=S.notices.filter(n=>n.text!==svNotice(t));if(sel===t.id)sel=null;save();toast('제출함을 삭제했어요')}}
  if(a==='accMake'){issuePw(S.stu.filter(s=>!ACC||!ACC[s.id]).map(s=>s.id));return}
  if(a==='accRe'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 임시 비밀번호는 못 쓰게 돼요)'))issuePw(d.ids.split(','));return}
  if(a==='pwReset'){if(twice('한 번 더 누르면 새로 뽑아요 (지금 비밀번호는 못 쓰게 돼요)'))issuePw([d.id]);return}
@@ -2482,19 +2523,23 @@ document.addEventListener('click',e=>{
  if(a==='instHere'){doInstall(true);return}
  if(a==='instRetry'){location.href=location.pathname+'?install'+(notChrome?'&nochrome':'');return}
  if(a==='instHide'){S.instHide=1;save();toast('위쪽 다운로드 아이콘으로 언제든 설치할 수 있어요')}
- if(a==='svOpen'){view='survey';sel=null;if(!S.svd)S.svd=svNew('apply');save();render();scrollTo(0,0);return}
+ if(a==='svOpen'){view='survey';sel=null;if(d.k)S.svd=svNew(d.k);else if(!S.svd)S.svd=svNew('blank');save();render();scrollTo(0,0);return}
  if(a==='svTpl'){S.svd=svNew(d.k);save();toast('서식을 불러왔어요. 질문을 고쳐서 쓰면 돼요')}
- else if(a==='svAdd'){const q={id:'q'+Date.now().toString(36),kind:d.k,label:d.k==='apply'?'지원한 대학과 전형, 결과를 적어 주세요':'',req:1};if(d.k==='one'||d.k==='many')q.opts=['예','아니오'];S.svd.qs.push(q);save()}
+ else if(a==='svAdd'){const q={id:'q'+Date.now().toString(36),kind:d.k,label:d.k==='apply'?SVT.apply.qs[0].label:'',req:1};if(d.k==='one'||d.k==='many')q.opts=['예','아니오'];S.svd.qs.push(q);save()}
  else if(a==='svDel'){S.svd.qs.splice(+d.i,1);save()}
  else if(a==='svMove'){const i=+d.i,j=i+(+d.n),q=S.svd.qs;[q[i],q[j]]=[q[j],q[i]];save()}
  else if(a==='svReq'){const q=S.svd.qs[+d.i];q.req=q.req?0:1;save()}
  else if(a==='svXls'){svDownload(S.tasks.find(x=>x.id===d.id));return}
  else if(a==='svCopy'){svCopy(S.tasks.find(x=>x.id===d.id));return}
  else if(a==='svFil'){S.svFil=d.k;save()}
+ else if(a==='apTab')APT=d.k
+ else if(a==='apDone'||a==='apAll'){const t=S.tasks.find(x=>x.id===d.t),R=svRows(t);apMark(t,a==='apAll'?R.filter(AP_FIL[apFil()]):R.filter(r=>r.id===+d.id&&r.k===d.k),!d.off);save();if(a==='apAll')toast('모두 넣은 것으로 표시했어요')}
  else if(a==='svEdit'){AD[d.id]={ans:{},rows:null}}
  else if(a==='svEditX'){delete AD[d.id]}
- else if(a==='adAdd'){const D=AD[d.id],l=D.rows[D.rows.length-1]||{};D.rows.push({when:l.when||'수시',univ:'',type:l.when==='정시'?'가군':'학생부교과',nm:'',major:'',result:'발표 전'})}
- else if(a==='adDel'){AD[d.id].rows.splice(+d.i,1)}
+ else if(a==='adAdd'||a==='adOpen1'){const D=AD[d.id],r=D.rows[D.open],m=r&&(a==='adAdd'||D.open!==+d.i)?apMiss(r):'';if(m){toast(m);return}
+  if(a==='adAdd'){const n=apNew(d.w);D.rows.push(n);apSort(D.rows);D.open=D.rows.indexOf(n)}else D.open=D.open===+d.i?-1:+d.i;
+  render();if(D.open>=0){const b=document.getElementById(`ad-${d.id}-${D.open}-box`);if(b)b.scrollIntoView({block:'start'})}return}
+ else if(a==='adDel'){const D=AD[d.id];D.rows.splice(+d.i,1);D.open=-1}
  if((view==='students'||view==='card')&&['stuEd','stuAsk','card','go','cEd'].includes(a)&&infoDirty())saveInfo($('#infoF'));
  if(a==='stuEd'){SED=+d.id;render();$('#infoF').scrollIntoView({block:'start'});return}
  if(a==='adF'){ADF[d.k]=d.v;$('#adBox').innerHTML=adTable();return}
@@ -2591,7 +2636,7 @@ document.addEventListener('submit',e=>{
  else if(f.classList.contains('reqF')){const r=S.reqs.find(x=>x.id===f.dataset.id),d=e.submitter?e.submitter.value:'확정';r.status=d;S.notifs.forEach(n=>{if(n.k==='req'&&n.ref===r.id)n.nw=false});r.when=(v('rd_'+r.id)||r.when.slice(0,10))+'T'+(v('rt_'+r.id).trim()||r.when.slice(11));r.reply=v('rm_'+r.id);if(d==='확정')(S.counsel[r.sid]=S.counsel[r.sid]||[]).push({at:Date.now(),type:r.type,text:`[상담 신청] ${r.note||'내용 없음'}`,next:r.when.slice(0,10),time:r.when.slice(11)});save();toast(d==='확정'?`${stuName(r.sid)} 상담을 확정했어요: ${wh(r.when)}. 학생에게 알림이 가요`:'학생에게 다른 날로 신청해 달라고 알렸어요')}
  else if(f.classList.contains('lsF')){const k=f.dataset.k,val=v('ls_'+k).trim();if(!val)return;if(k==='zones'){if(LS('zones').some(z=>z[0]===val)){toast('이미 있는 이름이에요');return}setL(k,l=>l.push([val,2]))}else{if(LS(k).includes(val)){toast('이미 있는 이름이에요');return}setL(k,l=>l.push(val))}toast(`추가했어요: ${val}`)}
  else if(f.id==='svF'){svSync();const dd=S.svd;if(!dd.qs.length){toast('질문을 하나 이상 넣어 주세요');return}if(!dd.due||dd.due<todayK()){toast('이미 지난 날짜예요. 마감일을 다시 골라 주세요');$('#svdue_b').focus();return}const bad=dd.qs.findIndex(q=>!q.label.trim()||((q.kind==='one'||q.kind==='many')&&(q.opts||[]).length<1));if(bad>=0){toast(`질문 ${bad+1}을 채워 주세요`);return}const id='v'+Date.now();S.tasks.push({id,title:dd.title.trim(),type:'survey',qs:dd.qs,due:dd.due,created:Date.now()});S.subs[id]={};S.notices.unshift({at:Date.now(),text:svNotice({title:dd.title.trim(),due:dd.due})});delete S.svd;save();view='submit';sel=id;toast('학생에게 조사지를 보냈어요')}
- else if(f.classList.contains('svAnsF')){const tid=f.dataset.task,t=S.tasks.find(x=>x.id===tid);adSync(tid);const D=AD[tid],ans={};let miss='';t.qs.forEach(q=>{if(q.kind==='apply'){const rows=(D.rows||[]).filter(r=>r.univ||r.major);if(rows.some(r=>!r.univ||!r.major)){miss=miss||'대학 이름과 학과를 모두 적어 주세요'}ans[q.id]=rows;if(q.req&&!rows.length)miss=miss||'지원한 곳을 하나 이상 적어 주세요'}else{ans[q.id]=(D.ans[q.id]||'').trim();if(q.req&&!ans[q.id])miss=miss||`'${q.label}'에 답해 주세요`}});if(miss){toast(miss);return}
+ else if(f.classList.contains('svAnsF')){const tid=f.dataset.task,t=S.tasks.find(x=>x.id===tid);adSync(tid);const D=AD[tid],ans={};let miss='';t.qs.forEach(q=>{if(q.kind==='apply'){const rows=(D.rows||[]).filter(r=>r.univ||r.major),b=rows.find(apMiss);if(b&&!miss){miss=`${b.univ||'새로 적는 곳'}: ${apMiss(b)}`;D.open=D.rows.indexOf(b)}ans[q.id]=rows;if(q.req&&!rows.length)miss=miss||'지원한 곳을 하나 이상 적어 주세요'}else{ans[q.id]=(D.ans[q.id]||'').trim();if(q.req&&!ans[q.id])miss=miss||`'${q.label}'에 답해 주세요`}});if(miss){render();toast(miss);return}
   const ap=t.qs.find(q=>q.kind==='apply'),was=S.subs[tid][me.id];S.subs[tid][me.id]={at:Date.now(),ans,text:ap?apSum(ans[ap.id]):t.qs.map(q=>ansText(q,ans[q.id])).filter(Boolean).join(' · ')};delete AD[tid];save();emit('sub',tid,{ans,text:S.subs[tid][me.id].text},`${stuName(me.id)} 학생이 ${was?'답을 고쳤습니다':'제출했습니다'}: ${t.title}`);notify(`${stuName(me.id)} 학생이 ${was?'답을 고쳤습니다':'제출했습니다'}: ${t.title}`,{ref:tid,what:was?svWhat(t,was.ans,ans):''});toast(was?'고친 내용을 냈어요':'제출했어요. 선생님께 바로 알림이 가요')}
  else if(f.id==='noticeF'){const t=v('nt').trim(),p=v('npush')!=='0';if(!t){toast('공지할 내용을 적어 주세요');return}S.notices.unshift({at:Date.now(),ck:1,text:t});$('#nt').value='';$('#npush').value='1';NWR=false;save();if(p)sendPush(t);else toast('공지를 올렸어요')}
  else if(f.id==='ntEF'){const t=v('ntE').trim(),n=S.notices.find(x=>String(x.at)===f.dataset.id);if(!t){toast('공지할 내용을 적어 주세요');return}if(n){n.text=t;save();toast('공지를 고쳤어요')}NED=null}
