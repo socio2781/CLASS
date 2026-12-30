@@ -579,7 +579,8 @@ button,.btn,a,label,summary,select{touch-action:manipulation}
 .mst button{min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--mute2);font-size:14px;font-weight:600;cursor:pointer;padding:0}
 .mst button.now{color:var(--brandD);box-shadow:inset 0 0 0 1.5px var(--brand)}.mst button.on{background:var(--ink);color:var(--bg);box-shadow:none}
 .mst button:focus-visible,.evb:focus-visible,.day:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-.mlh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.meal .mlh h2{margin:0}.mln{display:flex;align-items:center;gap:2px;flex:none}.mln .btn{min-width:44px;padding:0;font-size:20px}.mlt{min-height:44px;padding:0 4px;border:0;background:none;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer}
+main .hello .btn.mlb{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;background:var(--panel)}.mlb .gi{display:block;width:22px;height:22px}@media(max-width:699px){main .hello .btn.mlb{background:var(--soft)}}#mvH:focus{outline:none}@media(min-width:700px){.hello:has(.mlb){justify-content:flex-start;align-items:flex-end;gap:16px}}.nks{margin:6px 0 0}
+.mlh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.meal .mlh h2{margin:0}.mln{display:flex;align-items:center;gap:2px;flex:none}.sheet .mln .btn{background:var(--soft);min-width:44px;padding:0;font-size:20px}.mlt{min-height:44px;padding:0 4px;border:0;background:none;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer}
 .mlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 16px}.mlg h3{margin-bottom:6px}.mlg h3 span{font-size:13px;font-weight:400}.mlg ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}.mlg small{display:block;color:var(--brick);font-size:13px;line-height:1.35}
 .mlf{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px}.mlf .nmo{display:inline-flex;align-items:center;flex:none;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--mute2);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .schb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}.schb .mute{font-size:14px;font-weight:400}
@@ -932,7 +933,7 @@ async function doInstall(here){
  instSheet(canPrompt?'wait':'guide')}
 /* 설치용 주소(…/CLASS/?install, 크롬이 없으면 &nochrome)로 들어오면 설치 단추를 바로 띄워요 */
 if(new URLSearchParams(location.search).has('install')){const nc=notChrome&&new URLSearchParams(location.search).has('nochrome');history.replaceState(null,'',location.pathname);if(!isApp()||nc)setTimeout(()=>{if(!INST&&!$('#instSheet'))instSheet(isIOS?'guide':nc?'nochrome':'ready')},300)}
-function hello(t,noInst){const d=new Date(),dy=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;return `<div class="hello"><div><p class="mute" style="margin:0">${dy}</p><h2>${PHQ.matches?dy:t}</h2></div></div>${noInst?'':instCard()}`}
+function hello(t,noInst){const d=new Date(),dy=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;return `<div class="hello"><div><p class="mute" style="margin:0">${dy}</p><h2>${PHQ.matches?dy:t}</h2></div>${mlBtn()}</div>${noInst?'':instCard()}`}
 function kpis(){const d=new Date(),t0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),tot=S.tasks.length*S.stu.length,got=S.tasks.reduce((a,t)=>a+Object.keys(S.subs[t.id]).length,0),miss=S.stu.filter(s=>S.tasks.some(t=>!S.subs[t.id][s.id])).length,pend=S.reqs.filter(r=>r.status==='대기').length,at0=todayK(),aOff=atOff(at0),aN=atAll().filter(x=>x.d===at0).length,aW=atGroup(atAll().filter(x=>!x.r.ok)).length,un=unread(),tn=S.notifs.filter(n=>n.at>=t0).length,L=S.lastImp;
  const K=[['오늘 출결',aOff?'쉬는 날':aN?`${aN}명`:'모두 출석',aW?`확인할 것 ${aW}건`:aOff?'확인할 것 없음':aN?'모두 확인했어요':'적은 학생이 없어요','att',aW?'alert':'','att'],['제출률',`${tot?Math.round(got/tot*100):0}%`,`제출함 ${S.tasks.length}개 합계`,'submit','','submit'],['미제출 학생',`${miss}명`,'하나라도 안 낸 학생','students',miss?'alert':'','students'],['상담 신청 대기',`${pend}건`,pend?'확정해 주세요':'모두 처리했어요','home',pend?'alert':'','cal'],['확인 안 한 알림',`${un}건`,`오늘 들어온 것 ${tn}건`,'alerts',un?'alert':'','bell'],['성적 확인',L?`${L.ok.length}/${L.ids.length}`:'-',L?L.label:'올린 성적 없음','grades','good','check']];
  return `<div class="kpis">${K.map(([l,v,sub,go,c,ic])=>`<button class="kpi ${c}" data-act="go" data-v="${go}"><span class="ki" aria-hidden="true"><svg viewBox="0 0 24 24">${ICO[ic]}</svg></span>${GI({submit:"box",students:"ppl",cal:"talk",bell:"bell",check:"bar",att:"chk"}[ic])}<small>${l}</small><b>${esc(v)}</b><span>${esc(sub)}</span></button>`).join('')}</div>`}
@@ -951,7 +952,6 @@ function noticeLi(n){const k=String(n.at);
  return `<li><span class="${lg?'lg':''} ${all?'op':''}">${esc(n.text)}</span>${lg?`<button type="button" class="nmo" data-act="nMore" data-id="${k}" aria-expanded="${all}">${all?'접기':'더 보기'}</button>`:''}<div class="ntb"><span class="mute wide">${dt(n.at)}</span><span class="mute pho">${D.toDateString()===new Date().toDateString()?tm(n.at):`${D.getMonth()+1}월 ${D.getDate()}일`}</span><button type="button" class="btn sm" data-act="nEdit" data-id="${k}" aria-label="공지 수정: ${esc(n.text.slice(0,20))}">수정</button><button type="button" class="btn sm warn" data-act="nAsk" data-id="${k}" aria-label="공지 삭제: ${esc(n.text.slice(0,20))}">삭제</button></div>${NDEL===k?`<div class="sask" role="alert"><p><b>이 공지를 삭제할까요?</b><br>학생 화면에서도 사라지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" data-act="nDel" data-id="${k}">삭제하기</button><button type="button" class="btn" data-act="nX">그만두기</button></div></div>`:readBox(n)}</li>`}
 function tHome(){const li=noticeLi,old=S.notices.slice(4),oldOpen=$('.ntl details')?.open||old.some(n=>[NED,NDEL].includes(String(n.at)));
  return `${hello('안녕하세요, 선생님')}${setupCard()}${kpis()}<div class="grid"><div class="card ntc ${NWR?'wr':''}"><form id="noticeF"><h2>공지 쓰기</h2><label for="nt">학생 화면 '오늘'에 올라가요</label><textarea id="nt" required placeholder="공지할 내용을 적어요">${esc($('#nt')?.value)}</textarea><label>휴대폰 알림 <span class="mute">${DEMO?'(체험판에서는 보내지 않아요)':CID!==CUR?'(올해 학급에서만 보낼 수 있어요)':PCNT==null?'(알림 설정 전이에요. README의 휴대폰 알림 설정을 해 주세요)':`(알림 켠 학생 ${PCNT}명)`}</span></label>${seg('npush',[['1','휴대폰 알림도 보내기'],['0','화면에만 올리기']],$('#npush')?.value||'1')}<button class="btn pri" style="margin-top:8px">공지 올리기</button></form><div class="ntl"><div class="nth"><h3>올린 공지 <span class="mute">${S.notices.length}개</span></h3><button type="button" class="btn sm" data-act="nGo">${NWR?'닫기':'공지 쓰기'}</button></div>${S.notices.length?`<ul class="list">${S.notices.slice(0,4).map(li).join('')}</ul>`:'<p class="mute">아직 올린 공지가 없어요</p>'}${old.length?`<details ${oldOpen?'open':''}><summary>지난 공지 ${old.length}개 더 보기</summary><ul class="list">${old.map(li).join('')}</ul></details>`:''}</div></div>
- ${mealCard()}
  ${alertBox()}
  <div class="card"><h2>${GI('box')}제출 현황</h2>${S.tasks.map(t=>`<div style="margin:12px 0"><button class="btn sm" style="width:100%;display:block;text-align:left;border:0;background:none;padding:0" data-act="task" data-id="${t.id}">${progress(t)}</button></div>`).join('')}${S.tasks.length?'':'<p class="mute">아직 만든 제출함이 없어요. \'제출\' 메뉴에서 만들어요.</p>'}<p class="mute">이 화면을 열어 두면 학생이 제출하거나 고칠 때마다 알림이 바로 올라와요.${DEMO?' 체험판에서는 가짜 학생이 가끔 제출해요.':''}</p></div>
  <div class="card"><h2>${GI('talk')}상담 신청 <span class="mute">${S.reqs.filter(r=>r.status==='대기').length}건 대기</span></h2>${S.reqs.filter(r=>r.status==='대기').map(r=>`<form class="reqF card" data-id="${r.id}" style="margin:10px 0;background:var(--bg)"><div class="row" style="justify-content:space-between"><button type="button" class="btn sm" data-act="card" data-id="${r.sid}">${esc(stuName(r.sid))}</button><span class="chip">${esc(r.type)}</span></div><p style="margin:8px 0">희망: <b>${wh(r.when)}</b></p>${r.note?`<p class="mute" style="margin:0">${esc(r.note)}</p>`:''}<details><summary>날짜·시간 바꾸기</summary><label for="rd_${r.id}_b">상담 날짜</label>${datePick('rd_'+r.id,r.when.slice(0,10),{min:1,wk:1,t:'상담 날짜'})}<label for="rt_${r.id}">시간</label>${quick('rt_'+r.id,LS('rqw'))}<input id="rt_${r.id}" value="${esc(r.when.slice(11))}" placeholder="예: 4시 40분"></details><label for="rm_${r.id}">학생에게 보낼 말 (선택)</label><input id="rm_${r.id}" placeholder="적지 않아도 괜찮아요"><div class="row" style="margin-top:8px"><button class="btn pri" name="d" value="확정">이 시간으로 확정</button><button class="btn warn" name="d" value="어려움">어려워요</button></div></form>`).join('')||'<p class="mute">새 신청이 없어요</p>'}</div>
@@ -1000,18 +1000,19 @@ function schPaint(){const b=$('#schBox');if(b&&me)b.outerHTML=calCard()}
 
 /* ---------- 우리 학교 급식 ----------
    나이스 교육정보 개방 포털(open.neis.go.kr)에서 보는 사람의 기기가 바로 받아 와요. 날짜가 바뀌면 저절로 그날 것으로 바뀌어요.
-   선생님이 고른 학교는 S.lists.meal = {o 교육청 코드, s 학교 코드, n 학교 이름, k 인증키(없어도 돼요)}. lists 라서 학생에게 저절로 내려가요
+   선생님이 고른 학교는 S.lists.meal = {o 교육청 코드, s 학교 코드, n 학교 이름}. lists 라서 학생에게 저절로 내려가요
+   나이스 인증키는 S.nk 에 따로 둬요. stu_view 가 학생에게 보내지 않아서 선생님만 써요. 학생 기기는 인증키 없이 물어봐요. lists 에 넣지 마세요
    인증키가 없으면 한 번에 5건까지만 줘서 하루씩 물어봐요(하루는 조식·중식·석식 3건). 받은 것은 기기에 저장해 두고 3시간이 지나면 다시 확인해요 */
 const NEIS='https://open.neis.go.kr/hub/',ALG=['난류','우유','메밀','땅콩','대두','밀','고등어','게','새우','돼지고기','복숭아','토마토','아황산류','호두','닭고기','쇠고기','오징어','조개류','잣'];
 const EDU=[['B10','서울'],['C10','부산'],['D10','대구'],['E10','인천'],['F10','광주'],['G10','대전'],['H10','울산'],['I10','세종'],['J10','경기'],['K10','강원'],['M10','충북'],['N10','충남'],['P10','전북'],['Q10','전남'],['R10','경북'],['S10','경남'],['T10','제주']];
 let MLD='',MLT='',MLA=false,MLC={},MLB={},MLS=null;
 try{MLC=JSON.parse(localStorage.getItem('class-meal'))||{};MLA=localStorage.getItem('class-meal-a')==='1'}catch(e){}
 const mlSch=()=>S.lists&&S.lists.meal||null;
-async function neis(name,q,key){
+async function neis(name,q,key,strict){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
  try{const r=await fetch(NEIS+name+'?'+new URLSearchParams({...(key?{KEY:key}:{}),Type:'json',pIndex:1,pSize:key?100:5,...q}),{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error(r.status);
   const j=await r.json(),b=j[name];
-  if(!b){const code=(j.RESULT||{}).CODE;if(code==='INFO-200')return {n:0,row:[]};throw Error(code||'neis')}
+  if(!b){const code=(j.RESULT||{}).CODE;if(code==='INFO-200')return {n:0,row:[]};/* 인증키가 틀렸거나 막혔으면 인증키 없이 한 번 더 */if(key&&!strict)return neis(name,q);throw Error(code||'neis')}
   return {n:b[0].head[0].list_total_count,row:b[1].row}}finally{clearTimeout(t)}}
 /* "쌀밥 (5.6.)" → 이름과 알레르기 번호. 모르는 모양이면 글을 그대로 남겨서 빠뜨리지 않아요 */
 function mlDish(x){x=x.replace(/<\/?[a-z][^>]*>/gi,'').replace(/&amp;/g,'&').trim();const m=/\s*(?:\(\s*((?:\d{1,2}\s*[.,]\s*)*\d{0,2})\s*\)|((?:\d{1,2}\.)+(?:\d{1,2})?))\s*$/.exec(x),a=m?(m[1]||m[2]||'').split(/[.,\s]+/).filter(Boolean).map(Number):[];
@@ -1021,21 +1022,31 @@ function mlDemo(k){const w=dW(k);if('토일'.includes(w))return [];const L=[['�
  return [[2,'중식',i],[3,'석식',i+1]].map(([c,t,n])=>mlRow({MMEAL_SC_CODE:c,MMEAL_SC_NM:t,DDISH_NM:L[n%3].join('<br/>')}))}
 function mlLoad(m,k,force){const id=m.o+m.s+k,h=MLC[id],b=MLB[id],now=Date.now();
  if(b==='on'||!force&&(b&&now-b<60000||h&&now-h.at<(h.r.length?108e5:18e5)))return;
- MLB[id]='on';neis('mealServiceDietInfo',{ATPT_OFCDC_SC_CODE:m.o,SD_SCHUL_CODE:m.s,MLSV_YMD:k.replace(/-/g,'')},m.k).then(x=>{delete MLB[id];MLC[id]={at:Date.now(),r:x.row.map(mlRow).sort((a,b)=>a.c-b.c)};
+ MLB[id]='on';neis('mealServiceDietInfo',{ATPT_OFCDC_SC_CODE:m.o,SD_SCHUL_CODE:m.s,MLSV_YMD:k.replace(/-/g,'')},me.role==='t'?S.nk:'').then(x=>{delete MLB[id];MLC[id]={at:Date.now(),r:x.row.map(mlRow).sort((a,b)=>a.c-b.c)};
   /* 최근에 받은 30일치만 남겨요 */
   Object.keys(MLC).sort((a,b)=>MLC[b].at-MLC[a].at).slice(30).forEach(x=>delete MLC[x]);try{localStorage.setItem('class-meal',JSON.stringify(MLC))}catch(e){}
  }).catch(()=>{MLB[id]=Date.now()}).then(mlPaint)}
 function mealCard(){const t=me.role==='t',m=mlSch(),td=todayK(),k=MLD||td;MLT=td;
- if(!m&&!DEMO)return t?`<div class="card meal" id="mlBox"><h2>${GI('meal')}급식</h2><p class="mute">우리 학교를 한 번만 고르면 날마다 그날 급식이 저절로 나와요. 학생 화면에도 보여요.</p><button type="button" class="btn pri" data-act="mlPick">학교 고르기</button></div>`:'<div id="mlBox" hidden></div>';
+ if(!m&&!DEMO)return t?`<div class="meal" id="mlBox"><h2 id="mvH" tabindex="-1">${GI('meal')}급식</h2><p class="mute">우리 학교를 한 번만 고르면 날마다 그날 급식이 저절로 나와요. 학생 화면에도 보여요.</p><button type="button" class="btn pri" data-act="mlPick">학교 고르기</button></div>`:'<div class="meal" id="mlBox"><p class="mute">급식이 꺼져 있어요</p></div>';
  let R,bad=false;if(m){mlLoad(m,k);const id=m.o+m.s+k;R=MLC[id]&&MLC[id].r;bad=typeof MLB[id]==='number'}else R=mlDemo(k);
  const alg=R&&R.some(x=>x.d.some(d=>d[1].length)),body=!R?bad?'<p class="mute">급식을 불러오지 못했어요. 인터넷 연결을 확인하거나 잠시 뒤에 다시 해 주세요.</p><button type="button" class="btn sm" data-act="mlTry">다시 불러오기</button>':'<p class="mute">급식을 불러오고 있어요</p>':!R.length?`<p class="mute">${'토일'.includes(dW(k))?'주말이라 급식이 없어요':'나이스에 올라온 급식이 없어요'}</p>`:
   `<div class="mlg">${R.map(x=>`<section><h3>${esc(x.t)}${x.k?` <span class="mute">${esc(x.k)}</span>`:''}</h3><ul>${x.d.map(([n,a])=>`<li>${esc(n)}${MLA&&a.length?` <small>${a.map(i=>ALG[i-1]).join(', ')}</small>`:''}</li>`).join('')}</ul></section>`).join('')}</div>`;
- return `<div class="card meal" id="mlBox"><div class="mlh"><h2>${GI('meal')}급식${m?'':' <span class="chip">예시</span>'}</h2><div class="mln"><button type="button" class="btn sm" data-act="mlDay" data-n="-1" aria-label="전날 급식">‹</button><button type="button" class="mlt" data-act="mlDay" data-n="0" aria-label="${md(k)} ${dW(k)}요일${k===td?', 오늘':', 누르면 오늘로'}">${k===td?'오늘 ':''}${+k.slice(5,7)}/${+k.slice(8)}(${dW(k)})</button><button type="button" class="btn sm" data-act="mlDay" data-n="1" aria-label="다음 날 급식">›</button></div></div><div aria-live="polite">${body}</div>
- ${alg||t?`<div class="mlf">${alg?`<button type="button" class="nmo" data-act="mlAlg" aria-pressed="${MLA}">${MLA?'알레르기 숨기기':'알레르기 보기'}</button>`:''}${t?`<button type="button" class="nmo" data-act="mlPick">${m?`${esc(m.n)} · 학교 바꾸기`:'우리 학교 고르기'}</button>`:''}</div>`:''}</div>`}
-function mlPaint(){const b=$('#mlBox');if(!b||!me)return;const f=b.contains(document.activeElement)&&document.activeElement.dataset,q=f&&f.act?`#mlBox [data-act=${f.act}]${f.n?`[data-n="${f.n}"]`:''}`:'';b.outerHTML=mealCard();const x=q&&$(q);if(x)x.focus({preventScroll:true})}
+ return `<div class="meal" id="mlBox"><div class="mlh"><h2 id="mvH" tabindex="-1">${GI('meal')}급식${m?'':' <span class="chip">예시</span>'}</h2><div class="mln"><button type="button" class="btn sm" data-act="mlDay" data-n="-1" aria-label="전날 급식">‹</button><button type="button" class="mlt" data-act="mlDay" data-n="0" aria-label="${md(k)} ${dW(k)}요일${k===td?', 오늘':', 누르면 오늘로'}">${k===td?'오늘 ':''}${+k.slice(5,7)}/${+k.slice(8)}(${dW(k)})</button><button type="button" class="btn sm" data-act="mlDay" data-n="1" aria-label="다음 날 급식">›</button></div></div><div aria-live="polite">${body}</div>
+ ${alg||t?`<div class="mlf">${alg?`<button type="button" class="nmo" data-act="mlAlg" aria-pressed="${MLA}">${MLA?'알레르기 숨기기':'알레르기 보기'}</button>`:''}${t?`<button type="button" class="nmo" data-act="mlPick">${m?`${esc(m.n)} · 학교·인증키 바꾸기`:'우리 학교 고르기'}</button>`:''}</div>`:''}</div>`}
+/* '오늘' 맨 위의 작은 버튼. 누르면 그때 급식을 받아 와서 창으로 보여 줘요. 학교를 안 골랐으면 학생에게는 버튼이 없어요 */
+const mlBtn=()=>mlSch()||DEMO||me.role==='t'?`<button type="button" class="btn sm mlb" data-act="mlOpen">${GI('meal')}급식</button>`:'';
+function mvClose(){const x=$('#mvSheet');if(!x)return;x.remove();const b=$('.mlb');if(b)b.focus({preventScroll:true})}
+function mvOpen(){const x=$('#mvSheet');if(x)x.remove();MLD='';document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="mvSheet" role="dialog" aria-modal="true" aria-labelledby="mvH"><div class="sheet-in">${mealCard()}<div class="row evbt"><button type="button" class="btn" data-act="mvX">닫기</button></div></div></div>`);$('#mvH').focus()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(MLS)mlClose();else mvClose()});
+function mlPaint(){const b=$('#mlBox');if(!b||!me)return;const h=document.activeElement.id==='mvH',f=b.contains(document.activeElement)&&document.activeElement.dataset,q=f&&f.act?`#mlBox [data-act=${f.act}]${f.n?`[data-n="${f.n}"]`:''}`:'';b.outerHTML=mealCard();const x=h?$('#mvH'):q&&$(q);if(x)x.focus({preventScroll:true})}
 /* 앱을 켜 둔 채 날이 바뀌거나, 다른 앱에 갔다가 돌아오면 그날 급식으로 바꿔요 */
 function mlTick(){if(document.hidden||!me)return;if(MLT&&MLT!==todayK())MLD='';mlPaint()}
 setInterval(mlTick,300000);document.addEventListener('visibilitychange',mlTick);
+/* 인증키 칸: 적으면 맞는지 바로 물어봐서 알려 줘요 */
+const keyBox=(id,v)=>`<label for="${id}">나이스 인증키 <span class="mute">(없으면 비워 두세요)</span></label><input id="${id}" class="nkey" value="${esc(v)}" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="받은 인증키를 붙여 넣어요"><p class="mute nks" role="status">${v?'':'<a href="https://open.neis.go.kr/" target="_blank" rel="noopener">나이스 개방 포털</a>에서 무료로 받아요. '}학교가 바뀌어도 같은 인증키를 쓸 수 있고, 학생에게는 보이지 않아요.</p>`;
+async function keyChk(i){const v=i.value.trim(),p=i.nextElementSibling,say=t=>{if(i.isConnected&&i.value.trim()===v)p.textContent=t};if(!v){say('인증키 없이도 급식은 볼 수 있어요.');return}say('인증키를 확인하고 있어요');
+ try{await neis('schoolInfo',{SCHUL_NM:'현화고등학교'},v,true);say('쓸 수 있는 인증키예요')}catch(e){say(e.message==='ERROR-290'?'맞지 않는 인증키예요. 다시 확인해 주세요.':'지금은 인증키를 확인하지 못했어요. 저장은 할 수 있어요.')}}
+document.addEventListener('change',e=>{if(e.target.matches('.nkey'))keyChk(e.target)});
 /* 학교 고르기 창 */
 function mlClose(){const x=$('#mlSheet');if(x)x.remove();MLS=null}
 function mlSheet(){const E=MLS,x=$('#mlSheet');if(x)x.remove();
@@ -1044,30 +1055,34 @@ function mlSheet(){const E=MLS,x=$('#mlSheet');if(x)x.remove();
  ${more||E.o?`<label>지역 <span class="mute">(같은 이름이 많으면 골라 주세요)</span></label><div class="seg">${EDU.map(([c,l])=>`<button type="button" class="${E.o===c?'on':''}" data-act="mlEdu" data-o="${c}" aria-pressed="${E.o===c}">${l}</button>`).join('')}</div>`:''}
  <div role="status">${E.busy?'<p class="mute">찾고 있어요</p>':E.err?`<p class="lock">${esc(E.err)}</p>`:!E.L?'<p class="mute">학교 이름을 적고 찾기를 누른 다음, 나온 학교를 누르면 돼요.</p>':E.L.length?`<p class="mute">우리 학교를 눌러 주세요.${more?` ${E.n}곳 가운데 ${E.L.length}곳만 보여요.`:''}</p>`:'<p class="lock">그 이름의 학교를 찾지 못했어요. 이름을 다시 확인해 주세요.</p>'}</div>
  <div class="mls">${(E.L||[]).map((r,i)=>`<button type="button" class="btn" data-act="mlSet" data-i="${i}"><b>${esc(r.SCHUL_NM)}</b><span class="mute">${esc(r.ORG_RDNMA||r.LCTN_SC_NM)}</span></button>`).join('')}</div>
- <details style="margin-top:14px" ${E.k?'open':''}><summary>나이스 인증키 넣기 (선택)</summary><p class="mute">open.neis.go.kr 에서 무료로 받은 인증키예요. 없어도 하루치 급식은 나와요. 학생 기기에도 전달되는 값이니 급식용 인증키만 넣어 주세요.</p><input id="mlk" value="${esc(E.k)}" maxlength="64" autocomplete="off" aria-label="나이스 인증키"></details>
+ ${E.to?'':keyBox('mlk',E.k)}
  <div class="row evbt">${mlSch()&&!E.to?'<button type="button" class="btn warn" data-act="mlOff">급식 끄기</button>':''}<button type="button" class="btn" data-act="mlX">닫기</button>${mlSch()&&!E.to?'<button type="button" class="btn pri" data-act="mlKey">인증키 저장</button>':''}</div></form></div></div>`)}
-/* 학급을 만들거나 처음 설정할 때 고른 학교(to: nc 새 학급, cg 처음 설정). 저장을 누를 때 그 학급에 들어가요. 새 학급은 지금 보는 학급의 학교를 미리 골라 둬요 */
+/* 학급을 만들거나 처음 설정할 때 고른 학교(to: nc 새 학급, cg 처음 설정, ce 학급 고치기). 저장을 누를 때 그 학급에 들어가요. 새 학급은 지금 보는 학급의 학교를 미리 골라 둬요 */
 let MLP={};
 const mlFor=to=>to in MLP?MLP[to]:mlSch();
 function schField(to){const m=mlFor(to);return `<div id="mlf_${to}"><label>학교 <span class="mute">(급식을 저절로 받아 와요)</span></label><button type="button" class="btn schb" data-act="mlPick" data-to="${to}"><b>${m?esc(m.n):'학교 찾기'}</b>${m?'<span class="mute">바꾸기</span>':''}</button></div>`}
-function mlKeep(){MLS.q=$('#mlq').value.trim();MLS.k=$('#mlk').value.trim()}
+/* 학교와 인증키를 그 학급에 넣어요 */
+function schPut(d,m,k){if(m)(d.lists=d.lists||{}).meal=m;if(k)d.nk=k;else delete d.nk}
+function mlKeep(){MLS.q=$('#mlq').value.trim();const k=$('#mlk')||$('#'+MLS.to+'k');if(k)MLS.k=k.value.trim()}
 async function mlFind(){mlKeep();const E=MLS;if(!E.q)return;const no=E.no=(E.no||0)+1;E.busy=1;E.err='';E.L=null;E.n=0;mlSheet();
  try{const x=await neis('schoolInfo',{SCHUL_NM:E.q,...(E.o?{ATPT_OFCDC_SC_CODE:E.o}:{})},E.k);if(E.no!==no)return;E.L=x.row;E.n=x.n}catch(e){if(E.no!==no)return;E.err=/^(ERROR|INFO)-/.test(e.message)&&E.k?'나이스가 받아 주지 않았어요. 인증키를 확인하거나 지우고 다시 찾아 주세요.':'나이스에 연결하지 못했어요. 잠시 뒤에 다시 찾아 주세요.'}
  E.busy=0;if(MLS===E){mlKeep();mlSheet();$('#mlH').focus()}}
 function mlAct(a,d){
- if(a==='mlDay'){const n=+d.n,[y,m,q]=(MLD||todayK()).split('-').map(Number),x=new Date(y,m-1,q+n);MLD=n?ymd(x.getFullYear(),x.getMonth()+1,x.getDate()):'';if(MLD===todayK())MLD='';mlPaint()}
+ if(a==='mlOpen')mvOpen();
+ else if(a==='mvX')mvClose();
+ else if(a==='mlDay'){const n=+d.n,[y,m,q]=(MLD||todayK()).split('-').map(Number),x=new Date(y,m-1,q+n);MLD=n?ymd(x.getFullYear(),x.getMonth()+1,x.getDate()):'';if(MLD===todayK())MLD='';mlPaint()}
  else if(a==='mlAlg'){MLA=!MLA;try{localStorage.setItem('class-meal-a',MLA?'1':'0')}catch(e){}mlPaint()}
  else if(a==='mlTry'){const m=mlSch();if(m){const k=MLD||todayK();delete MLB[m.o+m.s+k];mlLoad(m,k,true);mlPaint()}}
  else if(me.role!=='t')return;
- else if(a==='mlPick'){const m=d.to?mlFor(d.to):mlSch();MLS={to:d.to,q:m?m.n:'',k:m&&m.k||'',o:''};mlSheet();$('#mlH').focus()}
+ else if(a==='mlPick'){const m=d.to?mlFor(d.to):mlSch();MLS={to:d.to,q:m?m.n:'',k:S.nk||'',o:''};mlSheet();$('#mlH').focus()}
  else if(a==='mlX')mlClose();
  else if(a==='mlEdu'){MLS.o=MLS.o===d.o?'':d.o;mlFind()}
- else{let g='';if(a==='mlSet'){mlKeep();const r=MLS.L[+d.i];const m={o:r.ATPT_OFCDC_SC_CODE,s:r.SD_SCHUL_CODE,n:r.SCHUL_NM,...(MLS.k?{k:MLS.k}:{})},to=MLS.to;
+ else{let g='';if(a==='mlSet'){mlKeep();const r=MLS.L[+d.i];const m={o:r.ATPT_OFCDC_SC_CODE,s:r.SD_SCHUL_CODE,n:r.SCHUL_NM},to=MLS.to;
    if(to){MLP[to]=m;mlClose();const b=$('#mlf_'+to);if(b){b.outerHTML=schField(to);$('#mlf_'+to+' button').focus()}return}
-   S.lists=S.lists||{};S.lists.meal=m;g=r.SCHUL_NM+' 급식을 보여 드려요'}
-  else if(a==='mlKey'){mlKeep();const m=mlSch();if(MLS.k)m.k=MLS.k;else delete m.k;g='인증키를 저장했어요'}
+   schPut(S,m,MLS.k);g=r.SCHUL_NM+' 급식을 보여 드려요'}
+  else if(a==='mlKey'){mlKeep();schPut(S,null,MLS.k);g=MLS.k?'인증키를 저장했어요':'인증키를 지웠어요'}
   else if(a==='mlOff'){delete S.lists.meal;g='급식을 껐어요'}
-  MLB={};MLD='';save();mlClose();mlPaint();toast(g)}}
+  MLB={};MLD='';save();mlClose();mlPaint();const h=$('#mvH');if(h)h.focus();toast(g)}}
 
 /* 일정 넣기·고치기 창. m: file 파일 올리기, one 하나씩, many 글로 여러 개, look 넣기 전에 확인 */
 function evClose(){const x=$('#evSheet');if(x)x.remove();EV=null}
@@ -1911,7 +1926,7 @@ function sHome(){const s=byId(me.id),todo=S.tasks.filter(t=>!S.subs[t.id][s.id])
   top=S.notices.filter((n,i)=>i<3||need(n)),rest=S.notices.filter(n=>!top.includes(n));
  refreshPush();return `${hello(esc(s.name)+'님, 안녕하세요',1)}<div class="grid shome"><div class="stk"><div class="card"><h2>공지</h2><ul class="list snt">${nl(top)||'<li class="mute">아직 공지가 없어요</li>'}</ul>${rest.length?`<details style="margin-top:8px"><summary>지난 공지 ${rest.length}개 더 보기</summary><ul class="list snt" style="margin-top:8px">${nl(rest)}</ul></details>`:''}</div>
  <div class="card"><h2>${GI('box')}내야 할 것 ${todo.length}개</h2><ul class="list stodo">${todo.map(t=>`<li><span class="st1"><b>${esc(t.title)}</b><span class="mute">마감 ${md(t.due)}</span></span><button class="btn sm pri" data-act="go" data-v="submit" aria-label="${esc(t.title)} 제출하러 가기"><span class="wide">제출하러 가기</span><span class="pho">제출</span></button></li>`).join('')||'<li class="mute">모두 냈어요</li>'}</ul></div></div>
- <div class="stk"><div class="card">${ttView(s,true)}</div>${mealCard()}${atCard()}${S.gNew&&S.gNew[s.id]?`<div class="card"><h2>새 성적이 올라왔어요</h2><p style="margin:0 0 10px">${esc(S.gNew[s.id])}</p><button class="btn pri" data-act="go" data-v="grades">성적 확인하기</button></div>`:''}
+ <div class="stk"><div class="card">${ttView(s,true)}</div>${atCard()}${S.gNew&&S.gNew[s.id]?`<div class="card"><h2>새 성적이 올라왔어요</h2><p style="margin:0 0 10px">${esc(S.gNew[s.id])}</p><button class="btn pri" data-act="go" data-v="grades">성적 확인하기</button></div>`:''}
  ${calCard()}<div class="card sreq ${RQO?'wr':''}"><div class="alh"><h2>${GI('talk')}상담 신청</h2><button type="button" class="btn sm nmr" data-act="rqGo">${RQO?'닫기':'신청하기'}</button></div><p class="mute rq0">신청 내용은 선생님만 봐요.</p><form id="reqF"><label>무엇에 대한 상담인가요</label>${seg('rqt',LS('rqt'),LS('rqt')[0])}<label for="rqd_b">날짜 <span class="mute">(주말은 빼고)</span></label>${datePick('rqd','',{min:1,wk:1,t:'상담 날짜'})}<label>시간</label>${seg('rqtm',LS('rqw'),'')}<label for="rqn">미리 말하고 싶은 것 (선택)</label><textarea id="rqn" placeholder="적지 않아도 괜찮아요"></textarea><button class="btn pri" style="margin-top:8px">상담 신청하기</button></form>
  <ul class="list" style="margin-top:12px">${S.reqs.filter(r=>r.sid===me.id).sort((a,b)=>b.at-a.at).map(r=>`<li><span class="chip ${r.status==='확정'?'hot':r.status==='어려움'?'no':''}">${r.status==='대기'?'선생님 확인 중':r.status==='확정'?'확정':'다른 날로 다시 신청해 주세요'}</span><b>${wh(r.when)}</b><span class="mute">${esc(r.type)}</span>${r.reply?`<span style="flex-basis:100%">선생님: ${esc(r.reply)}</span>`:''}</li>`).join('')}</ul></div></div>
  <div class="foot">${pushCard()}${instCard()}</div></div>`}
@@ -2256,8 +2271,8 @@ async function openCls(id,v='home'){
 /* 학급 만들기·바꾸기·지우기를 한 번에 하나씩 */
 async function clsDo(f,msg){if(CBUSY)return;CBUSY=true;try{const m=await f();if(m)toast(m)}catch(e){toast(/unsaved/.test(e.message)?'아직 저장하지 못한 내용이 있어요. 인터넷 연결을 확인하고 다시 해 주세요':msg||'하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요')}finally{CBUSY=false;render();scrollTo(0,0)}}
 const rpcOk=async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data};
-async function clsNew(info,copy,sch){const d=emptyState();d.cls=info;if(copy){if(S.lists){d.lists=JSON.parse(JSON.stringify(S.lists));/* 학교 일정은 새 학년도 것만 가져가요 */if(d.lists.sch)d.lists.sch.e=d.lists.sch.e.filter(v=>syOf(evEnd(v))>=info.year)}d.forms=S.forms.map(f=>({...f,due:'',down:[]}))}
- if(sch)(d.lists=d.lists||{}).meal=sch;
+async function clsNew(info,copy,sch,key){const d=emptyState();d.cls=info;if(copy){if(S.lists){d.lists=JSON.parse(JSON.stringify(S.lists));/* 학교 일정은 새 학년도 것만 가져가요 */if(d.lists.sch)d.lists.sch.e=d.lists.sch.e.filter(v=>syOf(evEnd(v))>=info.year)}d.forms=S.forms.map(f=>({...f,due:'',down:[]}))}
+ schPut(d,sch,key);
  let id;if(DEMO){id=DX.next++;localStorage.setItem(dKey(id),JSON.stringify(d));DX.ids.push(id);dIdx()}else id=await rpcOk('t_class_new',{p_doc:d});
  await openCls(id);await loadCls();return `${info.year}학년도 ${clsName()}을 만들었어요. '학생' 메뉴에서 명단을 올려 주세요`}
 async function clsCur(id){if(DEMO){DX.cur=CUR=id;dIdx()}else{if(!await settle())throw new Error('unsaved');await rpcOk('t_class_cur',{p_cid:id});CUR=id}await openCls(id,'classes');await loadCls();if(!DEMO)pushCnt();return `이제 ${clsName()}이 올해 학급이에요. 로그인하면 이 학급이 열려요`}
@@ -2270,8 +2285,8 @@ function tClasses(){if(!MULTI)return `<div class="card"><h2>데이터베이스 �
  return `<div class="card"><h2>학급 고르기</h2><p class="mute">로그인하면 '올해 학급'이 바로 열려요. 지난 학급은 '열기'를 누르면 그때 자료를 그대로 볼 수 있어요.</p>${L.map(c=>{const nm=`${c.info.year?c.info.year+'학년도 ':''}${cName(c.info)}`;return `<div class="clsrow"><div class="row"><b style="font-size:17px">${esc(nm)}</b>${c.id===CUR?'<span class="chip hot">올해 학급</span>':''}${c.id===CID?'<span class="chip">보는 중</span>':''}<span class="mute">학생 ${c.n}명</span></div>
  <div class="row">${c.id===CID?'':`<button class="btn pri" data-act="clsOpen" data-id="${c.id}" aria-label="${esc(nm)} 열기">열기</button>`}${c.id===CUR?'':`<button class="btn" data-act="clsCur" data-id="${c.id}">올해 학급으로 정하기</button><button class="btn warn" data-act="clsAsk" data-id="${c.id}" aria-label="${esc(nm)} 지우기">지우기</button>`}</div>
  ${CDEL===c.id?`<div class="ask" role="alert"><p><b>${esc(nm)}을 지울까요?</b><br>학생 ${c.n}명의 정보, 성적, 상담 기록, 제출물, 로그인 계정이 모두 사라지고 되돌릴 수 없어요.</p><div class="row"><button class="btn warn" style="border:1.5px solid currentColor" data-act="clsDel" data-id="${c.id}">완전히 지우기</button><button class="btn" data-act="clsAskX">그만두기</button></div></div>`:''}</div>`}).join('')}<p class="mute">'올해 학급'은 학생이 로그인하는 학급이에요. 바꾸면 전 학급 학생은 들어올 수 없고, 다시 되돌리면 들어올 수 있어요. 올해 학급은 지울 수 없어요.</p></div>
- <div class="card" style="margin-top:16px"><h2>새 학급 만들기</h2><form id="ncF">${schField('nc')}${clsFields('nc',{year:d.getFullYear()+(d.getMonth()>=10?1:0)})}<label>지금 보는 학급의 선택 목록·청소 구역·서류 양식</label>${seg('ncc',[['1','가져오기'],['0','처음부터']],'1')}<button class="btn pri" style="margin-top:12px">학급 만들기</button></form><p class="mute">미리 만들어 명단을 준비해 두고, 새 학기가 시작되면 '올해 학급으로 정하기'를 눌러요. 학생 정보와 성적은 가져오지 않아요.</p></div>
- <div class="card" style="margin-top:16px"><details><summary><b>지금 보는 학급의 학년도·학년·반 고치기</b></summary><form id="ceF">${clsFields('ce',S.cls)}<button class="btn pri" style="margin-top:12px">저장</button></form></details></div>`}
+ <div class="card" style="margin-top:16px"><h2>새 학급 만들기</h2><form id="ncF">${schField('nc')}${keyBox('nck',S.nk)}${clsFields('nc',{year:d.getFullYear()+(d.getMonth()>=10?1:0)})}<label>지금 보는 학급의 선택 목록·청소 구역·서류 양식</label>${seg('ncc',[['1','가져오기'],['0','처음부터']],'1')}<button class="btn pri" style="margin-top:12px">학급 만들기</button></form><p class="mute">미리 만들어 명단을 준비해 두고, 새 학기가 시작되면 '올해 학급으로 정하기'를 눌러요. 학생 정보와 성적은 가져오지 않아요.</p></div>
+ <div class="card" style="margin-top:16px"><details><summary><b>지금 보는 학급의 학교·학년도·학년·반 고치기</b></summary><form id="ceF">${schField('ce')}${keyBox('cek',S.nk)}${clsFields('ce',S.cls)}<button class="btn pri" style="margin-top:12px">저장</button></form></details></div>`}
 /* 학생 화면은 마지막으로 본 내용(로그인한 이 학생 것만)을 기기에 남겨 두고, 다음에 켜면 그것부터 보여 준 뒤 새 내용으로 바꿔요. 로그아웃하면 지워요 */
 let EMN=0;
 const snapGet=()=>{try{const x=JSON.parse(localStorage.getItem('class-snap'));return x&&x.t===TOK?x.d:null}catch(_){return null}};
@@ -2433,7 +2448,7 @@ function realLoginView(){return `<div class="login card"><h2>로그인</h2>${CLO
  <form id="tLoginF" data-when="lrole:t"><label for="lem">이메일</label><input id="lem" type="email" inputmode="email" autocomplete="email" required><label for="ltpw">비밀번호 (6자 이상)</label><input id="ltpw" type="password" autocomplete="current-password" minlength="6" required><p id="lterr" class="lock"></p><button class="btn pri" style="width:100%">선생님 로그인</button><p class="mute">담임 선생님만 들어갈 수 있어요. 여기서 새 계정은 만들 수 없어요.</p></form>
  <p class="mute" style="margin-top:14px"><a href="?demo">가짜 학생으로 체험판 둘러보기</a></p></div>${instCard(1)}`}
 function pwView(first){return `<div class="login card"><h2>${first?'내 비밀번호 정하기':'비밀번호 바꾸기'}</h2><p class="mute">${first?'처음 들어왔어요. 임시 비밀번호 대신 나만 아는 비밀번호로 바꿔 주세요.':'지금 비밀번호와 새 비밀번호를 적어요.'} 6자 이상이면 돼요.</p><form id="pwF"><label for="pwo">${first?'임시 비밀번호':'지금 비밀번호'}</label><input id="pwo" type="password" autocomplete="current-password" required><label for="pwn">새 비밀번호</label><input id="pwn" type="password" autocomplete="new-password" minlength="6" required><label for="pwn2">새 비밀번호 한 번 더</label><input id="pwn2" type="password" autocomplete="new-password" minlength="6" required><p id="pwerr" class="lock"></p><button class="btn pri" style="width:100%">바꾸기</button>${first?'':'<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="go" data-v="me">취소</button>'}</form></div>`}
-function setupCard(){if(DEMO||S.cls.grade)return '';return `<div class="card" style="box-shadow:inset 0 0 0 2px var(--brand)"><h2>처음 설정: 우리 반 정보</h2><form id="clsF">${schField('cg')}<label>학년</label>${seg('cg',[1,2,3].map(g=>[g,g+'학년']),'',{cls:'num'})}<label>반</label>${seg('cr',Array.from({length:15},(_,i)=>[i+1,(i+1)+'반']),'',{cls:'num'})}<label>학년도</label>${seg('cy',[new Date().getFullYear(),new Date().getFullYear()+1],new Date().getFullYear(),{cls:'num'})}<button class="btn pri" style="margin-top:10px">저장</button></form><p class="mute">다음으로 '학생' 메뉴에서 명단을 올리면 학생 계정과 임시 비밀번호가 만들어져요.</p></div>`}
+function setupCard(){if(DEMO||S.cls.grade)return '';return `<div class="card" style="box-shadow:inset 0 0 0 2px var(--brand)"><h2>처음 설정: 우리 반 정보</h2><form id="clsF">${schField('cg')}${keyBox('cgk',S.nk)}<label>학년</label>${seg('cg',[1,2,3].map(g=>[g,g+'학년']),'',{cls:'num'})}<label>반</label>${seg('cr',Array.from({length:15},(_,i)=>[i+1,(i+1)+'반']),'',{cls:'num'})}<label>학년도</label>${seg('cy',[new Date().getFullYear(),new Date().getFullYear()+1],new Date().getFullYear(),{cls:'num'})}<button class="btn pri" style="margin-top:10px">저장</button></form><p class="mute">다음으로 '학생' 메뉴에서 명단을 올리면 학생 계정과 임시 비밀번호가 만들어져요.</p></div>`}
 function parseRoster(txt){const out=[],seen=new Set();String(txt).split(/\r?\n/).forEach(l=>{const tk=l.split(/[\t,;]+|\s+/).map(x=>x.trim()).filter(Boolean),id=tk.find(x=>/^\d{4,6}$/.test(x));if(!id||seen.has(id))return;const sx=tk.find(x=>/^(남|여|남자|여자)$/.test(x)),nm=tk.find(x=>x!==id&&x!==sx&&/^[가-힣A-Za-z][가-힣A-Za-z.\-]{0,19}$/.test(x));if(!nm)return;seen.add(id);out.push({id:+id,name:nm,sex:sx?sx[0]:''})});return out}
 let ROS=null;
 function rosterCard(){if(DEMO)return '';const ac=ACC?S.stu.filter(s=>ACC[s.id]):[],none=ACC?S.stu.filter(s=>!ACC[s.id]):[],tmp=ac.filter(s=>ACC[s.id].must_change);if(!ACC)loadAcc();
@@ -2651,7 +2666,7 @@ document.addEventListener('click',e=>{
  else if(a==='ladderGo'){S.ladder.pick=+d.i;save()}
  else if(a==='calMove'){const [y,m]=CM.split('-').map(Number),dd=new Date(y,m-1+(+d.n),1);CM=ymd(dd.getFullYear(),dd.getMonth()+1,1).slice(0,7);schPaint();const x=$(`#schBox [data-act=calMove][data-n="${d.n}"]`);if(x)x.focus({preventScroll:true});return}
  else if(a==='calGo'){CM=d.m;schPaint();const x=$('#schBox .mst .on');if(x)x.focus({preventScroll:true});return}
- else if(/^ml[A-Z]/.test(a)){mlAct(a,d);return}
+ else if(/^m[lv][A-Z]/.test(a)){mlAct(a,d);return}
  else if(a==='schView'){SCV=SCV==='cal'?'list':'cal';schPaint();const x=$('#schBox [data-act=schView]');if(x)x.focus({preventScroll:true});return}
  else if(a==='evDel'){if(twice('한 번 더 누르면 지워요'))evAct(a,d);return}
  else if(/^ev[A-Z]/.test(a)){evAct(a,d);return}
@@ -2703,10 +2718,10 @@ document.addEventListener('submit',e=>{
  if(f.id==='sLoginF'){const id=v('lsid').trim(),m=$('#lerr');m.textContent='잠시만요…';sb.rpc('stu_login',{p_sid:+id||0,p_pw:v('lspw')}).then(async({data,error})=>{if(error||!data||data.error){m.textContent=data&&data.error==='locked'?'여러 번 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 해 주세요':error?'연결하지 못했어요. 인터넷을 확인해 주세요':'학번 또는 비밀번호가 맞지 않아요';return}TOK=data.token;try{localStorage.setItem('class-tok',TOK)}catch(_){}try{await sLoad()}catch(_){m.textContent='자료를 불러오지 못했어요';return}view='home';render()});return}
  else if(f.id==='tLoginF'){const em=v('lem').trim(),pw=v('ltpw'),m=$('#lterr');m.textContent='잠시만요…';(async()=>{const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error){m.textContent=/Invalid login/i.test(r.error.message)?'이메일 또는 비밀번호가 맞지 않아요':/not confirmed/i.test(r.error.message)?'메일로 온 확인 링크를 먼저 눌러 주세요':'문제가 생겼어요: '+r.error.message;return}const {data:ok}=await sb.rpc('claim_teacher');if(!ok){await sb.auth.signOut();m.textContent='이 홈페이지의 선생님 계정이 아니에요';return}try{await tStart()}catch(_){m.textContent='자료를 불러오지 못했어요. 데이터베이스 설정(setup.sql)을 했는지 확인해 주세요';return}me={role:'t'};view='home';startLive();render()})();return}
  else if(f.id==='pwF'){const a=v('pwo'),b2=v('pwn'),c=v('pwn2'),m=$('#pwerr');if(b2!==c){m.textContent='새 비밀번호 두 칸이 달라요';return}if(b2.length<6){m.textContent='6자 이상으로 해 주세요';return}m.textContent='잠시만요…';sb.rpc('stu_change_pw',{p_token:TOK,p_old:a,p_new:b2}).then(({error})=>{if(error){m.textContent=/bad_old/.test(error.message)?'지금(임시) 비밀번호가 맞지 않아요':'바꾸지 못했어요. 다시 해 주세요';return}MUST=false;view='home';toast('비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요');render()});return}
- else if(f.id==='clsF'){if(!v('cg')||!v('cr')){toast('학년과 반을 눌러 주세요');return}S.cls={grade:+v('cg'),room:+v('cr'),year:+v('cy')};const sc=mlFor('cg');if(sc)(S.lists=S.lists||{}).meal=sc;MLP={};save();toast(`${clsName()}으로 정했어요`)}
+ else if(f.id==='clsF'){if(!v('cg')||!v('cr')){toast('학년과 반을 눌러 주세요');return}S.cls={grade:+v('cg'),room:+v('cr'),year:+v('cy')};schPut(S,mlFor('cg'),v('cgk').trim());MLP={};save();toast(`${clsName()}으로 정했어요`)}
  else if(f.id==='ncF'||f.id==='ceF'){const p=f.id.slice(0,2),c={grade:+v(p+'g'),room:+v(p+'r'),year:+v(p+'y')};if(!c.grade||!c.room||!c.year){toast('학년도, 학년, 반을 모두 눌러 주세요');return}
   if((CLS||[]).some(x=>!(p==='ce'&&x.id===CID)&&x.info.year===c.year&&x.info.grade===c.grade&&x.info.room===c.room)){toast('이미 있는 학급이에요');return}
-  if(p==='nc'){const cp=v('ncc')==='1';const sc=mlFor('nc');delete MLP.nc;clsDo(()=>clsNew(c,cp,sc));return}S.cls=c;save();toast(`${c.year}학년도 ${clsName()}으로 고쳤어요`)}
+  if(p==='nc'){const cp=v('ncc')==='1';const sc=mlFor('nc'),nk=v('nck').trim();delete MLP.nc;clsDo(()=>clsNew(c,cp,sc,nk));return}S.cls=c;schPut(S,mlFor('ce'),v('cek').trim());delete MLP.ce;save();toast(`${c.year}학년도 ${clsName()}으로 고쳤어요`)}
  else if(f.id==='loginF'){const err=login(v('lid').trim(),v('lpw'));if(err){$('#lerr').textContent=err;return}}
  else if(f.id==='infoF'){const k=CED;saveInfo(f);SED=CED=null;if(k){render();vTop('v_'+k);return}}
  else if(f.id==='naesinF'){const s=byId(me.role==='t'?sel:me.id),sem=v('nsem');s.naesin[sem]={};SUBJ.forEach(k=>s.naesin[sem][k]=+v('g_'+k));if(s.gr)delete s.gr[sem];save();if(me.role==='s')notify(`${stuName(s.id)} 학생이 ${sem} 내신 성적을 입력했습니다`);toast('내신을 저장했어요')}
